@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
           .select("nickname")
           .eq("id", userId)
           .maybeSingle()
-          .then(({ data }) => (data?.nickname as string | undefined) ?? "익명"),
+          .then(({ data }) => (data?.nickname as string | undefined) ?? "게스트"),
   ]);
 
   if ((recentGameCount ?? 0) >= rateLimitMaxGames) {

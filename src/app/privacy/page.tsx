@@ -39,7 +39,7 @@ export default function PrivacyPage() {
       <Section title="1. 수집하는 정보">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <b>로그인하지 않고 플레이할 때</b>: 무작위로 만든 익명 사용자 ID, 직접 입력한 닉네임(선택), 게임 기록(자릿수, 점수,
+            <b>게스트(로그인하지 않고)로 플레이할 때</b>: 무작위로 만든 익명 사용자 ID, 직접 입력한 닉네임(선택), 게임 기록(자릿수, 점수,
             시도 횟수, 사용한 힌트 수, 완료 시각).
           </li>
           <li>
