@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { supabasePublicConfig } from "@/lib/env";
 import { createClient } from "./client";
 
 export type AuthUser = {
@@ -38,6 +39,25 @@ export function useAuthUser() {
   return user;
 }
 
+/** Supabase에서 Google provider가 아직 꺼져 있을 때 */
+export class GoogleLoginUnavailable extends Error {}
+
+/**
+ * Supabase Auth 설정에서 Google provider가 켜져 있는지 확인한다.
+ * 꺼진 상태로 OAuth를 시작하면 Supabase의 JSON 오류 페이지로 튕기므로 미리 막는다.
+ * 대시보드에서 켜는 즉시 반영된다(재배포 불필요).
+ */
+async function googleEnabled() {
+  const { url, anonKey } = supabasePublicConfig();
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } });
+    const json = (await res.json()) as { external?: { google?: boolean } };
+    return Boolean(json.external?.google);
+  } catch {
+    return true; // 확인 자체가 실패하면 막지 않고 시도한다
+  }
+}
+
 function redirectTo() {
   return `${window.location.origin}/auth/callback`;
 }
@@ -48,6 +68,7 @@ function redirectTo() {
  * (Supabase Auth 설정에서 Manual linking 을 켜야 함. 꺼져 있으면 일반 로그인으로 대체)
  */
 export async function signInWithGoogle({ forceSignIn = false } = {}) {
+  if (!(await googleEnabled())) throw new GoogleLoginUnavailable();
   const supabase = createClient();
   const { data } = await supabase.auth.getSession();
   const anonymous = data.session?.user.is_anonymous;
