@@ -10,8 +10,8 @@ import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
 
 const MODES: { value: Difficulty; title: string; desc: string }[] = [
-  { value: "easy", title: "이지", desc: "틀리면 칸마다 색으로 알려줘요" },
-  { value: "hard", title: "하드", desc: "맞았는지만 알려줘요. 힌트로만 추리" },
+  { value: "easy", title: "Easy", desc: "틀리면 칸마다 색으로 알려줘요" },
+  { value: "hard", title: "Hard", desc: "맞았는지만 알려줘요. 힌트로만 추리" },
 ];
 
 export function SetupForm() {

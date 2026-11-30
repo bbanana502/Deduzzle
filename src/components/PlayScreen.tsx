@@ -146,7 +146,7 @@ export function PlayScreen() {
               {difficulty === "easy" ? (
                 <FeedbackLegend />
               ) : (
-                <p className="text-xs text-ink-400">하드모드는 어디가 틀렸는지 알려주지 않아요. 정답을 맞히면 전체 기록을 복기해 드려요.</p>
+                <p className="text-xs text-ink-400">Hard 모드는 어디가 틀렸는지 알려주지 않아요. 정답을 맞히면 전체 기록을 복기해 드려요.</p>
               )}
             </div>
           </section>

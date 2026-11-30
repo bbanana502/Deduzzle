@@ -40,7 +40,7 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
   return (
     <div className="flex flex-col gap-1.5 sm:gap-2">
       <div className="grid grid-cols-4 items-end">
-        <Stat label={difficulty === "easy" ? "이지모드" : "하드모드"} value={`${digitCount}자리`} />
+        <Stat label={difficulty === "easy" ? "Easy 모드" : "Hard 모드"} value={`${digitCount}자리`} />
         <Stat label="시도" value={String(attempts)} />
         <Stat label="현재 점수" value={String(score)} />
         <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />
