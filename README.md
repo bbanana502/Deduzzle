@@ -41,6 +41,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | | 〃 |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅ | | 서버 전용. 절대 `NEXT_PUBLIC_` 붙이지 말 것 |
 | `NEXT_PUBLIC_MAX_HINT_COUNT` | | 40 | 요청 가능한 최대 힌트 수 (폼·서버 공통, 빌드 시 반영) |
+| `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN` | | false | `true`면 Google 로그인 버튼 표시. Supabase에서 Google provider와 Manual linking을 먼저 켜야 함 |
 | `RATE_LIMIT_WINDOW_SECONDS` | | 60 | 게임 생성 rate limit 시간 창 |
 | `RATE_LIMIT_MAX_GAMES` | | 5 | 시간 창 안에서 만들 수 있는 최대 게임 수 |
 | `LEADERBOARD_LIMIT` | | 20 | 랭킹 표시 개수 |
