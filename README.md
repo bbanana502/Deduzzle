@@ -1,5 +1,7 @@
 # Deduzzle
 
+**플레이: https://deduzzle.vercel.app**
+
 힌트만으로 숨겨진 숫자를 추론하는 로직 퍼즐 게임입니다. 시행착오(트라이얼 앤 에러)로는 풀 수 없고, 오직 논리적 추론만으로 단 하나의 정답에 도달하도록 설계되어 있습니다.
 
 ## 컨셉
@@ -18,7 +20,7 @@
 - **Frontend**: Next.js (App Router) + TypeScript + Tailwind CSS + Zustand
 - **Backend**: Next.js API Routes (퍼즐 생성 및 정답 비교는 서버에서만 처리, 클라이언트에 정답 노출 안 함)
 - **DB/Auth**: Supabase (Postgres + Auth, 익명 로그인) — 게임 기록 저장, 랭킹 기능
-- **배포**: Vercel (예정)
+- **배포**: Vercel (함수 지역 `icn1` 서울, Supabase와 같은 권역)
 
 ## 시작하기
 
@@ -50,7 +52,10 @@ DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트�
 
 ## 진행 상황
 
-핵심 게임 플레이(퍼즐 생성, 힌트, 정답 판정, 복기, 랭킹, 메모, 난이도 모드)가 로컬 및 실제 Supabase 프로젝트 기준으로 동작 확인된 상태입니다. 테스트 코드, 배포, 남용 방지 등은 계속 진행 중입니다.
+v1 완료 (2026-11-30). 퍼즐 생성·힌트·정답 판정·복기·랭킹·메모·난이도 모드가 프로덕션(https://deduzzle.vercel.app)에서 실제 Supabase 기준 E2E로 검증된 상태입니다.
+
+- 단위 테스트: `npm test` (vitest)
+- 배포: `vercel deploy --prod` (환경변수는 `.env.example` 참고)
 
 ## 라이선스
 
