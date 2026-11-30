@@ -1,4 +1,7 @@
-/** Deduzzle 로고: 돋보기(추리) 렌즈 안에 정답 타일 하나. src/app/icon.svg 와 같은 도형. */
+/**
+ * Deduzzle 로고: D의 둥근 몸통이 돋보기 렌즈, 오른쪽 아래 꼬리가 손잡이,
+ * 안쪽 초록 타일은 추리로 찾아낸 정답 자리. src/app/icon.svg 와 같은 도형.
+ */
 export function Logo({ size = 40, className }: { size?: number; className?: string }) {
   return (
     <svg
@@ -17,9 +20,11 @@ export function Logo({ size = 40, className }: { size?: number; className?: stri
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="14" fill="url(#deduzzle-logo-bg)" />
-      <rect x="20.5" y="20.5" width="13" height="13" rx="3" fill="#34d399" />
-      <circle cx="27" cy="27" r="14" fill="none" stroke="#fff" strokeWidth="6" />
-      <path d="M37.5 37.5 L49 49" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+      <g transform="translate(-1.5 -1.5)">
+        <path d="M42.5 43.5 L51.5 52.5" stroke="#fff" strokeWidth="7.5" strokeLinecap="round" />
+        <path d="M13 14 H31 A18 18 0 0 1 31 50 H13 Z" fill="#fff" />
+        <rect x="25" y="26" width="12" height="12" rx="3.5" fill="#34d399" />
+      </g>
     </svg>
   );
 }
