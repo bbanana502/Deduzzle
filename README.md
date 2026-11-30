@@ -55,7 +55,7 @@ DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트�
 v1 완료 (2026-11-30). 퍼즐 생성·힌트·정답 판정·복기·랭킹·메모·난이도 모드가 프로덕션(https://deduzzle.vercel.app)에서 실제 Supabase 기준 E2E로 검증된 상태입니다.
 
 - 단위 테스트: `npm test` (vitest)
-- 배포: `vercel deploy --prod` (환경변수는 `.env.example` 참고)
+- 배포: GitHub `main`에 머지하면 Vercel이 자동으로 프로덕션 배포, PR마다 미리보기 배포 (환경변수는 `.env.example` 참고)
 
 ## 라이선스
 
