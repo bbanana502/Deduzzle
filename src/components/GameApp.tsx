@@ -9,6 +9,7 @@ import { Logo } from "./Logo";
 import { GameHeaderActions } from "./play/GameHeaderActions";
 import { ResumeCard } from "./ResumeCard";
 import { AuthBar } from "./AuthBar";
+import Link from "next/link";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
@@ -48,6 +49,14 @@ export function GameApp() {
         <div className="mx-auto w-full max-w-md">
           <Leaderboard digitCount={phase === "setup" ? undefined : digitCount} />
         </div>
+      )}
+
+      {phase !== "playing" && (
+        <footer className="text-center text-xs text-ink-400">
+          <Link href="/privacy" className="underline-offset-2 hover:underline">
+            개인정보처리방침
+          </Link>
+        </footer>
       )}
     </div>
   );
