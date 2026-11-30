@@ -3,8 +3,7 @@ import { generateAllCandidates, randomAnswer } from "./solver";
 import { buildHintPool } from "./hints";
 import { evaluateHint } from "./evaluate";
 
-export const MIN_DIGITS = 3;
-export const MAX_DIGITS = 8;
+export { MIN_DIGITS, MAX_DIGITS } from "./constants";
 
 export interface GenerateResult {
   answer: Digits;

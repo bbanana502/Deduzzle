@@ -27,13 +27,24 @@ npm install
 npm run dev
 ```
 
-`.env.local`에 아래 세 값을 채워야 합니다 (Supabase 프로젝트 **Project Settings > API**에서 확인):
+`.env.example`을 `.env.local`로 복사해서 값을 채웁니다.
 
+```bash
+cp .env.example .env.local
 ```
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-```
+
+| 변수 | 필수 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | ✅ | | Supabase **Project Settings > API** |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | | 〃 |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | | 서버 전용. 절대 `NEXT_PUBLIC_` 붙이지 말 것 |
+| `NEXT_PUBLIC_MAX_HINT_COUNT` | | 40 | 요청 가능한 최대 힌트 수 (폼·서버 공통, 빌드 시 반영) |
+| `RATE_LIMIT_WINDOW_SECONDS` | | 60 | 게임 생성 rate limit 시간 창 |
+| `RATE_LIMIT_MAX_GAMES` | | 5 | 시간 창 안에서 만들 수 있는 최대 게임 수 |
+| `LEADERBOARD_LIMIT` | | 20 | 랭킹 표시 개수 |
+| `LEADERBOARD_CACHE_SECONDS` | | 30 | 랭킹 응답 CDN 캐시 시간 (0이면 끔) |
+
+필수 값이 없으면 서버가 어떤 변수가 빠졌는지 알려주는 에러를 냅니다.
 
 DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트의 SQL Editor에서 순서대로 실행하거나 `supabase db push`로 적용합니다.
 
