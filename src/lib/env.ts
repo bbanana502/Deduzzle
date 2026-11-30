@@ -21,6 +21,8 @@ export const publicEnv = {
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   // 폼(클라이언트)과 API 검증(서버)이 같은 상한을 쓰도록 공개 env로 둔다.
   maxHintCount: int(process.env.NEXT_PUBLIC_MAX_HINT_COUNT, 40),
+  // Supabase에서 Google provider를 켠 뒤 true로. 꺼져 있으면 로그인 버튼을 숨긴다.
+  googleLogin: process.env.NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN === "true",
 };
 
 export function isSupabaseConfigured() {

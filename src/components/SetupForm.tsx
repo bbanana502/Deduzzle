@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuthUser } from "@/lib/supabase/auth";
 import { useGameStore, type Difficulty } from "@/store/gameStore";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { startGame } from "@/lib/api";
@@ -20,6 +21,13 @@ export function SetupForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const storeStart = useGameStore((s) => s.startGame);
+  const user = useAuthUser();
+
+  // Google로 로그인했으면 닉네임 칸을 Google 이름으로 채워둔다 (직접 고친 값은 덮어쓰지 않음)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (user && !user.isAnonymous && user.name) setNickname((cur) => cur || user.name!.slice(0, 20));
+  }, [user]);
 
   async function handleStart() {
     setLoading(true);
