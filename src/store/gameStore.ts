@@ -36,6 +36,10 @@ interface GameState {
   pencilMode: boolean;
   pencil: Pencil;
   freeNotes: string;
+  /** 게임 시작 시각 (경과 시간 표시용) */
+  startedAt: number;
+  /** 되돌리기용 이전 보드 상태 (최근 50개) */
+  history: { guess: (number | null)[]; pencil: Pencil; selected: number }[];
 
   startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hints: string[] }) => void;
   addHint: (text: string) => void;
@@ -51,9 +55,15 @@ interface GameState {
   clearGuess: () => void;
   togglePencilMode: () => void;
   clearPencil: () => void;
+  undo: () => void;
   setFreeNotes: (text: string) => void;
   reset: () => void;
 }
+
+/** 보드를 바꾸기 전 상태를 기록해 되돌리기에 쓴다 */
+const snapshot = (s: GameState) => ({
+  history: [...s.history.slice(-49), { guess: s.guess, pencil: s.pencil, selected: s.selected }],
+});
 
 export const useGameStore = create<GameState>((set) => ({
   phase: "setup",
@@ -70,6 +80,8 @@ export const useGameStore = create<GameState>((set) => ({
   pencilMode: false,
   pencil: [],
   freeNotes: "",
+  startedAt: 0,
+  history: [],
 
   startGame: ({ gameId, digitCount, difficulty, hints }) =>
     set({
@@ -87,6 +99,8 @@ export const useGameStore = create<GameState>((set) => ({
       pencilMode: false,
       pencil: emptyPencil(digitCount),
       freeNotes: "",
+      startedAt: Date.now(),
+      history: [],
     }),
   addHint: (text) => set((s) => ({ hints: [...s.hints, text] })),
   toggleHintChecked: (index) =>
@@ -106,32 +120,38 @@ export const useGameStore = create<GameState>((set) => ({
       if (s.pencilMode) {
         const pencil = s.pencil.map((row) => [...row]);
         pencil[s.selected][digit] = !pencil[s.selected][digit];
-        return { pencil };
+        return { ...snapshot(s), pencil };
       }
       const guess = [...s.guess];
       guess[s.selected] = digit;
-      return { guess, selected: Math.min(s.digitCount - 1, s.selected + 1) };
+      return { ...snapshot(s), guess, selected: Math.min(s.digitCount - 1, s.selected + 1) };
     }),
   erase: () =>
     set((s) => {
       const guess = [...s.guess];
       if (guess[s.selected] !== null) {
         guess[s.selected] = null;
-        return { guess };
+        return { ...snapshot(s), guess };
       }
       // 빈 칸에서 지우기: 그 칸의 연필 메모를 비우고, 메모도 없으면 앞 칸으로
       if (s.pencil[s.selected]?.some(Boolean)) {
         const pencil = s.pencil.map((row) => [...row]);
         pencil[s.selected] = Array(10).fill(false);
-        return { pencil };
+        return { ...snapshot(s), pencil };
       }
       const prev = Math.max(0, s.selected - 1);
       guess[prev] = null;
-      return { guess, selected: prev };
+      return { ...snapshot(s), guess, selected: prev };
     }),
-  clearGuess: () => set((s) => ({ guess: emptyGuess(s.digitCount), selected: 0 })),
+  clearGuess: () => set((s) => ({ ...snapshot(s), guess: emptyGuess(s.digitCount), selected: 0 })),
   togglePencilMode: () => set((s) => ({ pencilMode: !s.pencilMode })),
-  clearPencil: () => set((s) => ({ pencil: emptyPencil(s.digitCount) })),
+  clearPencil: () => set((s) => ({ ...snapshot(s), pencil: emptyPencil(s.digitCount) })),
+  undo: () =>
+    set((s) => {
+      const last = s.history[s.history.length - 1];
+      if (!last) return {};
+      return { ...last, history: s.history.slice(0, -1) };
+    }),
   setFreeNotes: (text) => set({ freeNotes: text }),
   reset: () =>
     set({
@@ -147,5 +167,7 @@ export const useGameStore = create<GameState>((set) => ({
       pencilMode: false,
       pencil: [],
       freeNotes: "",
+      startedAt: 0,
+      history: [],
     }),
 }));

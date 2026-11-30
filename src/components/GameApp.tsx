@@ -14,7 +14,7 @@ export function GameApp() {
 
   return (
     <div className={`flex flex-col px-4 pb-16 ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
-      <header className={phase === "playing" ? "mx-auto flex w-full max-w-5xl items-center" : "text-center"}>
+      <header className={phase === "playing" ? "mx-auto flex w-full max-w-6xl items-center" : "text-center"}>
         <button
           type="button"
           onClick={phase === "playing" ? undefined : reset}

@@ -6,14 +6,13 @@ import { requestHint, submitGuess } from "@/lib/api";
 import { Board } from "./play/Board";
 import { Keypad } from "./play/Keypad";
 import { HintList } from "./play/HintList";
+import { StatsBar } from "./play/StatsBar";
 import { FeedbackLegend, FeedbackRow } from "./play/FeedbackRow";
 
 export function PlayScreen() {
   const gameId = useGameStore((s) => s.gameId);
-  const digitCount = useGameStore((s) => s.digitCount);
   const difficulty = useGameStore((s) => s.difficulty);
   const attempts = useGameStore((s) => s.attempts);
-  const guess = useGameStore((s) => s.guess);
   const freeNotes = useGameStore((s) => s.freeNotes);
   const setFreeNotes = useGameStore((s) => s.setFreeNotes);
   const clearPencil = useGameStore((s) => s.clearPencil);
@@ -27,6 +26,7 @@ export function PlayScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [noMoreHints, setNoMoreHints] = useState(false);
+  const [extraHints, setExtraHints] = useState(0);
 
   async function handleHint() {
     if (!gameId) return;
@@ -35,6 +35,7 @@ export function PlayScreen() {
     try {
       const res = await requestHint(gameId);
       addHint(res.text);
+      setExtraHints((n) => n + 1);
     } catch (e) {
       if (e instanceof Error && e.message.includes("더 이상 제공할 힌트가 없습니다")) {
         setNoMoreHints(true);
@@ -79,6 +80,7 @@ export function PlayScreen() {
       else if (e.key === "ArrowLeft") s.moveSelection(-1);
       else if (e.key === "ArrowRight") s.moveSelection(1);
       else if (e.key.toLowerCase() === "n") s.togglePencilMode();
+      else if (e.key.toLowerCase() === "z") s.undo();
       else if (e.key === "Enter") handleSubmit();
       else return;
       e.preventDefault();
@@ -89,48 +91,48 @@ export function PlayScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, submitting]);
 
+  const card = "rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900";
+
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-4 sm:gap-5 lg:grid-cols-[1fr_minmax(0,440px)] lg:items-start">
-      {/* 모바일: 힌트(위, 내부 스크롤) → 보드 → 기록. 데스크톱: 왼쪽 힌트·기록, 오른쪽 보드 고정 */}
-      <div className="lg:col-start-1 lg:row-start-1">
-        <HintList />
-      </div>
-
-      <section className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:gap-5 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between text-sm">
-          <span className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            {digitCount}자리 · {difficulty === "easy" ? "이지" : "하드"}
-          </span>
-          <span className="text-slate-400">시도 {attempts.length}회</span>
-        </div>
-
+    <div className="mx-auto grid w-full max-w-6xl gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
+      {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
+      <section className={`${card} order-2 p-3 sm:p-6 lg:order-none lg:col-start-1 lg:row-start-1 lg:p-8`}>
         <Board />
-
         <p
-          className={`min-h-5 text-center text-sm ${
+          className={`mt-2 text-center text-xs empty:hidden sm:mt-3 sm:min-h-5 sm:text-sm sm:empty:block ${
             message?.tone === "error" ? "text-red-500" : "text-slate-500 dark:text-slate-400"
           }`}
           aria-live="polite"
         >
-          {message?.text ?? (guess.every((d) => d === null) ? "같은 숫자가 여러 번 나올 수도 있어요." : "")}
+          {message?.text ?? ""}
         </p>
+      </section>
 
+      {/* 컨트롤 패널 (데스크톱: 오른쪽 고정) */}
+      <section className={`${card} order-3 flex flex-col gap-3 p-3 sm:gap-5 sm:p-6 lg:sticky lg:top-6 lg:order-none lg:col-start-2 lg:row-span-3 lg:row-start-1`}>
+        <StatsBar extraHints={extraHints} />
         <Keypad
           onSubmit={handleSubmit}
           onHint={handleHint}
           submitting={submitting}
           hintLoading={hintLoading}
           noMoreHints={noMoreHints}
+          extraHints={extraHints}
         />
-        <p className="hidden text-center text-xs text-slate-400 sm:block">
+        <p className="hidden text-center text-xs text-slate-400 lg:block">
           키보드: 숫자 · ← → 이동 · Backspace 지우기 · N 메모 · Enter 제출
         </p>
       </section>
 
-      <div className="flex flex-col gap-4 sm:gap-5 lg:col-start-1 lg:row-start-2">
+      {/* 힌트 (모바일: 맨 위, 데스크톱: 보드 아래) */}
+      <div className="order-1 lg:order-none lg:col-start-1 lg:row-start-2">
+        <HintList />
+      </div>
 
+      {/* 기록 + 메모 */}
+      <div className="order-4 flex flex-col gap-4 sm:gap-5 lg:order-none lg:col-start-1 lg:row-start-3">
         {attempts.length > 0 && (
-          <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+          <section className={`${card} p-4 sm:p-5`}>
             <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">시도 기록</h2>
             <ul className="flex flex-col gap-2">
               {attempts.map((a, i) => (
@@ -150,7 +152,7 @@ export function PlayScreen() {
           </section>
         )}
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        <section className={`${card} p-4 sm:p-5`}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">자유 메모</h2>
             <button
@@ -165,7 +167,7 @@ export function PlayScreen() {
             value={freeNotes}
             onChange={(e) => setFreeNotes(e.target.value)}
             rows={4}
-            placeholder="예) 천의 자리와 십의 자리 합이 7이고 둘 다 홀수 → (1,6)? 아니 (3,4)도 아니고..."
+            placeholder="예) 만 × 일 = 21 이니까 (7,3) 아니면 (3,7)..."
             className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15px] text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           />
         </section>
