@@ -27,6 +27,31 @@ const SAVED_FIELDS = [
 ] as const;
 type SavedGame = Pick<GameState, (typeof SAVED_FIELDS)[number]> & { savedAt: number; elapsedMs: number };
 
+/** 플레이어가 화면에서 바꾸는 것들 (저장하지 않으면 사라지는 것) */
+const BOARD_FIELDS = ["guess", "pencil", "cellText", "freeNotes", "checkedHints"] as const;
+
+/**
+ * "저장 이후 보드에 바뀐 게 있는지" 비교용 서명.
+ * 제출 기록·추가 힌트는 서버에 이미 남는 일이라 저장본에 자동 반영하므로 여기서 뺀다.
+ */
+export function boardSignature(s: Pick<GameState, (typeof BOARD_FIELDS)[number]>): string {
+  return JSON.stringify(BOARD_FIELDS.map((k) => s[k]));
+}
+
+/** 제출·추가 힌트처럼 서버에 이미 기록된 일은 저장본에도 바로 반영 (안 그러면 이어할 때 점수·기록이 어긋남) */
+function syncServerFactsToSave(s: Pick<GameState, "gameId" | "attempts" | "hints" | "baseHintCount">) {
+  const saved = readSavedGame();
+  if (!saved || saved.gameId !== s.gameId) return;
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...saved, attempts: s.attempts, hints: s.hints, baseHintCount: s.baseHintCount })
+    );
+  } catch {
+    /* 무시 */
+  }
+}
+
 /** 저장된 게임 요약 (시작 화면의 "이어하기" 카드용). 없거나 읽을 수 없으면 null */
 export function readSavedGame(): SavedGame | null {
   try {
@@ -73,6 +98,8 @@ interface GameState {
   textMode: boolean;
   /** 처음 받은 힌트 개수 (이후는 추가 힌트) */
   baseHintCount: number;
+  /** 마지막으로 저장한 시점의 보드 서명 (저장 안 했으면 null) */
+  lastSavedSig: string | null;
 
   startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hints: string[] }) => void;
   addHint: (text: string) => void;
@@ -121,6 +148,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   cellText: [],
   textMode: false,
   baseHintCount: 0,
+  lastSavedSig: null,
 
   startGame: ({ gameId, digitCount, difficulty, hints }) =>
     set({
@@ -142,15 +170,22 @@ export const useGameStore = create<GameState>((set, get) => ({
       cellText: Array(digitCount).fill(""),
       textMode: false,
       baseHintCount: hints.length,
+      lastSavedSig: null,
     }),
-  addHint: (text) => set((s) => ({ hints: [...s.hints, text] })),
+  addHint: (text) => {
+    set((s) => ({ hints: [...s.hints, text] }));
+    syncServerFactsToSave(get());
+  },
   toggleHintChecked: (index) =>
     set((s) => ({
       checkedHints: s.checkedHints.includes(index)
         ? s.checkedHints.filter((i) => i !== index)
         : [...s.checkedHints, index],
     })),
-  addAttempt: (attempt) => set((s) => ({ attempts: [attempt, ...s.attempts] })),
+  addAttempt: (attempt) => {
+    set((s) => ({ attempts: [attempt, ...s.attempts] }));
+    syncServerFactsToSave(get());
+  },
   win: (score, review) => {
     clearSavedGame();
     set({ phase: "won", score, review });
@@ -215,6 +250,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const data = Object.fromEntries(SAVED_FIELDS.map((k) => [k, s[k]])) as Omit<SavedGame, "savedAt" | "elapsedMs">;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, savedAt: Date.now(), elapsedMs: Date.now() - s.startedAt }));
+      set({ lastSavedSig: boardSignature(s) });
       return true;
     } catch {
       return false;
@@ -234,6 +270,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       review: null,
       pencilMode: false,
       textMode: false,
+      // 불러온 직후는 저장본과 같은 상태
+      lastSavedSig: boardSignature(rest),
     });
     return true;
   },
@@ -256,5 +294,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       cellText: [],
       textMode: false,
       baseHintCount: 0,
+      lastSavedSig: null,
     }),
 }));

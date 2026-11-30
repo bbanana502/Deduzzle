@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useGameStore } from "@/store/gameStore";
+import { boardSignature, useGameStore } from "@/store/gameStore";
 
 const icon = "h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]";
 
 /** 게임 중 오른쪽 위: [저장] [나가기] + 나가기 확인 창 */
 export function GameHeaderActions() {
   const saveGame = useGameStore((s) => s.saveGame);
-  const discardSaved = useGameStore((s) => s.discardSaved);
   const reset = useGameStore((s) => s.reset);
+  // 저장한 뒤로 아무것도 안 바꿨으면 true
+  const upToDate = useGameStore((s) => s.lastSavedSig !== null && s.lastSavedSig === boardSignature(s));
   const [saved, setSaved] = useState<"idle" | "ok" | "fail">("idle");
   const [confirmExit, setConfirmExit] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -28,9 +29,10 @@ export function GameHeaderActions() {
   }, [confirmExit]);
 
   const save = () => setSaved(saveGame() ? "ok" : "fail");
+  const hasSave = useGameStore((s) => s.lastSavedSig !== null);
+  // 저장 안 하고 나가도 마지막 저장본은 남긴다 (지우기는 시작 화면 '이어하기' 카드의 삭제로만)
   const exit = (keep: boolean) => {
     if (keep) saveGame();
-    else discardSaved();
     setConfirmExit(false);
     reset();
   };
@@ -45,14 +47,14 @@ export function GameHeaderActions() {
           type="button"
           onClick={save}
           className={`${btn} ${
-            saved === "ok"
+            saved === "ok" || (saved === "idle" && upToDate)
               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"
               : saved === "fail"
                 ? "bg-red-100 text-red-600"
                 : "bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
           }`}
         >
-          {saved === "ok" ? (
+          {saved === "ok" || (saved === "idle" && upToDate) ? (
             <svg viewBox="0 0 24 24" className={icon}>
               <path d="m5 12 5 5L20 7" />
             </svg>
@@ -61,11 +63,11 @@ export function GameHeaderActions() {
               <path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3ZM8 3v5h7V3M8 21v-7h8v7" />
             </svg>
           )}
-          {saved === "ok" ? "저장됨" : saved === "fail" ? "저장 실패" : "저장"}
+          {saved === "fail" ? "저장 실패" : saved === "ok" || upToDate ? "저장됨" : "저장"}
         </button>
         <button
           type="button"
-          onClick={() => setConfirmExit(true)}
+          onClick={() => (upToDate ? reset() : setConfirmExit(true))}
           className={`${btn} bg-slate-800 text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900`}
         >
           <svg viewBox="0 0 24 24" className={icon}>
@@ -81,9 +83,10 @@ export function GameHeaderActions() {
         className="m-auto w-[min(92vw,380px)] rounded-3xl bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
       >
         <div className="flex flex-col gap-3 p-6">
-          <h2 className="text-lg font-bold">게임에서 나갈까요?</h2>
+          <h2 className="text-lg font-bold">저장하지 않은 변경이 있어요</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            저장하면 시작 화면에서 <b>이어하기</b>로 지금 상태(입력, 메모, 시간)부터 다시 풀 수 있어요.
+            저장하면 시작 화면에서 <b>이어하기</b>로 지금 상태(입력, 메모, 시간)부터 다시 풀 수 있어요. 저장은 이
+            브라우저에 한 판만 남아요.
           </p>
           <button
             type="button"
@@ -97,7 +100,7 @@ export function GameHeaderActions() {
             onClick={() => exit(false)}
             className="h-14 rounded-2xl bg-slate-100 text-base font-semibold text-red-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-red-400"
           >
-            저장 안 하고 나가기
+            {hasSave ? "마지막 저장 상태로 두고 나가기" : "저장 안 하고 나가기"}
           </button>
           <button
             type="button"
