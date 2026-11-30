@@ -42,12 +42,11 @@ export async function POST(
   const isValidShape =
     Array.isArray(guess) &&
     guess.length === game.digit_count &&
-    guess.every((d) => Number.isInteger(d) && d >= 0 && d <= 9) &&
-    new Set(guess).size === guess.length;
+    guess.every((d) => Number.isInteger(d) && d >= 0 && d <= 9);
 
   if (!isValidShape) {
     return NextResponse.json(
-      { error: `서로 다른 숫자로 이루어진 ${game.digit_count}자리 숫자를 입력해주세요.` },
+      { error: `${game.digit_count}자리 숫자를 모두 입력해주세요.` },
       { status: 400 }
     );
   }
