@@ -1,46 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getUserId } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generatePuzzle, MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/engine";
-
-const MAX_HINT_COUNT = 40;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_GAMES = 5;
+import { gameConfig } from "@/lib/env";
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // 인증 확인과 body 파싱은 서로 독립적이라 병렬로 처리한다.
+  const [userId, body] = await Promise.all([
+    getUserId(),
+    request.json().catch(() => null),
+  ]);
 
-  if (!user) {
+  if (!userId) {
     return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
   }
 
-  const admin = createAdminClient();
-
-  const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString();
-  const { count: recentGameCount } = await admin
-    .from("games")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .gte("created_at", since);
-
-  if ((recentGameCount ?? 0) >= RATE_LIMIT_MAX_GAMES) {
-    return NextResponse.json(
-      { error: "너무 자주 게임을 생성했어요. 잠시 후 다시 시도해주세요." },
-      { status: 429 }
-    );
-  }
-
-  const body = await request.json().catch(() => null);
   const digitCount = Number(body?.digitCount);
   const requestedHintCount = Number(body?.hintCount);
   const nickname = typeof body?.nickname === "string" && body.nickname.trim()
     ? body.nickname.trim().slice(0, 20)
     : null;
   const difficulty = body?.difficulty === "easy" ? "easy" : "hard";
+  const { maxHintCount, rateLimitWindowMs, rateLimitMaxGames } = gameConfig;
 
+  // 잘못된 요청은 DB를 건드리기 전에 걸러낸다.
   if (
     !Number.isInteger(digitCount) ||
     digitCount < MIN_DIGITS ||
@@ -54,11 +37,41 @@ export async function POST(request: NextRequest) {
   if (
     !Number.isInteger(requestedHintCount) ||
     requestedHintCount < 1 ||
-    requestedHintCount > MAX_HINT_COUNT
+    requestedHintCount > maxHintCount
   ) {
     return NextResponse.json(
-      { error: `힌트 개수는 1~${MAX_HINT_COUNT} 사이여야 합니다.` },
+      { error: `힌트 개수는 1~${maxHintCount} 사이여야 합니다.` },
       { status: 400 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const since = new Date(Date.now() - rateLimitWindowMs).toISOString();
+
+  // rate limit 확인과 닉네임 저장/조회를 동시에 진행한다.
+  const [{ count: recentGameCount }, resolvedNickname] = await Promise.all([
+    admin
+      .from("games")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", since),
+    nickname
+      ? admin
+          .from("profiles")
+          .upsert({ id: userId, nickname })
+          .then(() => nickname)
+      : admin
+          .from("profiles")
+          .select("nickname")
+          .eq("id", userId)
+          .maybeSingle()
+          .then(({ data }) => (data?.nickname as string | undefined) ?? "익명"),
+  ]);
+
+  if ((recentGameCount ?? 0) >= rateLimitMaxGames) {
+    return NextResponse.json(
+      { error: "너무 자주 게임을 생성했어요. 잠시 후 다시 시도해주세요." },
+      { status: 429 }
     );
   }
 
@@ -67,21 +80,11 @@ export async function POST(request: NextRequest) {
     requestedHintCount
   );
 
-  if (nickname) {
-    await admin.from("profiles").upsert({ id: user.id, nickname });
-  }
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("nickname")
-    .eq("id", user.id)
-    .maybeSingle();
-
   const { data: game, error } = await admin
     .from("games")
     .insert({
-      user_id: user.id,
-      nickname: nickname ?? profile?.nickname ?? "익명",
+      user_id: userId,
+      nickname: resolvedNickname,
       digit_count: digitCount,
       difficulty,
       answer,

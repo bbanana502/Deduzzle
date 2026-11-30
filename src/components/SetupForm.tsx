@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { startGame } from "@/lib/api";
+import { publicEnv } from "@/lib/env";
+import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 
 export function SetupForm() {
   const [digitCount, setDigitCount] = useState(5);
@@ -42,12 +44,12 @@ export function SetupForm() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300">
-          자릿수 (3~8)
+          자릿수 ({MIN_DIGITS}~{MAX_DIGITS})
         </label>
         <input
           type="range"
-          min={3}
-          max={8}
+          min={MIN_DIGITS}
+          max={MAX_DIGITS}
           value={digitCount}
           onChange={(e) => setDigitCount(Number(e.target.value))}
           className="w-full accent-indigo-600"
@@ -62,7 +64,7 @@ export function SetupForm() {
         <input
           type="number"
           min={1}
-          max={40}
+          max={publicEnv.maxHintCount}
           value={hintCount}
           onChange={(e) => setHintCount(Number(e.target.value))}
           className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
