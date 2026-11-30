@@ -14,7 +14,7 @@ export function HintList() {
         <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">힌트 {hints.length}개</h2>
         <span className="text-xs text-slate-400">눌러서 체크</span>
       </div>
-      <ol className="-mx-1 flex max-h-[24vh] sm:max-h-[40vh] flex-col gap-2 overflow-y-auto px-1 lg:max-h-none lg:overflow-visible">
+      <ol className="-mx-1 flex max-h-[20vh] sm:max-h-[40vh] flex-col gap-2 overflow-y-auto px-1 lg:max-h-none lg:overflow-visible">
         {hints.map((h, i) => {
           const done = checked.includes(i);
           return (
