@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Splash } from "@/components/Splash";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,8 +38,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // 아래 인라인 스크립트가 hydration 전에 data-splash를 붙이므로 경고를 끈다
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* 이번 세션에 이미 스플래시를 봤으면 그리기 전에 숨긴다 (깜빡임 방지) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem("deduzzle:splash-seen"))document.documentElement.dataset.splash="seen"}catch(e){}`,
+          }}
+        />
+        <Splash />
+        {children}
+      </body>
     </html>
   );
 }

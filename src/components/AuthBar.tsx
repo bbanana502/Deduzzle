@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { publicEnv } from "@/lib/env";
-import { signInWithGoogle, signOut, useAuthUser } from "@/lib/supabase/auth";
+import { GoogleLoginUnavailable, signInWithGoogle, signOut, useAuthUser } from "@/lib/supabase/auth";
 
 function GoogleMark() {
   return (
@@ -19,7 +18,7 @@ function GoogleMark() {
 export function AuthBar() {
   const user = useAuthUser();
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<"existing" | "failed" | null>(null);
+  const [notice, setNotice] = useState<"existing" | "failed" | "unavailable" | null>(null);
 
   // /auth/callback 이 ?login=... 으로 돌려보낸 결과를 한 번 보여주고 주소창은 정리한다
   useEffect(() => {
@@ -36,13 +35,12 @@ export function AuthBar() {
     setBusy(true);
     try {
       await signInWithGoogle({ forceSignIn });
-    } catch {
-      setNotice("failed");
+    } catch (e) {
+      setNotice(e instanceof GoogleLoginUnavailable ? "unavailable" : "failed");
       setBusy(false);
     }
   };
 
-  if (!publicEnv.googleLogin) return null;
   if (user === undefined) return <div className="h-11" />;
 
   const loggedIn = user && !user.isAnonymous;
@@ -94,6 +92,14 @@ export function AuthBar() {
             </button>
           </span>
         </div>
+      )}
+      {notice === "unavailable" && (
+        <p className="max-w-xs text-right text-xs text-mustard-800 dark:text-mustard-200">
+          Google 로그인은 곧 열려요. 지금은 로그인 없이도 바로 플레이할 수 있어요.{" "}
+          <button type="button" onClick={() => setNotice(null)} className="underline">
+            닫기
+          </button>
+        </p>
       )}
       {notice === "failed" && (
         <p className="text-xs text-clay-600 dark:text-clay-400">
