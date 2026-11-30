@@ -10,26 +10,35 @@ import { Logo } from "./Logo";
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
   const digitCount = useGameStore((s) => s.digitCount);
+  const reset = useGameStore((s) => s.reset);
 
   return (
-    <div className="flex flex-col gap-8 px-4 py-10">
-      <header className="text-center">
-        <h1 className="flex items-center justify-center gap-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          <Logo size={40} className="shrink-0 rounded-[10px] shadow-sm" />
+    <div className={`flex flex-col px-4 pb-16 ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
+      <header className={phase === "playing" ? "mx-auto flex w-full max-w-5xl items-center" : "text-center"}>
+        <button
+          type="button"
+          onClick={phase === "playing" ? undefined : reset}
+          className={`inline-flex items-center gap-3 font-bold tracking-tight text-slate-900 dark:text-white ${
+            phase === "playing" ? "cursor-default text-xl sm:text-2xl" : "text-3xl sm:text-4xl"
+          }`}
+        >
+          <Logo size={phase === "playing" ? 30 : 48} className="shrink-0 rounded-xl shadow-sm" />
           Deduzzle
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          트라이얼이 아니라 논리로 숨겨진 숫자를 추리하세요.
-        </p>
+        </button>
+        {phase !== "playing" && (
+          <p className="mt-2 text-base text-slate-500 dark:text-slate-400">찍지 말고, 힌트를 엮어서 숨겨진 숫자를 추리하세요.</p>
+        )}
       </header>
 
       {phase === "setup" && <SetupForm />}
       {phase === "playing" && <PlayScreen />}
       {phase === "won" && <ReviewBoard />}
 
-      <div className="mx-auto w-full max-w-xl">
-        <Leaderboard digitCount={phase === "setup" ? undefined : digitCount} />
-      </div>
+      {phase !== "playing" && (
+        <div className="mx-auto w-full max-w-md">
+          <Leaderboard digitCount={phase === "setup" ? undefined : digitCount} />
+        </div>
+      )}
     </div>
   );
 }

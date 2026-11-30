@@ -3,16 +3,32 @@ export type Digits = number[];
 /**
  * 힌트는 DB에 JSON으로 저장/복원 가능하도록 순수 데이터(spec)로 표현한다.
  * 실제 판정 로직은 evaluate.ts의 evaluateHint()가 담당한다.
+ * 정답에는 같은 숫자가 여러 번 나올 수 있다 (맨 앞자리만 0 불가).
  */
 export type HintSpec =
+  // ── 자리 하나 ──
   | { kind: "range"; text: string; pos: number; lo: number; hi: number }
-  | { kind: "compare"; text: string; bigger: number; smaller: number }
   | { kind: "parity"; text: string; pos: number; parity: "even" | "odd" }
-  | { kind: "sum"; text: string; positions: number[]; total: number }
+  // ── 두 자리 관계 ──
+  | { kind: "compare"; text: string; bigger: number; smaller: number }
+  | { kind: "equal"; text: string; posA: number; posB: number; equal: boolean }
   | { kind: "diff"; text: string; posA: number; posB: number; diff: number }
+  | { kind: "product"; text: string; posA: number; posB: number; total: number }
+  // ── 여러 자리 ──
+  | { kind: "sum"; text: string; positions: number[]; total: number }
+  // ── 전체 숫자 ──
   | { kind: "multiple"; text: string; m: number }
   | { kind: "contains"; text: string; digit: number; included: boolean }
+  | { kind: "digitCount"; text: string; digit: number; count: number }
+  | { kind: "duplicate"; text: string; has: boolean }
+  | { kind: "distinctCount"; text: string; count: number }
+  | { kind: "evenCount"; text: string; count: number }
+  | { kind: "greaterCount"; text: string; threshold: number; count: number }
+  | { kind: "increasingPairs"; text: string; count: number }
+  /** @deprecated 중복 허용 이전 게임과의 호환용. 새로 생성하지 않는다. */
   | { kind: "positionParity"; text: string; digit: number; parity: "even" | "odd" };
+
+export type HintKind = HintSpec["kind"];
 
 export interface Attempt {
   guess: Digits;
@@ -20,7 +36,7 @@ export interface Attempt {
   createdAt: string;
 }
 
-/** 정답 공개 후 자리별 복기용 피드백 */
+/** 자리별 피드백 (이지모드 + 정답 후 복기) */
 export type CellFeedback = "exact" | "present" | "absent";
 
 export interface AttemptReview {
@@ -28,15 +44,4 @@ export interface AttemptReview {
   feedback: CellFeedback[];
   isCorrect: boolean;
   createdAt: string;
-}
-
-export interface GameConfig {
-  digitCount: number;
-  /** 플레이어가 원하는 목표 힌트 개수 (유일성 확보에 더 필요하면 자동 보강) */
-  requestedHintCount: number;
-}
-
-export interface GeneratedPuzzle {
-  answer: Digits;
-  hints: HintSpec[];
 }

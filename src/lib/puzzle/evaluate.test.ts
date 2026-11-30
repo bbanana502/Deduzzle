@@ -62,4 +62,34 @@ describe("evaluateHint", () => {
     // 7 not present at all
     expect(evaluateHint(spec, [2, 3, 4])).toBe(false);
   });
+  it("equal: 두 자리가 같은지/다른지", () => {
+    const same: HintSpec = { kind: "equal", text: "", posA: 0, posB: 2, equal: true };
+    expect(evaluateHint(same, [7, 1, 7])).toBe(true);
+    expect(evaluateHint(same, [7, 1, 8])).toBe(false);
+    const diff: HintSpec = { kind: "equal", text: "", posA: 0, posB: 2, equal: false };
+    expect(evaluateHint(diff, [7, 1, 8])).toBe(true);
+  });
+
+  it("product: 두 자리 곱", () => {
+    const spec: HintSpec = { kind: "product", text: "", posA: 0, posB: 1, total: 12 };
+    expect(evaluateHint(spec, [3, 4, 0])).toBe(true);
+    expect(evaluateHint(spec, [2, 4, 0])).toBe(false);
+  });
+
+  it("digitCount / duplicate / distinctCount: 중복 숫자 관련", () => {
+    const d = [4, 7, 7, 2];
+    expect(evaluateHint({ kind: "digitCount", text: "", digit: 7, count: 2 }, d)).toBe(true);
+    expect(evaluateHint({ kind: "digitCount", text: "", digit: 4, count: 2 }, d)).toBe(false);
+    expect(evaluateHint({ kind: "duplicate", text: "", has: true }, d)).toBe(true);
+    expect(evaluateHint({ kind: "duplicate", text: "", has: false }, [1, 2, 3])).toBe(true);
+    expect(evaluateHint({ kind: "distinctCount", text: "", count: 3 }, d)).toBe(true);
+  });
+
+  it("evenCount / greaterCount / increasingPairs: 개수 세기", () => {
+    const d = [4, 7, 7, 2]; // 짝수 4,2 / 5보다 큰 7,7 / 커지는 곳 4→7 한 번
+    expect(evaluateHint({ kind: "evenCount", text: "", count: 2 }, d)).toBe(true);
+    expect(evaluateHint({ kind: "greaterCount", text: "", threshold: 5, count: 2 }, d)).toBe(true);
+    expect(evaluateHint({ kind: "increasingPairs", text: "", count: 1 }, d)).toBe(true);
+    expect(evaluateHint({ kind: "increasingPairs", text: "", count: 2 }, d)).toBe(false);
+  });
 });

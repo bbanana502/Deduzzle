@@ -1,17 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { useGameStore } from "@/store/gameStore";
+import { useGameStore, type Difficulty } from "@/store/gameStore";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { startGame } from "@/lib/api";
-import { publicEnv } from "@/lib/env";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
+
+const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
+
+const MODES: { value: Difficulty; title: string; desc: string }[] = [
+  { value: "easy", title: "이지", desc: "틀리면 칸마다 색으로 알려줘요" },
+  { value: "hard", title: "하드", desc: "맞았는지만 알려줘요. 힌트로만 추리" },
+];
 
 export function SetupForm() {
   const [digitCount, setDigitCount] = useState(5);
-  const [hintCount, setHintCount] = useState(6);
   const [nickname, setNickname] = useState("");
-  const [difficulty, setDifficulty] = useState<"easy" | "hard">("hard");
+  const [difficulty, setDifficulty] = useState<Difficulty>("hard");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const storeStart = useGameStore((s) => s.startGame);
@@ -21,18 +26,9 @@ export function SetupForm() {
     setError(null);
     try {
       await ensureSession();
-      const res = await startGame({
-        digitCount,
-        hintCount,
-        difficulty,
-        nickname: nickname.trim() || undefined,
-      });
-      storeStart({
-        gameId: res.gameId,
-        digitCount: res.digitCount,
-        difficulty: res.difficulty,
-        hints: res.hints,
-      });
+      // 힌트는 "유일한 정답에 꼭 필요한 최소 조합"만 받는다 (모자라면 서버가 알아서 채움)
+      const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: nickname.trim() || undefined });
+      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints });
     } catch (e) {
       setError(e instanceof Error ? e.message : "게임을 시작하지 못했습니다.");
     } finally {
@@ -41,89 +37,76 @@ export function SetupForm() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
       <div>
-        <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300">
-          자릿수 ({MIN_DIGITS}~{MAX_DIGITS})
-        </label>
-        <input
-          type="range"
-          min={MIN_DIGITS}
-          max={MAX_DIGITS}
-          value={digitCount}
-          onChange={(e) => setDigitCount(Number(e.target.value))}
-          className="w-full accent-indigo-600"
-        />
-        <div className="text-center text-lg font-semibold">{digitCount}자리</div>
+        <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">몇 자리로 할까요?</h2>
+        <div className="grid grid-cols-6 gap-2">
+          {DIGIT_OPTIONS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setDigitCount(n)}
+              aria-pressed={digitCount === n}
+              className={`h-14 rounded-2xl font-mono text-2xl font-bold transition active:scale-95 ${
+                digitCount === n
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+              }`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          자리가 많을수록 엮어야 할 힌트가 많아져요. 같은 숫자가 여러 번 나올 수도 있어요.
+        </p>
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300">
-          힌트 개수 (유일한 정답에 부족하면 자동으로 채워드려요)
-        </label>
-        <input
-          type="number"
-          min={1}
-          max={publicEnv.maxHintCount}
-          value={hintCount}
-          onChange={(e) => setHintCount(Number(e.target.value))}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300">
-          난이도
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setDifficulty("easy")}
-            className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
-              difficulty === "easy"
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                : "border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-            }`}
-          >
-            <div className="font-semibold">이지모드</div>
-            <div className="text-xs opacity-80">틀려도 자리별 정확/포함/불일치를 색으로 알려줌</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDifficulty("hard")}
-            className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
-              difficulty === "hard"
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                : "border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-            }`}
-          >
-            <div className="font-semibold">하드모드</div>
-            <div className="text-xs opacity-80">정답 여부만 알려줌 (오직 힌트로만 추리)</div>
-          </button>
+        <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">모드</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              onClick={() => setDifficulty(m.value)}
+              aria-pressed={difficulty === m.value}
+              className={`rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
+                difficulty === m.value
+                  ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60"
+                  : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
+              }`}
+            >
+              <div className="text-lg font-bold text-slate-800 dark:text-slate-100">{m.title}</div>
+              <div className="mt-1 text-sm leading-snug text-slate-500 dark:text-slate-400">{m.desc}</div>
+            </button>
+          ))}
         </div>
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300">
-          닉네임 (랭킹 표시용, 선택)
+        <label htmlFor="nickname" className="mb-3 block text-base font-bold text-slate-800 dark:text-slate-100">
+          닉네임 <span className="text-sm font-normal text-slate-400">(랭킹 표시용, 선택)</span>
         </label>
         <input
+          id="nickname"
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           maxLength={20}
           placeholder="익명"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+          className="h-14 w-full rounded-2xl border-2 border-slate-200 px-4 text-lg focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950"
         />
       </div>
 
       {error && <p className="text-sm text-red-500">{error}</p>}
 
       <button
+        type="button"
         onClick={handleStart}
         disabled={loading}
-        className="rounded-lg bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+        className="h-16 rounded-2xl bg-indigo-600 text-xl font-bold text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.99] disabled:opacity-60"
       >
-        {loading ? "생성 중..." : "게임 시작"}
+        {loading ? "퍼즐 만드는 중..." : "게임 시작"}
       </button>
     </div>
   );
