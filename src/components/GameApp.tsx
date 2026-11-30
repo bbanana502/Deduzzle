@@ -20,7 +20,7 @@ export function GameApp() {
         <button
           type="button"
           onClick={phase === "playing" ? undefined : reset}
-          className={`inline-flex items-center gap-3 font-bold tracking-tight text-slate-900 dark:text-white ${
+          className={`inline-flex items-center gap-3 font-bold tracking-tight text-ink-900 dark:text-white ${
             phase === "playing" ? "cursor-default text-xl sm:text-2xl" : "text-3xl sm:text-4xl"
           }`}
         >
@@ -28,7 +28,7 @@ export function GameApp() {
           Deduzzle
         </button>
         {phase !== "playing" && (
-          <p className="mt-2 text-base text-slate-500 dark:text-slate-400">찍지 말고, 힌트를 엮어서 숨겨진 숫자를 추리하세요.</p>
+          <p className="mt-2 text-base text-ink-500 dark:text-ink-400">찍지 말고, 힌트를 엮어서 숨겨진 숫자를 추리하세요.</p>
         )}
         {phase === "playing" && <GameHeaderActions />}
       </header>

@@ -8,10 +8,10 @@ export const contentType = "image/png";
 // 링크 공유 미리보기 이미지. 기본 폰트에 한글 글리프가 없어 이미지 안 문구는 영문으로 둔다.
 export default function OpengraphImage() {
   const tiles = [
-    { bg: "#34d399", fg: "#064e3b", text: "4" },
-    { bg: "#fbbf24", fg: "#78350f", text: "7" },
-    { bg: "#1e293b", fg: "#94a3b8", text: "?" },
-    { bg: "#34d399", fg: "#064e3b", text: "2" },
+    { bg: "#6c8a60", fg: "#fffcf3", text: "4" },
+    { bg: "#ddb03a", fg: "#fffcf3", text: "7" },
+    { bg: "#e3ddcd", fg: "#7b7665", text: "?" },
+    { bg: "#6c8a60", fg: "#fffcf3", text: "2" },
   ];
 
   return new ImageResponse(
@@ -25,8 +25,8 @@ export default function OpengraphImage() {
           alignItems: "center",
           justifyContent: "center",
           gap: 40,
-          background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)",
-          color: "white",
+          background: "linear-gradient(135deg, #f5f0e3 0%, #e3eadd 100%)",
+          color: "#2f3d2b",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
@@ -54,7 +54,7 @@ export default function OpengraphImage() {
             </div>
           ))}
         </div>
-        <div style={{ fontSize: 40, color: "#a5b4fc" }}>
+        <div style={{ fontSize: 40, color: "#57734d" }}>
           No guessing. Pure deduction.
         </div>
       </div>

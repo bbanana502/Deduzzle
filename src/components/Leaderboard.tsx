@@ -27,21 +27,21 @@ export function Leaderboard({ digitCount }: { digitCount?: number }) {
   }, [digitCount]);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">
+    <div className="rounded-3xl border border-ink-200 bg-paper p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+      <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">
         랭킹 {digitCount ? `(${digitCount}자리)` : "(전체)"}
       </h2>
       {loading ? (
-        <p className="text-sm text-slate-400">불러오는 중...</p>
+        <p className="text-sm text-ink-400">불러오는 중...</p>
       ) : entries.length === 0 ? (
-        <p className="text-sm text-slate-400">아직 기록이 없어요.</p>
+        <p className="text-sm text-ink-400">아직 기록이 없어요.</p>
       ) : (
         <ol className="flex flex-col gap-1.5 text-[15px]">
           {entries.map((e, i) => (
             <li key={i} className="flex justify-between">
               <span>
                 {i + 1}. {e.nickname}{" "}
-                <span className="text-slate-400">({e.digit_count}자리)</span>
+                <span className="text-ink-400">({e.digit_count}자리)</span>
               </span>
               <span className="font-semibold">{e.score}점</span>
             </li>

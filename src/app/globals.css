@@ -1,21 +1,96 @@
 @import "tailwindcss";
 
+/*
+ * 테마: 소프트 세이지 그린 + 크림 아이보리 + 머스터드 옐로우
+ * 오래 들여다봐도 눈이 덜 피로하도록 채도를 낮춘 따뜻한 톤.
+ *  - sage    : 주 색 (버튼, 강조, 선택)
+ *  - ink     : 따뜻한 올리브 그레이 중립색 (글자, 테두리)
+ *  - mustard : 포인트 (숫자 메모, 숫자만 맞음)
+ *  - clay    : 문자 메모 (테라코타)
+ *  - mist    : 선택된 칸 배경
+ *  - paper   : 카드 배경 (아이보리)
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f0e3;
+  --foreground: #2a2924;
+  --paper: #fffcf3;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --color-sage-50: #f3f6f0;
+  --color-sage-100: #e3eadd;
+  --color-sage-200: #cad8c1;
+  --color-sage-300: #a9bf9d;
+  --color-sage-400: #88a47b;
+  --color-sage-500: #6c8a60;
+  --color-sage-600: #57734d;
+  --color-sage-700: #465d3f;
+  --color-sage-800: #394b34;
+  --color-sage-900: #2f3d2b;
+  --color-sage-950: #1a2218;
+
+  --color-ink-50: #fbf9f3;
+  --color-ink-100: #f1ede2;
+  --color-ink-200: #e3ddcd;
+  --color-ink-300: #ccc5b2;
+  --color-ink-400: #a29c88;
+  --color-ink-500: #7b7665;
+  --color-ink-600: #5e5a4c;
+  --color-ink-700: #47443a;
+  --color-ink-800: #34322b;
+  --color-ink-900: #26251f;
+  --color-ink-950: #191813;
+
+  --color-mustard-50: #fdf8e7;
+  --color-mustard-100: #f9edc5;
+  --color-mustard-200: #f2da8c;
+  --color-mustard-300: #e9c65c;
+  --color-mustard-400: #ddb03a;
+  --color-mustard-500: #c79926;
+  --color-mustard-600: #a57b1b;
+  --color-mustard-700: #835f18;
+  --color-mustard-800: #6b4e19;
+  --color-mustard-900: #594119;
+  --color-mustard-950: #33230a;
+
+  --color-clay-50: #fbf3ef;
+  --color-clay-100: #f5e2d9;
+  --color-clay-200: #ebc5b4;
+  --color-clay-300: #dda189;
+  --color-clay-400: #cd8064;
+  --color-clay-500: #b9664b;
+  --color-clay-600: #9e523c;
+  --color-clay-700: #804333;
+  --color-clay-800: #69392d;
+  --color-clay-900: #573128;
+  --color-clay-950: #2f1813;
+
+  --color-mist-50: #f1f7f3;
+  --color-mist-100: #e2efe7;
+  --color-mist-200: #cfe4d7;
+  --color-mist-300: #aed0bb;
+  --color-mist-400: #86b597;
+  --color-mist-500: #64987a;
+  --color-mist-600: #4e7b61;
+  --color-mist-700: #40634f;
+  --color-mist-800: #355042;
+  --color-mist-900: #2b4036;
+  --color-mist-950: #17231d;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #171813;
+    --foreground: #ece7da;
+    --paper: #23241d;
   }
 }
 

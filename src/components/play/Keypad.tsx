@@ -32,8 +32,8 @@ function RoundTool({
         className={`relative flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 sm:h-14 sm:w-14
           ${
             active
-              ? "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300"
-              : "bg-slate-100 text-indigo-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-indigo-300 dark:hover:bg-slate-700"
+              ? "bg-mustard-100 text-mustard-700 dark:bg-mustard-900/60 dark:text-mustard-300"
+              : "bg-ink-100 text-sage-600 hover:bg-ink-200 dark:bg-ink-800 dark:text-sage-300 dark:hover:bg-ink-700"
           }`}
       >
         {children}
@@ -43,7 +43,7 @@ function RoundTool({
           </span>
         )}
       </button>
-      <span className="whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="whitespace-nowrap text-[11px] font-medium text-ink-500 dark:text-ink-400">{label}</span>
     </div>
   );
 }
@@ -82,8 +82,8 @@ export function Keypad({
       className={`flex items-center justify-center rounded-xl font-light leading-none transition active:scale-95 ${extra}
         ${
           pencilMode
-            ? "bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300"
-            : "bg-slate-100 text-indigo-600 hover:bg-indigo-100 dark:bg-slate-800 dark:text-indigo-300 dark:hover:bg-slate-700"
+            ? "bg-mustard-50 text-mustard-600 hover:bg-mustard-100 dark:bg-mustard-950/50 dark:text-mustard-300"
+            : "bg-ink-100 text-sage-600 hover:bg-sage-100 dark:bg-ink-800 dark:text-sage-300 dark:hover:bg-ink-700"
         }`}
     >
       {d}
@@ -108,7 +108,7 @@ export function Keypad({
           onClick={togglePencilMode}
           active={pencilMode}
           badge={
-            <span className={pencilMode ? "rounded-full bg-amber-500 px-1.5 py-1 text-white" : "rounded-full bg-slate-400 px-1.5 py-1 text-white"}>
+            <span className={pencilMode ? "rounded-full bg-mustard-500 px-1.5 py-1 text-white" : "rounded-full bg-ink-400 px-1.5 py-1 text-white"}>
               {pencilMode ? "ON" : "OFF"}
             </span>
           }
@@ -128,7 +128,7 @@ export function Keypad({
           disabled={hintLoading || noMoreHints}
           badge={
             extraHints > 0 ? (
-              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-white">+{extraHints}</span>
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-sage-600 px-1.5 text-white">+{extraHints}</span>
             ) : undefined
           }
         >
@@ -151,7 +151,7 @@ export function Keypad({
         type="button"
         onClick={onSubmit}
         disabled={!complete || submitting}
-        className="h-14 rounded-xl bg-indigo-600 text-lg sm:h-16 sm:text-xl font-semibold text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.99] disabled:bg-indigo-300 disabled:text-white/90 dark:disabled:bg-slate-700"
+        className="h-14 rounded-xl bg-sage-600 text-lg sm:h-16 sm:text-xl font-semibold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:bg-sage-300 disabled:text-white/90 dark:disabled:bg-ink-700"
       >
         {submitting ? "확인 중..." : complete ? "정답 제출" : "칸을 모두 채우세요"}
       </button>
