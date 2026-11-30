@@ -101,7 +101,7 @@ export function SetupForm() {
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           maxLength={20}
-          placeholder="익명"
+          placeholder="게스트"
           className="h-14 w-full rounded-2xl border-2 border-ink-200 px-4 text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
         />
       </div>

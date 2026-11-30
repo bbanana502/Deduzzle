@@ -289,3 +289,11 @@ html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
 @media (prefers-reduced-motion: reduce) {
   .tile-flip, .preview-solved > span { animation: none; }
 }
+
+/* Tailwind v4는 버튼 커서를 기본(화살표)으로 두므로, 누를 수 있는 건 손가락으로 */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary,
+label[for] {
+  cursor: pointer;
+}

@@ -101,50 +101,59 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
         </ul>
       </section>
 
-      {/* ---- 오른쪽: 시작 방법 선택 (짧게) */}
+      {/* ---- 오른쪽: 시작 방법 선택 */}
       <section
-        className="rise flex flex-col gap-5 rounded-[28px] bg-paper p-6 shadow-sm ring-1 ring-ink-200 sm:p-7 dark:bg-ink-900 dark:ring-ink-800"
+        className="rise mx-auto flex w-full max-w-sm flex-col gap-4 rounded-[28px] bg-paper p-6 shadow-sm ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-800"
         style={rise(4)}
       >
-        <h2 className="text-center text-xl font-bold text-ink-900 dark:text-white">시작하기</h2>
+        <h2 className="text-lg font-bold text-ink-900 dark:text-white">시작하기</h2>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => login()}
             disabled={busy}
-            className="choice flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-background ring-1 ring-ink-200 transition hover:-translate-y-1 hover:shadow-lg hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:ring-ink-700"
+            className="choice flex h-12 items-center justify-center gap-2 rounded-xl bg-background text-[15px] font-bold text-ink-800 ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:bg-paper hover:shadow-md hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:text-ink-100 dark:ring-ink-700"
           >
-            <span className="choice-icon choice-google flex h-14 w-14 items-center justify-center rounded-2xl bg-paper shadow-sm ring-1 ring-ink-200 dark:bg-ink-800 dark:ring-ink-700">
-              <GoogleMark className="h-7 w-7" />
+            <span className="choice-icon choice-google flex">
+              <GoogleMark className="h-5 w-5" />
             </span>
-            <span className="text-base font-bold text-ink-800 sm:text-lg dark:text-ink-100">{busy ? "이동 중..." : "Google"}</span>
+            {busy ? "이동 중..." : "Google"}
           </button>
 
           <button
             type="button"
             onClick={onAnonymous}
-            className="choice flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-sage-600 text-white transition hover:-translate-y-1 hover:bg-sage-500 hover:shadow-lg active:translate-y-0 active:scale-[0.98]"
+            className="choice flex h-12 items-center justify-center gap-2 rounded-xl bg-sage-600 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
           >
-            <span className="choice-icon choice-anon flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
-              <svg viewBox="0 0 24 24" className="h-7 w-7 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]">
-                <path d="M3 11h18M5 11l1.6-5.2A1 1 0 0 1 7.6 5h8.8a1 1 0 0 1 1 .8L19 11" />
-                <circle cx="7.5" cy="16" r="2.8" />
-                <circle cx="16.5" cy="16" r="2.8" />
-                <path d="M10.3 16c1.1-.8 2.3-.8 3.4 0" />
+            <span className="choice-icon choice-anon flex">
+              {/* 게스트: 사람 + 반짝 (가볍게 들어가는 느낌) */}
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+                <circle cx="10" cy="8" r="3.5" />
+                <path d="M3.5 20a6.5 6.5 0 0 1 13 0" />
+                <path d="M19 3v4M17 5h4" />
               </svg>
             </span>
-            <span className="text-base font-bold sm:text-lg">익명</span>
+            게스트
           </button>
         </div>
 
-        <p className="text-center text-xs text-ink-400">익명으로 쌓은 점수도 나중에 Google 로그인하면 그대로 옮겨져요</p>
+        <div className="flex items-start gap-2.5 rounded-xl bg-sage-50 px-3.5 py-3 text-sm leading-snug text-sage-800 dark:bg-sage-950/60 dark:text-sage-200">
+          <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span>
+            게스트로 시작해도 괜찮아요.
+            <br />
+            나중에 로그인하면 기록이 그대로 남아요.
+          </span>
+        </div>
 
         <div className="flex justify-center empty:hidden">
           <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} align="center" />
         </div>
 
-        <Link href="/privacy" className="self-center text-[11px] text-ink-300 underline-offset-2 hover:text-ink-500 hover:underline">
+        <Link href="/privacy" className="self-center text-[11px] text-ink-400 underline-offset-2 hover:text-ink-600 hover:underline">
           개인정보처리방침
         </Link>
       </section>
