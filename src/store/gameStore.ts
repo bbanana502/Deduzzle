@@ -18,6 +18,35 @@ type Phase = "setup" | "playing" | "won";
 const emptyPencil = (n: number): Pencil => Array.from({ length: n }, () => Array(10).fill(false));
 const emptyGuess = (n: number): (number | null)[] => Array(n).fill(null);
 
+const SAVE_KEY = "deduzzle:saved-game";
+
+/** 저장 대상 필드 (서버의 게임은 그대로 남아 있으므로 같은 브라우저에서 이어서 풀 수 있다) */
+const SAVED_FIELDS = [
+  "gameId", "digitCount", "difficulty", "hints", "checkedHints", "attempts",
+  "guess", "selected", "pencil", "freeNotes", "startedAt", "cellText", "baseHintCount",
+] as const;
+type SavedGame = Pick<GameState, (typeof SAVED_FIELDS)[number]> & { savedAt: number; elapsedMs: number };
+
+/** 저장된 게임 요약 (시작 화면의 "이어하기" 카드용). 없거나 읽을 수 없으면 null */
+export function readSavedGame(): SavedGame | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as SavedGame;
+    return data.gameId ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearSavedGame() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    /* 저장소를 못 쓰는 환경이면 무시 */
+  }
+}
+
 interface GameState {
   phase: Phase;
   gameId: string | null;
@@ -38,8 +67,12 @@ interface GameState {
   freeNotes: string;
   /** 게임 시작 시각 (경과 시간 표시용) */
   startedAt: number;
-  /** 되돌리기용 이전 보드 상태 (최근 50개) */
-  history: { guess: (number | null)[]; pencil: Pencil; selected: number }[];
+  /** 칸별 문자 메모 (예: "=일", "A") */
+  cellText: string[];
+  /** 문자 메모 입력창 열림 */
+  textMode: boolean;
+  /** 처음 받은 힌트 개수 (이후는 추가 힌트) */
+  baseHintCount: number;
 
   startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hints: string[] }) => void;
   addHint: (text: string) => void;
@@ -55,17 +88,21 @@ interface GameState {
   clearGuess: () => void;
   togglePencilMode: () => void;
   clearPencil: () => void;
-  undo: () => void;
+  /** 선택한 칸의 숫자만 지운다 (숫자가 없으면 그 칸의 연필 메모를 지운다) */
+  deleteDigit: () => void;
+  toggleTextMode: () => void;
+  setCellText: (pos: number, text: string) => void;
   setFreeNotes: (text: string) => void;
+  /** 이 브라우저에 현재 게임 저장. 성공 여부 반환 */
+  saveGame: () => boolean;
+  /** 저장된 게임 불러와서 이어하기 */
+  resumeGame: () => boolean;
+  /** 저장본 삭제 */
+  discardSaved: () => void;
   reset: () => void;
 }
 
-/** 보드를 바꾸기 전 상태를 기록해 되돌리기에 쓴다 */
-const snapshot = (s: GameState) => ({
-  history: [...s.history.slice(-49), { guess: s.guess, pencil: s.pencil, selected: s.selected }],
-});
-
-export const useGameStore = create<GameState>((set) => ({
+export const useGameStore = create<GameState>((set, get) => ({
   phase: "setup",
   gameId: null,
   digitCount: 5,
@@ -81,7 +118,9 @@ export const useGameStore = create<GameState>((set) => ({
   pencil: [],
   freeNotes: "",
   startedAt: 0,
-  history: [],
+  cellText: [],
+  textMode: false,
+  baseHintCount: 0,
 
   startGame: ({ gameId, digitCount, difficulty, hints }) =>
     set({
@@ -100,7 +139,9 @@ export const useGameStore = create<GameState>((set) => ({
       pencil: emptyPencil(digitCount),
       freeNotes: "",
       startedAt: Date.now(),
-      history: [],
+      cellText: Array(digitCount).fill(""),
+      textMode: false,
+      baseHintCount: hints.length,
     }),
   addHint: (text) => set((s) => ({ hints: [...s.hints, text] })),
   toggleHintChecked: (index) =>
@@ -110,7 +151,10 @@ export const useGameStore = create<GameState>((set) => ({
         : [...s.checkedHints, index],
     })),
   addAttempt: (attempt) => set((s) => ({ attempts: [attempt, ...s.attempts] })),
-  win: (score, review) => set({ phase: "won", score, review }),
+  win: (score, review) => {
+    clearSavedGame();
+    set({ phase: "won", score, review });
+  },
 
   select: (pos) => set({ selected: pos }),
   moveSelection: (delta) =>
@@ -120,39 +164,80 @@ export const useGameStore = create<GameState>((set) => ({
       if (s.pencilMode) {
         const pencil = s.pencil.map((row) => [...row]);
         pencil[s.selected][digit] = !pencil[s.selected][digit];
-        return { ...snapshot(s), pencil };
+        return { pencil };
       }
       const guess = [...s.guess];
       guess[s.selected] = digit;
-      return { ...snapshot(s), guess, selected: Math.min(s.digitCount - 1, s.selected + 1) };
+      return { guess, selected: Math.min(s.digitCount - 1, s.selected + 1) };
     }),
   erase: () =>
     set((s) => {
       const guess = [...s.guess];
       if (guess[s.selected] !== null) {
         guess[s.selected] = null;
-        return { ...snapshot(s), guess };
+        return { guess };
       }
       // 빈 칸에서 지우기: 그 칸의 연필 메모를 비우고, 메모도 없으면 앞 칸으로
       if (s.pencil[s.selected]?.some(Boolean)) {
         const pencil = s.pencil.map((row) => [...row]);
         pencil[s.selected] = Array(10).fill(false);
-        return { ...snapshot(s), pencil };
+        return { pencil };
       }
       const prev = Math.max(0, s.selected - 1);
       guess[prev] = null;
-      return { ...snapshot(s), guess, selected: prev };
+      return { guess, selected: prev };
     }),
-  clearGuess: () => set((s) => ({ ...snapshot(s), guess: emptyGuess(s.digitCount), selected: 0 })),
+  clearGuess: () => set((s) => ({ guess: emptyGuess(s.digitCount), selected: 0 })),
   togglePencilMode: () => set((s) => ({ pencilMode: !s.pencilMode })),
-  clearPencil: () => set((s) => ({ ...snapshot(s), pencil: emptyPencil(s.digitCount) })),
-  undo: () =>
+  clearPencil: () => set((s) => ({ pencil: emptyPencil(s.digitCount) })),
+  deleteDigit: () =>
     set((s) => {
-      const last = s.history[s.history.length - 1];
-      if (!last) return {};
-      return { ...last, history: s.history.slice(0, -1) };
+      if (s.guess[s.selected] !== null) {
+        const guess = [...s.guess];
+        guess[s.selected] = null;
+        return { guess };
+      }
+      const pencil = s.pencil.map((row) => [...row]);
+      pencil[s.selected] = Array(10).fill(false);
+      return { pencil };
+    }),
+  toggleTextMode: () => set((s) => ({ textMode: !s.textMode })),
+  setCellText: (pos, text) =>
+    set((s) => {
+      const cellText = [...s.cellText];
+      cellText[pos] = text.slice(0, 6);
+      return { cellText };
     }),
   setFreeNotes: (text) => set({ freeNotes: text }),
+  saveGame: () => {
+    const s = get();
+    if (s.phase !== "playing" || !s.gameId) return false;
+    const data = Object.fromEntries(SAVED_FIELDS.map((k) => [k, s[k]])) as Omit<SavedGame, "savedAt" | "elapsedMs">;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, savedAt: Date.now(), elapsedMs: Date.now() - s.startedAt }));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  resumeGame: () => {
+    const saved = readSavedGame();
+    if (!saved) return false;
+    const { elapsedMs, ...rest } = saved;
+    delete (rest as Partial<SavedGame>).savedAt;
+    set({
+      ...rest,
+      phase: "playing",
+      // 저장해 둔 동안의 시간은 빼고 이어서 잰다
+      startedAt: Date.now() - elapsedMs,
+      score: null,
+      review: null,
+      pencilMode: false,
+      textMode: false,
+    });
+    return true;
+  },
+  discardSaved: () => clearSavedGame(),
   reset: () =>
     set({
       phase: "setup",
@@ -168,6 +253,8 @@ export const useGameStore = create<GameState>((set) => ({
       pencil: [],
       freeNotes: "",
       startedAt: 0,
-      history: [],
+      cellText: [],
+      textMode: false,
+      baseHintCount: 0,
     }),
 }));

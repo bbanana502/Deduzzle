@@ -7,6 +7,7 @@ import { Board } from "./play/Board";
 import { Keypad } from "./play/Keypad";
 import { HintList } from "./play/HintList";
 import { StatsBar } from "./play/StatsBar";
+import { CellTextInput } from "./play/CellTextInput";
 import { FeedbackLegend, FeedbackRow } from "./play/FeedbackRow";
 
 export function PlayScreen() {
@@ -20,13 +21,13 @@ export function PlayScreen() {
   const addAttempt = useGameStore((s) => s.addAttempt);
   const clearGuess = useGameStore((s) => s.clearGuess);
   const win = useGameStore((s) => s.win);
-  const reset = useGameStore((s) => s.reset);
 
   const [hintLoading, setHintLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [noMoreHints, setNoMoreHints] = useState(false);
-  const [extraHints, setExtraHints] = useState(0);
+  // 추가 힌트 수는 저장/이어하기 후에도 맞도록 힌트 목록에서 계산한다
+  const extraHints = useGameStore((s) => s.hints.length - s.baseHintCount);
 
   async function handleHint() {
     if (!gameId) return;
@@ -35,7 +36,6 @@ export function PlayScreen() {
     try {
       const res = await requestHint(gameId);
       addHint(res.text);
-      setExtraHints((n) => n + 1);
     } catch (e) {
       if (e instanceof Error && e.message.includes("더 이상 제공할 힌트가 없습니다")) {
         setNoMoreHints(true);
@@ -80,7 +80,6 @@ export function PlayScreen() {
       else if (e.key === "ArrowLeft") s.moveSelection(-1);
       else if (e.key === "ArrowRight") s.moveSelection(1);
       else if (e.key.toLowerCase() === "n") s.togglePencilMode();
-      else if (e.key.toLowerCase() === "z") s.undo();
       else if (e.key === "Enter") handleSubmit();
       else return;
       e.preventDefault();
@@ -98,6 +97,7 @@ export function PlayScreen() {
       {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
       <section className={`${card} order-2 p-3 sm:p-6 lg:order-none lg:col-start-1 lg:row-start-1 lg:p-8`}>
         <Board />
+        <CellTextInput />
         <p
           className={`mt-2 text-center text-xs empty:hidden sm:mt-3 sm:min-h-5 sm:text-sm sm:empty:block ${
             message?.tone === "error" ? "text-red-500" : "text-slate-500 dark:text-slate-400"
@@ -120,7 +120,7 @@ export function PlayScreen() {
           extraHints={extraHints}
         />
         <p className="hidden text-center text-xs text-slate-400 lg:block">
-          키보드: 숫자 · ← → 이동 · Backspace 지우기 · N 메모 · Enter 제출
+          키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter 제출
         </p>
       </section>
 
@@ -172,13 +172,6 @@ export function PlayScreen() {
           />
         </section>
 
-        <button
-          type="button"
-          onClick={reset}
-          className="self-center rounded-full px-4 py-2 text-sm font-medium text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
-        >
-          이 게임 그만두고 새로 시작
-        </button>
       </div>
     </div>
   );

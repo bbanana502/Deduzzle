@@ -1,7 +1,7 @@
 import type { Digits, HintSpec, AttemptReview, CellFeedback } from "./types";
 import { randomAnswer } from "./solver";
 import { deduce, remainingLog2 } from "./logic";
-import { buildHintPool, hintStrength, shuffle } from "./hints";
+import { buildHintPool, hintStrength, shuffle, FAVORED_KINDS } from "./hints";
 
 export { MIN_DIGITS, MAX_DIGITS } from "./constants";
 
@@ -27,7 +27,10 @@ interface Candidate {
 function scoreHint(digitCount: number, selected: HintSpec[], h: HintSpec): number {
   const left = remainingLog2(digitCount, [...selected, h]);
   if (left < 0) return Infinity;
-  return left + (hintStrength(h) === 3 ? 2.5 : 0) + Math.random() * 1.2;
+  // 배수·크기 비교·사이·범위·위치 힌트는 우대, 한 칸을 바로 알려주는 강한 힌트는 약간 불리하게
+  const favored = FAVORED_KINDS.has(h.kind) ? -1.6 : 0;
+  const strong = hintStrength(h) === 3 && h.kind !== "range" ? 2 : 0;
+  return left + favored + strong + Math.random() * 1.2;
 }
 
 /**
@@ -82,7 +85,9 @@ function tryGenerate(digitCount: number): Candidate | null {
  */
 function quality(c: Candidate, digitCount: number): number {
   const deepEnough = c.complexity >= digitCount && c.hints.length >= 2 ? 100 : 0;
-  return deepEnough - c.hints.length * 2 + Math.min(c.complexity, digitCount + 6);
+  const kinds = new Set(c.hints.map((h) => h.kind)).size; // 힌트 종류가 다양할수록
+  const favored = c.hints.filter((h) => FAVORED_KINDS.has(h.kind)).length;
+  return deepEnough - c.hints.length * 2 + Math.min(c.complexity, digitCount + 6) + kinds * 1.5 + favored;
 }
 
 /**

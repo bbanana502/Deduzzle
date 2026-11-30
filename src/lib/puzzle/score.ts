@@ -13,3 +13,13 @@ export function calculateScore(params: {
   const penalty = extraHintsUsed * EXTRA_HINT_PENALTY + wrongGuesses * WRONG_GUESS_PENALTY;
   return Math.max(MIN_SCORE, base - penalty);
 }
+
+/** 화면에 보여줄 점수 규칙 */
+export function scoreRules(digitCount: number) {
+  return {
+    base: digitCount * BASE_PER_DIGIT,
+    hintPenalty: EXTRA_HINT_PENALTY,
+    wrongPenalty: WRONG_GUESS_PENALTY,
+    min: MIN_SCORE,
+  };
+}

@@ -52,6 +52,8 @@ export function hintStrength(h: HintSpec): number {
     case "multiple":
     case "diff":
     case "sum":
+    case "between":
+    case "digitPlaces":
       return 2;
     case "range":
     case "product":
@@ -60,6 +62,9 @@ export function hintStrength(h: HintSpec): number {
       return 3;
   }
 }
+
+/** 플레이어가 좋아하는 직관적인 힌트 종류 (배수·크기 비교·사이·범위·위치). 생성기가 우선 고른다. */
+export const FAVORED_KINDS = new Set<HintSpec["kind"]>(["multiple", "compare", "between", "range", "digitPlaces"]);
 
 /**
  * 정답을 기준으로 "참인" 힌트 후보를 최대한 다양하게 만든다.
@@ -114,6 +119,22 @@ export function buildHintPool(answer: Digits): HintSpec[] {
     pool.push({ kind: "product", posA: i, posB: j, total, text: `${P(i)}와 ${P(j)} 숫자를 곱하면 ${total}이다.` });
   }
 
+  // ── 사이: 가운데 자리 숫자가 두 자리 숫자 사이 ──
+  const triples: [number, number, number][] = [];
+  for (let p = 0; p < n; p++)
+    for (let lo = 0; lo < n; lo++)
+      for (let hi = 0; hi < n; hi++)
+        if (p !== lo && p !== hi && lo !== hi && answer[lo] < answer[p] && answer[p] < answer[hi]) triples.push([p, lo, hi]);
+  for (const [p, lo, hi] of shuffle(triples).slice(0, 4)) {
+    pool.push({
+      kind: "between",
+      pos: p,
+      low: lo,
+      high: hi,
+      text: `${P(p)} 숫자는 ${P(lo)} 숫자보다 크고 ${P(hi)} 숫자보다 작다.`,
+    });
+  }
+
   // ── 여러 자리 합 ──
   const totalSum = answer.reduce((a, b) => a + b, 0);
   pool.push({ kind: "sum", positions: allIdx, total: totalSum, text: `모든 자리 숫자의 합은 ${totalSum}이다.` });
@@ -150,6 +171,20 @@ export function buildHintPool(answer: Digits): HintSpec[] {
   for (const d of shuffle(present).slice(0, 2)) {
     pool.push({ kind: "contains", digit: d, included: true, text: `숫자 ${d}${iGa(d)} 적어도 한 번 나온다.` });
   }
+  // 위치: 숫자 d는 이 자리들 중에만 있다 (실제 위치 + 미끼 자리 1~2개)
+  for (const d of shuffle(present).slice(0, 3)) {
+    const real = allIdx.filter((i) => answer[i] === d);
+    const decoys = shuffle(allIdx.filter((i) => answer[i] !== d)).slice(0, randInt(1, 2));
+    const positions = [...real, ...decoys].sort((a, b) => a - b);
+    if (positions.length >= n) continue;
+    pool.push({
+      kind: "digitPlaces",
+      digit: d,
+      positions,
+      text: `숫자 ${d}${eunNeun(d)} ${positions.map(P).join(", ")} 중에서만 나온다.`,
+    });
+  }
+
   for (const [d, c] of counts) {
     if (c >= 2) pool.push({ kind: "digitCount", digit: d, count: c, text: `숫자 ${d}${eunNeun(d)} 정확히 ${c}번 나온다.` });
   }

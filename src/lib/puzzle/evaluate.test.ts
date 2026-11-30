@@ -92,4 +92,18 @@ describe("evaluateHint", () => {
     expect(evaluateHint({ kind: "increasingPairs", text: "", count: 1 }, d)).toBe(true);
     expect(evaluateHint({ kind: "increasingPairs", text: "", count: 2 }, d)).toBe(false);
   });
+  it("between: 가운데 자리가 두 자리 사이 값이어야 true", () => {
+    const spec: HintSpec = { kind: "between", text: "", pos: 1, low: 0, high: 2 };
+    expect(evaluateHint(spec, [2, 5, 8])).toBe(true);
+    expect(evaluateHint(spec, [5, 5, 8])).toBe(false);
+    expect(evaluateHint(spec, [2, 9, 8])).toBe(false);
+  });
+
+  it("digitPlaces: 그 숫자가 지정된 자리에만, 적어도 한 번 나와야 true", () => {
+    const spec: HintSpec = { kind: "digitPlaces", text: "", digit: 7, positions: [1, 3] };
+    expect(evaluateHint(spec, [1, 7, 2, 7])).toBe(true);
+    expect(evaluateHint(spec, [1, 2, 2, 7])).toBe(true);
+    expect(evaluateHint(spec, [7, 2, 2, 7])).toBe(false);
+    expect(evaluateHint(spec, [1, 2, 2, 3])).toBe(false);
+  });
 });

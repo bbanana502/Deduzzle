@@ -14,12 +14,16 @@ export type HintSpec =
   | { kind: "equal"; text: string; posA: number; posB: number; equal: boolean }
   | { kind: "diff"; text: string; posA: number; posB: number; diff: number }
   | { kind: "product"; text: string; posA: number; posB: number; total: number }
+  /** 가운데 자리 숫자가 두 자리 숫자 "사이"에 있음: d[low] < d[pos] < d[high] */
+  | { kind: "between"; text: string; pos: number; low: number; high: number }
   // ── 여러 자리 ──
   | { kind: "sum"; text: string; positions: number[]; total: number }
   // ── 전체 숫자 ──
   | { kind: "multiple"; text: string; m: number }
   | { kind: "contains"; text: string; digit: number; included: boolean }
   | { kind: "digitCount"; text: string; digit: number; count: number }
+  /** 위치 힌트: 숫자 digit은 positions 중에만 나오고, 적어도 한 번은 나온다 */
+  | { kind: "digitPlaces"; text: string; digit: number; positions: number[] }
   | { kind: "duplicate"; text: string; has: boolean }
   | { kind: "distinctCount"; text: string; count: number }
   | { kind: "evenCount"; text: string; count: number }

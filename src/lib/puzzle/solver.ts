@@ -34,6 +34,13 @@ function feasible(spec: HintSpec, d: Digits, len: number, n: number): boolean {
     case "diff":
     case "product":
       return Math.max(spec.posA, spec.posB) >= len || evaluateHint(spec, d);
+    case "between":
+      return Math.max(spec.pos, spec.low, spec.high) >= len || evaluateHint(spec, d);
+    case "digitPlaces": {
+      for (let i = 0; i < len; i++) if (d[i] === spec.digit && !spec.positions.includes(i)) return false;
+      const seen = d.slice(0, len).includes(spec.digit);
+      return seen || spec.positions.some((p) => p >= len);
+    }
     case "sum": {
       let s = 0;
       let unknown = 0;
