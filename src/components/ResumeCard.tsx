@@ -31,7 +31,7 @@ export function ResumeCard() {
           </span>
         </p>
         <p className="mt-1 text-sm text-sage-600/80 dark:text-sage-300/80">
-          {saved.digitCount}자리 · {saved.difficulty === "easy" ? "이지" : "하드"} · 시도 {saved.attempts.length}회 ·{" "}
+          {saved.digitCount}자리 · {saved.difficulty === "easy" ? "Easy" : "Hard"} · 시도 {saved.attempts.length}회 ·{" "}
           {formatElapsed(saved.elapsedMs)} · {filled}/{saved.digitCount}칸 입력
         </p>
       </div>
