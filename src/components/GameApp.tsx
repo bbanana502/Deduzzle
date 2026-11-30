@@ -9,18 +9,54 @@ import { Logo } from "./Logo";
 import { GameHeaderActions } from "./play/GameHeaderActions";
 import { ResumeCard } from "./ResumeCard";
 import { AuthBar } from "./AuthBar";
+import { WelcomeScreen } from "./WelcomeScreen";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { signOut, useAuthUser } from "@/lib/supabase/auth";
+import { readEntryChoice, writeEntryChoice, type EntryChoice } from "@/lib/entry";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
   const digitCount = useGameStore((s) => s.digitCount);
   const reset = useGameStore((s) => s.reset);
+  const user = useAuthUser();
+  // undefined = 아직 localStorage를 못 읽음 (서버 렌더 / 첫 렌더)
+  const [choice, setChoice] = useState<EntryChoice | undefined>(undefined);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setChoice(readEntryChoice()), []);
+
+  const loggedIn = !!user && !user.isAnonymous;
+  // 첫 화면: Google로 로그인하지 않았고, 이 브라우저에서 "익명으로 플레이"를 고른 적도 없으면
+  const entry = user === undefined || choice === undefined ? "loading" : loggedIn || choice === "anon" ? "app" : "welcome";
+
+  const chooseAnonymous = () => {
+    writeEntryChoice("anon");
+    setChoice("anon");
+  };
+  const backToWelcome = () => {
+    writeEntryChoice(null);
+    setChoice(null);
+  };
+  const handleSignOut = async () => {
+    await signOut();
+    backToWelcome();
+  };
+
+  if (entry === "loading" && phase === "setup") return <div className="min-h-dvh" />;
+  if (entry === "welcome" && phase === "setup") {
+    return (
+      <div className="px-4">
+        <WelcomeScreen onAnonymous={chooseAnonymous} />
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col px-4 pb-16 ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
       {phase !== "playing" && (
-        <div className="mx-auto -mb-2 flex w-full max-w-6xl justify-end sm:-mb-6">
-          <AuthBar />
+        <div className="rise mx-auto -mb-2 flex w-full max-w-6xl sm:-mb-6">
+          <AuthBar user={user ?? null} onBack={backToWelcome} onSignOut={handleSignOut} />
         </div>
       )}
       <header className={phase === "playing" ? "mx-auto flex w-full max-w-6xl items-center" : "text-center"}>
