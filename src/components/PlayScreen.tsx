@@ -90,7 +90,7 @@ export function PlayScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, submitting]);
 
-  const card = "rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900";
+  const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
@@ -100,7 +100,7 @@ export function PlayScreen() {
         <CellTextInput />
         <p
           className={`mt-2 text-center text-xs empty:hidden sm:mt-3 sm:min-h-5 sm:text-sm sm:empty:block ${
-            message?.tone === "error" ? "text-red-500" : "text-slate-500 dark:text-slate-400"
+            message?.tone === "error" ? "text-clay-500" : "text-ink-500 dark:text-ink-400"
           }`}
           aria-live="polite"
         >
@@ -119,7 +119,7 @@ export function PlayScreen() {
           noMoreHints={noMoreHints}
           extraHints={extraHints}
         />
-        <p className="hidden text-center text-xs text-slate-400 lg:block">
+        <p className="hidden text-center text-xs text-ink-400 lg:block">
           키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter 제출
         </p>
       </section>
@@ -133,11 +133,11 @@ export function PlayScreen() {
       <div className="order-4 flex flex-col gap-4 sm:gap-5 lg:order-none lg:col-start-1 lg:row-start-3">
         {attempts.length > 0 && (
           <section className={`${card} p-4 sm:p-5`}>
-            <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">시도 기록</h2>
+            <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">시도 기록</h2>
             <ul className="flex flex-col gap-2">
               {attempts.map((a, i) => (
                 <li key={attempts.length - i} className="flex items-center gap-3">
-                  <span className="w-5 text-right text-xs text-slate-400">{attempts.length - i}</span>
+                  <span className="w-5 text-right text-xs text-ink-400">{attempts.length - i}</span>
                   <FeedbackRow guess={a.guess} feedback={a.feedback} />
                 </li>
               ))}
@@ -146,7 +146,7 @@ export function PlayScreen() {
               {difficulty === "easy" ? (
                 <FeedbackLegend />
               ) : (
-                <p className="text-xs text-slate-400">하드모드는 어디가 틀렸는지 알려주지 않아요. 정답을 맞히면 전체 기록을 복기해 드려요.</p>
+                <p className="text-xs text-ink-400">하드모드는 어디가 틀렸는지 알려주지 않아요. 정답을 맞히면 전체 기록을 복기해 드려요.</p>
               )}
             </div>
           </section>
@@ -154,11 +154,11 @@ export function PlayScreen() {
 
         <section className={`${card} p-4 sm:p-5`}>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">자유 메모</h2>
+            <h2 className="text-base font-bold text-ink-800 dark:text-ink-100">자유 메모</h2>
             <button
               type="button"
               onClick={clearPencil}
-              className="rounded-full px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-slate-800"
+              className="rounded-full px-3 py-1.5 text-sm font-medium text-sage-600 hover:bg-sage-50 dark:text-sage-300 dark:hover:bg-ink-800"
             >
               칸 메모 모두 지우기
             </button>
@@ -168,7 +168,7 @@ export function PlayScreen() {
             onChange={(e) => setFreeNotes(e.target.value)}
             rows={4}
             placeholder="예) 만 × 일 = 21 이니까 (7,3) 아니면 (3,7)..."
-            className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15px] text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="w-full resize-y rounded-2xl border border-ink-200 bg-ink-50 px-4 py-3 text-[15px] text-ink-700 focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-800 dark:text-ink-200"
           />
         </section>
 

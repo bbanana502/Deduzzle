@@ -37,9 +37,9 @@ export function SetupForm() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-7 rounded-3xl border border-ink-200 bg-paper p-6 shadow-sm sm:p-8 dark:border-ink-800 dark:bg-ink-900">
       <div>
-        <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">몇 자리로 할까요?</h2>
+        <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">몇 자리로 할까요?</h2>
         <div className="grid grid-cols-6 gap-2">
           {DIGIT_OPTIONS.map((n) => (
             <button
@@ -49,21 +49,21 @@ export function SetupForm() {
               aria-pressed={digitCount === n}
               className={`h-14 rounded-2xl font-mono text-2xl font-bold transition active:scale-95 ${
                 digitCount === n
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                  ? "bg-sage-600 text-white shadow-sm"
+                  : "bg-ink-100 text-ink-600 hover:bg-ink-200 dark:bg-ink-800 dark:text-ink-300"
               }`}
             >
               {n}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-sm text-ink-500 dark:text-ink-400">
           자리가 많을수록 엮어야 할 힌트가 많아져요. 같은 숫자가 여러 번 나올 수도 있어요.
         </p>
       </div>
 
       <div>
-        <h2 className="mb-3 text-base font-bold text-slate-800 dark:text-slate-100">모드</h2>
+        <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">모드</h2>
         <div className="grid grid-cols-2 gap-3">
           {MODES.map((m) => (
             <button
@@ -73,20 +73,20 @@ export function SetupForm() {
               aria-pressed={difficulty === m.value}
               className={`rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
                 difficulty === m.value
-                  ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60"
-                  : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
+                  ? "border-sage-500 bg-sage-50 dark:bg-sage-950/60"
+                  : "border-ink-200 hover:border-ink-300 dark:border-ink-700"
               }`}
             >
-              <div className="text-lg font-bold text-slate-800 dark:text-slate-100">{m.title}</div>
-              <div className="mt-1 text-sm leading-snug text-slate-500 dark:text-slate-400">{m.desc}</div>
+              <div className="text-lg font-bold text-ink-800 dark:text-ink-100">{m.title}</div>
+              <div className="mt-1 text-sm leading-snug text-ink-500 dark:text-ink-400">{m.desc}</div>
             </button>
           ))}
         </div>
       </div>
 
       <div>
-        <label htmlFor="nickname" className="mb-3 block text-base font-bold text-slate-800 dark:text-slate-100">
-          닉네임 <span className="text-sm font-normal text-slate-400">(랭킹 표시용, 선택)</span>
+        <label htmlFor="nickname" className="mb-3 block text-base font-bold text-ink-800 dark:text-ink-100">
+          닉네임 <span className="text-sm font-normal text-ink-400">(랭킹 표시용, 선택)</span>
         </label>
         <input
           id="nickname"
@@ -94,17 +94,17 @@ export function SetupForm() {
           onChange={(e) => setNickname(e.target.value)}
           maxLength={20}
           placeholder="익명"
-          className="h-14 w-full rounded-2xl border-2 border-slate-200 px-4 text-lg focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+          className="h-14 w-full rounded-2xl border-2 border-ink-200 px-4 text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
         />
       </div>
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-clay-500">{error}</p>}
 
       <button
         type="button"
         onClick={handleStart}
         disabled={loading}
-        className="h-16 rounded-2xl bg-indigo-600 text-xl font-bold text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.99] disabled:opacity-60"
+        className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60"
       >
         {loading ? "퍼즐 만드는 중..." : "게임 시작"}
       </button>

@@ -22,15 +22,15 @@ export function ResumeCard() {
   const filled = saved.guess.filter((d) => d !== null).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-3xl border-2 border-indigo-200 bg-indigo-50 p-5 dark:border-indigo-800 dark:bg-indigo-950/50">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-3xl border-2 border-sage-200 bg-sage-50 p-5 dark:border-sage-800 dark:bg-sage-950/50">
       <div>
-        <p className="text-base font-bold text-indigo-800 dark:text-indigo-200">
+        <p className="text-base font-bold text-sage-800 dark:text-sage-200">
           저장된 게임이 있어요{" "}
-          <span className="text-sm font-normal text-indigo-500">
+          <span className="text-sm font-normal text-sage-500">
             ({new Date(saved.savedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 저장)
           </span>
         </p>
-        <p className="mt-1 text-sm text-indigo-600/80 dark:text-indigo-300/80">
+        <p className="mt-1 text-sm text-sage-600/80 dark:text-sage-300/80">
           {saved.digitCount}자리 · {saved.difficulty === "easy" ? "이지" : "하드"} · 시도 {saved.attempts.length}회 ·{" "}
           {formatElapsed(saved.elapsedMs)} · {filled}/{saved.digitCount}칸 입력
         </p>
@@ -39,7 +39,7 @@ export function ResumeCard() {
         <button
           type="button"
           onClick={() => resumeGame()}
-          className="h-14 rounded-2xl bg-indigo-600 text-lg font-bold text-white hover:bg-indigo-500 active:scale-[0.99]"
+          className="h-14 rounded-2xl bg-sage-600 text-lg font-bold text-white hover:bg-sage-500 active:scale-[0.99]"
         >
           이어하기
         </button>
@@ -49,7 +49,7 @@ export function ResumeCard() {
             discardSaved();
             setSaved(null);
           }}
-          className="h-14 rounded-2xl px-4 text-sm font-medium text-indigo-600 hover:bg-indigo-100 dark:text-indigo-300 dark:hover:bg-indigo-900"
+          className="h-14 rounded-2xl px-4 text-sm font-medium text-sage-600 hover:bg-sage-100 dark:text-sage-300 dark:hover:bg-sage-900"
         >
           삭제
         </button>

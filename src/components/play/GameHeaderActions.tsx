@@ -48,10 +48,10 @@ export function GameHeaderActions() {
           onClick={save}
           className={`${btn} ${
             saved === "ok" || (saved === "idle" && upToDate)
-              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"
+              ? "bg-sage-100 text-sage-700 dark:bg-sage-900/60 dark:text-sage-300"
               : saved === "fail"
-                ? "bg-red-100 text-red-600"
-                : "bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
+                ? "bg-clay-100 text-clay-600"
+                : "bg-paper text-ink-700 shadow-sm ring-1 ring-ink-200 hover:bg-ink-50 dark:bg-ink-900 dark:text-ink-200 dark:ring-ink-700"
           }`}
         >
           {saved === "ok" || (saved === "idle" && upToDate) ? (
@@ -68,7 +68,7 @@ export function GameHeaderActions() {
         <button
           type="button"
           onClick={() => (upToDate ? reset() : setConfirmExit(true))}
-          className={`${btn} bg-slate-800 text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900`}
+          className={`${btn} bg-ink-800 text-white hover:bg-ink-700 dark:bg-ink-100 dark:text-ink-900`}
         >
           <svg viewBox="0 0 24 24" className={icon}>
             <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
@@ -80,32 +80,32 @@ export function GameHeaderActions() {
       <dialog
         ref={dialogRef}
         onClose={() => setConfirmExit(false)}
-        className="m-auto w-[min(92vw,380px)] rounded-3xl bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
+        className="m-auto w-[min(92vw,380px)] rounded-3xl bg-paper p-0 text-ink-800 shadow-2xl backdrop:bg-ink-900/50 dark:bg-ink-900 dark:text-ink-100"
       >
         <div className="flex flex-col gap-3 p-6">
           <h2 className="text-lg font-bold">저장하지 않은 변경이 있어요</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-ink-500 dark:text-ink-400">
             저장하면 시작 화면에서 <b>이어하기</b>로 지금 상태(입력, 메모, 시간)부터 다시 풀 수 있어요. 저장은 이
             브라우저에 한 판만 남아요.
           </p>
           <button
             type="button"
             onClick={() => exit(true)}
-            className="mt-2 h-14 rounded-2xl bg-indigo-600 text-base font-semibold text-white hover:bg-indigo-500"
+            className="mt-2 h-14 rounded-2xl bg-sage-600 text-base font-semibold text-white hover:bg-sage-500"
           >
             저장하고 나가기
           </button>
           <button
             type="button"
             onClick={() => exit(false)}
-            className="h-14 rounded-2xl bg-slate-100 text-base font-semibold text-red-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-red-400"
+            className="h-14 rounded-2xl bg-ink-100 text-base font-semibold text-clay-600 hover:bg-ink-200 dark:bg-ink-800 dark:text-clay-400"
           >
             {hasSave ? "마지막 저장 상태로 두고 나가기" : "저장 안 하고 나가기"}
           </button>
           <button
             type="button"
             onClick={() => setConfirmExit(false)}
-            className="h-12 rounded-2xl text-base font-medium text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="h-12 rounded-2xl text-base font-medium text-ink-500 hover:bg-ink-50 dark:hover:bg-ink-800"
           >
             계속 풀기
           </button>

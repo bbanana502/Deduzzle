@@ -28,7 +28,7 @@ export function Board() {
           <span
             key={pos}
             className={`text-center text-xs font-semibold sm:text-sm ${
-              pos === selected ? "text-indigo-600 dark:text-indigo-300" : "text-slate-400"
+              pos === selected ? "text-sage-600 dark:text-sage-300" : "text-ink-400"
             }`}
           >
             {PLACE[digitCount - 1 - pos]}
@@ -37,7 +37,7 @@ export function Board() {
       </div>
 
       <div
-        className="grid overflow-hidden rounded-xl border-[3px] border-slate-700 bg-slate-700 dark:border-slate-400 dark:bg-slate-500"
+        className="grid overflow-hidden rounded-xl border-[3px] border-ink-700 bg-ink-700 dark:border-ink-400 dark:bg-ink-500"
         style={{ gridTemplateColumns: `repeat(${digitCount}, minmax(0, 1fr))`, gap: "1px" }}
         role="group"
         aria-label="정답 입력 칸"
@@ -55,16 +55,16 @@ export function Board() {
               className={`relative flex aspect-square items-center justify-center transition-colors ${
                 isSelected
                   ? textMode
-                    ? "bg-violet-100 dark:bg-violet-900/60"
+                    ? "bg-clay-100 dark:bg-clay-900/60"
                     : pencilMode
-                    ? "bg-amber-100 dark:bg-amber-900/60"
-                    : "bg-sky-200 dark:bg-sky-900"
-                  : "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    ? "bg-mustard-100 dark:bg-mustard-900/60"
+                    : "bg-mist-200 dark:bg-mist-900"
+                  : "bg-paper hover:bg-ink-50 dark:bg-ink-900 dark:hover:bg-ink-800"
               }`}
             >
               {cellText[pos] && (
                 <span
-                  className="absolute inset-x-0 top-0 truncate bg-violet-100/90 px-0.5 text-center font-semibold leading-tight text-violet-700 dark:bg-violet-900/70 dark:text-violet-200"
+                  className="absolute inset-x-0 top-0 truncate bg-clay-100/90 px-0.5 text-center font-semibold leading-tight text-clay-700 dark:bg-clay-900/70 dark:text-clay-200"
                   style={{ fontSize: `max(10px, calc(100cqw / ${digitCount} * 0.15))` }}
                 >
                   {cellText[pos]}
@@ -72,7 +72,7 @@ export function Board() {
               )}
               {value !== null ? (
                 <span
-                  className="font-light leading-none text-indigo-700 dark:text-indigo-200"
+                  className="font-light leading-none text-sage-700 dark:text-sage-200"
                   style={{ fontSize: `calc(100cqw / ${digitCount} * 0.56)` }}
                 >
                   {value}
@@ -84,7 +84,7 @@ export function Board() {
                       key={k}
                       className={`leading-none ${
                         d !== null && marks[d]
-                          ? "font-semibold text-slate-500 dark:text-slate-300"
+                          ? "font-semibold text-ink-500 dark:text-ink-300"
                           : "text-transparent"
                       }`}
                       style={{ fontSize: `max(9px, calc(100cqw / ${digitCount} * 0.17))` }}
