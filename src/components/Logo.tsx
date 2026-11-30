@@ -1,8 +1,11 @@
-/**
- * Deduzzle 로고: D 뒤에 이어지는 칸을 하나씩 맞춰 가는 모습.
- * 초록 = 맞음, 노랑 = 숫자는 있지만 자리가 다름, 점선 = 아직 추리 중.
- * src/app/icon.svg 와 같은 도형.
- */
+// 흰 타일 = D의 뼈대, 초록 = 맞힌 칸, 노랑 = 자리만 다른 칸.
+const WHITE_TILES: [number, number][] = [
+  [12, 12], [22.3, 12], [32.6, 12],
+  [12, 22.3], [12, 32.6],
+  [12, 42.9], [22.3, 42.9], [32.6, 42.9],
+];
+
+/** Deduzzle 로고: 둥근 게임 타일로 쌓은 D. src/app/icon.svg 와 같은 도형. */
 export function Logo({ size = 40, className }: { size?: number; className?: string }) {
   return (
     <svg
@@ -16,30 +19,18 @@ export function Logo({ size = 40, className }: { size?: number; className?: stri
     >
       <defs>
         <linearGradient id="deduzzle-logo-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6366f1" />
-          <stop offset="1" stopColor="#4338ca" />
+          <stop offset="0" stopColor="#8b8cf8" />
+          <stop offset="1" stopColor="#5b5bd6" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="14" fill="url(#deduzzle-logo-bg)" />
-      <path
-        fill="#fff"
-        fillRule="evenodd"
-        d="M7 20 H13 A12 12 0 0 1 13 44 H7 Z M13 26 V38 A6 6 0 0 0 13 26 Z"
-      />
-      <rect x="28" y="22" width="8.5" height="20" rx="2.6" fill="#34d399" />
-      <rect x="38.5" y="22" width="8.5" height="20" rx="2.6" fill="#fbbf24" />
-      <rect
-        x="50"
-        y="23"
-        width="6.5"
-        height="18"
-        rx="2"
-        fill="none"
-        stroke="#fff"
-        strokeOpacity=".8"
-        strokeWidth="2"
-        strokeDasharray="3 2.2"
-      />
+      <rect width="64" height="64" rx="16" fill="url(#deduzzle-logo-bg)" />
+      <g fill="#fff">
+        {WHITE_TILES.map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width="9" height="9" rx="2.9" />
+        ))}
+      </g>
+      <rect x="42.9" y="22.3" width="9" height="9" rx="2.9" fill="#6ee7b7" />
+      <rect x="42.9" y="32.6" width="9" height="9" rx="2.9" fill="#fcd34d" />
     </svg>
   );
 }
