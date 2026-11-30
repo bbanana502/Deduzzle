@@ -138,7 +138,7 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
           </button>
         </div>
 
-        <p className="text-center text-xs text-ink-400">익명 기록도 나중에 로그인하면 이어져요</p>
+        <p className="text-center text-xs text-ink-400">익명으로 쌓은 점수도 나중에 Google 로그인하면 그대로 옮겨져요</p>
 
         <div className="flex justify-center empty:hidden">
           <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} align="center" />

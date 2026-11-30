@@ -271,7 +271,7 @@ html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
 /* ---------- 맛보기 타일 카드 뒤집기 (src/components/PreviewTiles.tsx) ---------- */
 .tile-flip {
   backface-visibility: hidden;
-  animation: tile-flip 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both;
+  animation: tile-flip 0.85s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both;
 }
 @keyframes tile-flip {
   0% { transform: rotateY(-90deg) scale(0.9); opacity: 0.4; }
@@ -280,7 +280,7 @@ html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
 }
 /* 다 맞히면 줄 전체가 한 번 통 튄다 */
 .preview-solved > span {
-  animation: tile-flip 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both, solved-hop 0.5s ease-out calc(var(--d, 0s) + 0.55s);
+  animation: tile-flip 0.85s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both, solved-hop 0.6s ease-out calc(var(--d, 0s) + 0.85s);
 }
 @keyframes solved-hop {
   40% { transform: translateY(-8px); }

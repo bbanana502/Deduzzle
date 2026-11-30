@@ -12,7 +12,7 @@ const STEPS: Tile[][] = [
   [{ d: "7", tone: "exact" }, { d: "6", tone: "present" }, { d: "3", tone: "present" }, { d: "8", tone: "exact" }, { d: "3", tone: "exact" }],
   [{ d: "7", tone: "exact" }, { d: "3", tone: "exact" }, { d: "6", tone: "exact" }, { d: "8", tone: "exact" }, { d: "3", tone: "exact" }],
 ];
-const HOLD = [1400, 1900, 1900, 2600]; // 각 단계를 보여주는 시간(ms)
+const HOLD = [2600, 3200, 3200, 4200]; // 각 단계를 보여주는 시간(ms)
 const TONE: Record<Tone, string> = {
   exact: "bg-sage-600 text-white",
   present: "bg-mustard-400 text-white",
@@ -47,7 +47,7 @@ export function PreviewTiles() {
           // 내용이 바뀐 칸만 key가 바뀌어 다시 마운트 → 뒤집기 애니메이션
           key={`${i}-${t.d}-${t.tone}`}
           className={`${started ? "tile-flip" : "pop"} flex h-12 w-11 items-center justify-center rounded-xl font-mono text-xl font-bold sm:h-14 sm:w-12 sm:text-2xl ${TONE[t.tone]}`}
-          style={{ "--d": started ? `${i * 0.07}s` : `${0.3 + i * 0.07}s` } as React.CSSProperties}
+          style={{ "--d": started ? `${i * 0.14}s` : `${0.3 + i * 0.07}s` } as React.CSSProperties}
         >
           {t.d}
         </span>
