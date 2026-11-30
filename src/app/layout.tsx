@@ -12,9 +12,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// OG 이미지 등 절대 URL 기준. NEXT_PUBLIC_SITE_URL > Vercel 프로덕션 도메인 > 로컬 순.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Deduzzle",
   description: "힌트만으로 숨겨진 숫자를 추리하는 로직 퍼즐 게임",
+  openGraph: {
+    title: "Deduzzle",
+    description: "힌트만으로 숨겨진 숫자를 추리하는 로직 퍼즐 게임",
+    type: "website",
+    locale: "ko_KR",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

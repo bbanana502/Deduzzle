@@ -5,6 +5,7 @@ import { SetupForm } from "./SetupForm";
 import { PlayScreen } from "./PlayScreen";
 import { ReviewBoard } from "./ReviewBoard";
 import { Leaderboard } from "./Leaderboard";
+import { Logo } from "./Logo";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
@@ -13,7 +14,8 @@ export function GameApp() {
   return (
     <div className="flex flex-col gap-8 px-4 py-10">
       <header className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="flex items-center justify-center gap-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <Logo size={40} className="shrink-0 rounded-[10px] shadow-sm" />
           Deduzzle
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
