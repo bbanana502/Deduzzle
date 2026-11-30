@@ -1,6 +1,6 @@
 # Deduzzle
 
-**플레이: https://deduzzle.vercel.app**
+**플레이: https://deduzzle.duckdns.org** (또는 https://deduzzle.vercel.app)
 
 힌트만으로 숨겨진 숫자를 추론하는 로직 퍼즐 게임입니다. 시행착오(트라이얼 앤 에러)로는 풀 수 없고, 오직 논리적 추론만으로 단 하나의 정답에 도달하도록 설계되어 있습니다.
 
@@ -44,6 +44,7 @@ cp .env.example .env.local
 | `RATE_LIMIT_WINDOW_SECONDS` | | 60 | 게임 생성 rate limit 시간 창 |
 | `RATE_LIMIT_MAX_GAMES` | | 5 | 시간 창 안에서 만들 수 있는 최대 게임 수 |
 | `LEADERBOARD_LIMIT` | | 20 | 랭킹 표시 개수 |
+| `NEXT_PUBLIC_SITE_URL` | | Vercel 도메인 | 대표 주소 (링크 미리보기 이미지 기준). 프로덕션은 `https://deduzzle.duckdns.org` |
 | `LEADERBOARD_CACHE_SECONDS` | | 30 | 랭킹 응답 CDN 캐시 시간 (0이면 끔) |
 
 필수 값이 없으면 서버가 어떤 변수가 빠졌는지 알려주는 에러를 냅니다.
@@ -52,7 +53,7 @@ DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트�
 
 ## 진행 상황
 
-v1 완료 (2026-11-30). 퍼즐 생성·힌트·정답 판정·복기·랭킹·메모·난이도 모드가 프로덕션(https://deduzzle.vercel.app)에서 실제 Supabase 기준 E2E로 검증된 상태입니다.
+v1 완료 (2026-11-30). 퍼즐 생성·힌트·정답 판정·복기·랭킹·메모·난이도 모드가 프로덕션(https://deduzzle.duckdns.org)에서 실제 Supabase 기준 E2E로 검증된 상태입니다.
 
 - 단위 테스트: `npm test` (vitest)
 - 배포: GitHub `main`에 머지하면 Vercel이 자동으로 프로덕션 배포, PR마다 미리보기 배포 (환경변수는 `.env.example` 참고)
