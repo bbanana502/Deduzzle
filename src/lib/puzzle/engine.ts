@@ -1,5 +1,6 @@
 import type { Digits, HintSpec, AttemptReview, CellFeedback } from "./types";
-import { randomAnswer, isUnique } from "./solver";
+import { randomAnswer } from "./solver";
+import { deduce, remainingLog2 } from "./logic";
 import { buildHintPool, hintStrength, shuffle } from "./hints";
 
 export { MIN_DIGITS, MAX_DIGITS } from "./constants";
@@ -10,7 +11,7 @@ export interface GenerateResult {
   hints: HintSpec[];
   /** 아직 사용하지 않은 나머지 힌트 (추가 힌트 요청 시 앞에서부터 꺼내 씀) */
   remainingPool: HintSpec[];
-  /** 유일한 정답에 꼭 필요한 최소 힌트 개수 */
+  /** 추론으로 정답에 도달하는 데 꼭 필요한 최소 힌트 개수 */
   minimumRequired: number;
 }
 
@@ -18,60 +19,75 @@ interface Candidate {
   answer: Digits;
   hints: HintSpec[];
   pool: HintSpec[];
-  difficulty: number;
+  /** 추론에 필요한 단계 (지우기 라운드 + 가정→모순 횟수 가중) */
+  complexity: number;
 }
 
-/** 자릿수별로 "이 정도는 엮어야 풀리게" 만들고 싶은 최소 힌트 수 */
-function targetHintCount(digitCount: number): number {
-  return digitCount + 3;
+/** 힌트 후보 점수: 남는 후보 공간이 작을수록 좋고, 한 칸을 바로 알려주는 강한 힌트는 불리하게 */
+function scoreHint(digitCount: number, selected: HintSpec[], h: HintSpec): number {
+  const left = remainingLog2(digitCount, [...selected, h]);
+  if (left < 0) return Infinity;
+  return left + (hintStrength(h) === 3 ? 2.5 : 0) + Math.random() * 1.2;
 }
 
-/** 약한 힌트가 앞에 오도록 섞는다 (강도 + 무작위 흔들기). */
-function weakFirst(pool: HintSpec[]): HintSpec[] {
-  return pool
-    .map((h) => ({ h, key: hintStrength(h) + Math.random() * 1.8 }))
-    .sort((a, b) => a.key - b.key)
-    .map((x) => x.h);
-}
-
-/** 퍼즐 하나 시도: 정답 → 약한 힌트부터 유일해질 때까지 추가 → 불필요한 힌트 제거. */
+/**
+ * 퍼즐 하나 시도
+ * 1) 정보가 많은 힌트부터 골라 "추론만으로" 풀릴 때까지 추가
+ * 2) 빼도 여전히 추론으로 풀리는 힌트는 모두 제거 → 힌트는 적고, 하나하나가 꼭 필요
+ */
 function tryGenerate(digitCount: number): Candidate | null {
   const answer = randomAnswer(digitCount);
   const pool = buildHintPool(answer);
-  const order = weakFirst(pool);
-
+  let unused = shuffle(pool);
   let selected: HintSpec[] = [];
-  let unique = false;
-  for (const h of order) {
-    selected.push(h);
-    if (selected.length >= 2 && isUnique(digitCount, selected)) {
-      unique = true;
-      break;
-    }
-  }
-  if (!unique) return null;
 
-  // 최소화: 강한 힌트부터 빼 보고, 빼도 여전히 유일하면 버린다.
-  // 남는 힌트는 하나라도 빠지면 답이 여러 개가 되는 "전부 필요한" 조합이 된다.
-  const removalOrder = [...selected].sort((a, b) => hintStrength(b) - hintStrength(a));
+  for (let step = 0; step < 24 && unused.length > 0; step++) {
+    const sample = unused.slice(0, 14);
+    let best = sample[0];
+    let bestScore = Infinity;
+    for (const h of sample) {
+      const sc = scoreHint(digitCount, selected, h);
+      if (sc < bestScore) {
+        bestScore = sc;
+        best = h;
+      }
+    }
+    selected.push(best);
+    unused = shuffle(unused.filter((h) => h !== best));
+    if (remainingLog2(digitCount, selected) < 7 && deduce(digitCount, selected).solved) break;
+  }
+  if (!deduce(digitCount, selected).solved) return null;
+
+  const removalOrder = [...selected].sort(
+    (a, b) => hintStrength(b) - hintStrength(a) || Math.random() - 0.5
+  );
   for (const h of removalOrder) {
     const without = selected.filter((x) => x !== h);
-    if (without.length > 0 && isUnique(digitCount, without)) selected = without;
+    if (without.length > 0 && deduce(digitCount, without).solved) selected = without;
   }
 
-  const strongCount = selected.filter((h) => hintStrength(h) === 3).length;
+  const r = deduce(digitCount, selected);
+  if (!r.solved) return null;
   return {
     answer,
     hints: shuffle(selected),
     pool: pool.filter((h) => !selected.includes(h)),
-    // 필요한 힌트가 많을수록, 강한 힌트가 적을수록 어렵다
-    difficulty: selected.length - strongCount * 0.5,
+    complexity: r.rounds + 3 * r.contradictions,
   };
 }
 
 /**
- * 정답과 "유일한 정답이 보장되는 최소 힌트 조합"을 만든다.
- * 시간 예산 안에서 여러 번 시도해 가장 어려운(많은 힌트를 엮어야 하는) 퍼즐을 고른다.
+ * 좋은 퍼즐: 우선 "충분히 복잡하게"(추론 단계 ≥ 자릿수) 풀려야 하고,
+ * 그다음엔 힌트가 적을수록, 풀이 단계가 많을수록 좋다.
+ */
+function quality(c: Candidate, digitCount: number): number {
+  const deepEnough = c.complexity >= digitCount && c.hints.length >= 2 ? 100 : 0;
+  return deepEnough - c.hints.length * 2 + Math.min(c.complexity, digitCount + 6);
+}
+
+/**
+ * 정답과 "추론만으로 유일한 답에 도달하는 최소 힌트 조합"을 만든다.
+ * 시간 예산 안에서 여러 번 시도해, 힌트는 적지만 풀이는 복잡한 퍼즐을 고른다.
  * requestedHintCount가 최소 조합보다 크면 남는 칸은 참인 약한 힌트로 채운다.
  */
 export function generatePuzzle(
@@ -80,14 +96,12 @@ export function generatePuzzle(
   timeBudgetMs = 1500
 ): GenerateResult {
   const deadline = Date.now() + timeBudgetMs;
-  const target = targetHintCount(digitCount);
   let best: Candidate | null = null;
 
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < 30; attempt++) {
     const c = tryGenerate(digitCount);
-    if (c && (!best || c.difficulty > best.difficulty)) best = c;
-    if (best && best.hints.length >= target) break;
-    if (Date.now() > deadline && best) break;
+    if (c && (!best || quality(c, digitCount) > quality(best, digitCount))) best = c;
+    if (best && Date.now() > deadline) break;
   }
   if (!best) throw new Error("퍼즐 생성에 실패했습니다.");
 
@@ -96,7 +110,6 @@ export function generatePuzzle(
   // 추가 힌트 요청에는 도움이 되는(강한) 힌트부터 준다
   const remaining = [...best.pool].sort((a, b) => hintStrength(b) - hintStrength(a));
 
-  // 보너스 힌트는 약한 것부터 채워 난이도를 크게 낮추지 않게 한다
   const weakBonus = [...remaining].reverse();
   while (hints.length < requestedHintCount && weakBonus.length > 0) {
     const h = weakBonus.shift()!;
