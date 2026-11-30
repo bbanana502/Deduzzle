@@ -184,3 +184,86 @@ html:not([data-splash="seen"]) .pop {
 @media (prefers-reduced-motion: reduce) {
   .rise, .pop { animation: none; }
 }
+
+/* ---------- 움직이는 로고 (src/components/AnimatedLogo.tsx) ---------- */
+.alogo-plate,
+.alogo-tile,
+.alogo-solve {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.alogo-plate {
+  animation: splash-plate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.alogo-tile {
+  animation: splash-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
+}
+/* 머스터드(자리만 다름) 칸이 주기적으로 뒤집히며 정답(진한 세이지)이 됐다가 돌아온다 */
+.alogo-solve {
+  fill: #ecc95a;
+  animation: alogo-solve 4.8s ease-in-out 1.6s infinite;
+}
+html:not([data-splash="seen"]) .alogo-plate { animation-delay: 1.9s; }
+html:not([data-splash="seen"]) .alogo-tile { animation-delay: calc(var(--d, 0s) + 1.9s); }
+html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
+@keyframes alogo-solve {
+  0%, 52% { fill: #ecc95a; transform: scale(1, 1); }
+  58% { fill: #ecc95a; transform: scale(0, 1); }
+  64% { fill: #34452f; transform: scale(1.15, 1.15); }
+  70%, 90% { fill: #34452f; transform: scale(1, 1); }
+  96% { fill: #34452f; transform: scale(0, 1); }
+  100% { fill: #ecc95a; transform: scale(1, 1); }
+}
+
+/* ---------- 첫 화면 특징 아이콘: 차례로 한 번씩 움직이고 쉬기를 반복, 마우스 올리면 바로 ---------- */
+.feat-icon svg {
+  animation-duration: 4.8s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  animation-delay: calc(var(--i, 0) * 1.2s + 2.4s);
+}
+.feat-search svg { animation-name: feat-search; }
+.feat-wobble svg { animation-name: feat-wobble; }
+.feat-write svg { animation-name: feat-write; }
+.feat-bounce svg { animation-name: feat-bounce; }
+.group:hover .feat-icon svg {
+  animation-duration: 1.2s;
+  animation-delay: 0s;
+}
+@keyframes feat-search {
+  0%, 30%, 100% { transform: translate(0, 0); }
+  7% { transform: translate(2px, -2px); }
+  14% { transform: translate(-2px, -1px); }
+  21% { transform: translate(1px, 2px); }
+}
+@keyframes feat-wobble {
+  0%, 30%, 100% { transform: rotate(0); }
+  8% { transform: rotate(-14deg); }
+  16% { transform: rotate(10deg); }
+  24% { transform: rotate(-4deg); }
+}
+@keyframes feat-write {
+  0%, 30%, 100% { transform: translate(0, 0) rotate(0); }
+  8% { transform: translate(-2px, 2px) rotate(-8deg); }
+  16% { transform: translate(2px, -1px) rotate(4deg); }
+  24% { transform: translate(-1px, 1px) rotate(-3deg); }
+}
+@keyframes feat-bounce {
+  0%, 30%, 100% { transform: translateY(0) scale(1); }
+  8% { transform: translateY(-5px) scale(1.08); }
+  16% { transform: translateY(0) scale(0.96, 1.04); }
+  22% { transform: translateY(-2px) scale(1); }
+}
+
+/* ---------- 시작 방법 버튼 아이콘: 마우스 올리면 Google은 한 바퀴, 익명은 통통 ---------- */
+.choice:hover .choice-google { animation: choice-spin 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.choice:hover .choice-anon { animation: feat-bounce 1s ease-in-out; }
+@keyframes choice-spin {
+  from { transform: rotate(0) scale(1); }
+  50% { transform: rotate(200deg) scale(1.1); }
+  to { transform: rotate(360deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alogo-plate, .alogo-tile, .alogo-solve, .feat-icon svg, .choice-icon { animation: none !important; }
+}
