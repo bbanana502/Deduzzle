@@ -7,12 +7,21 @@ export function HintList() {
   const hints = useGameStore((s) => s.hints);
   const checked = useGameStore((s) => s.checkedHints);
   const toggle = useGameStore((s) => s.toggleHintChecked);
+  const base = useGameStore((s) => s.baseHintCount);
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-2 flex items-baseline justify-between sm:mb-3">
-        <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">힌트 {hints.length}개</h2>
-        <span className="text-xs text-slate-400">눌러서 체크</span>
+      <div className="mb-2 sm:mb-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
+            힌트 {base}개{hints.length > base && <span className="text-indigo-500"> + 추가 {hints.length - base}개</span>}
+          </h2>
+          <span className="text-xs text-slate-400">눌러서 체크</span>
+        </div>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500 sm:text-xs dark:text-slate-400">
+          답을 추론으로 확정하는 데 <b>꼭 필요한 최소 개수</b>만 드려요.
+          <span className="hidden sm:inline"> 하나라도 빠지면 답이 하나로 정해지지 않아요.</span>
+        </p>
       </div>
       <ol className="-mx-1 flex max-h-[20vh] sm:max-h-[40vh] flex-col gap-2 overflow-y-auto px-1 lg:max-h-none lg:overflow-visible">
         {hints.map((h, i) => {
@@ -36,7 +45,14 @@ export function HintList() {
                 >
                   {done ? "✓" : i + 1}
                 </span>
-                <span>{h}</span>
+                <span>
+                  {i >= base && (
+                    <span className="mr-1.5 rounded-md bg-indigo-100 px-1.5 py-0.5 text-[11px] font-bold text-indigo-600 no-underline dark:bg-indigo-900 dark:text-indigo-300">
+                      추가
+                    </span>
+                  )}
+                  {h}
+                </span>
               </button>
             </li>
           );

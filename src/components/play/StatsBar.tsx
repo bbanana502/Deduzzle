@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
+import { calculateScore, scoreRules } from "@/lib/puzzle/score";
 
 function formatElapsed(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -24,6 +25,7 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
   const digitCount = useGameStore((s) => s.digitCount);
   const difficulty = useGameStore((s) => s.difficulty);
   const attempts = useGameStore((s) => s.attempts.length);
+  const wrong = useGameStore((s) => s.attempts.filter((a) => !a.correct).length);
   const startedAt = useGameStore((s) => s.startedAt);
   const [now, setNow] = useState(() => Date.now());
 
@@ -32,12 +34,27 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
     return () => clearInterval(id);
   }, []);
 
+  const score = calculateScore({ digitCount, extraHintsUsed: extraHints, wrongGuesses: wrong });
+  const rules = scoreRules(digitCount);
+
   return (
-    <div className="grid grid-cols-4 items-end">
-      <Stat label={difficulty === "easy" ? "이지모드" : "하드모드"} value={`${digitCount}자리`} />
-      <Stat label="시도" value={String(attempts)} />
-      <Stat label="추가 힌트" value={String(extraHints)} />
-      <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />
+    <div className="flex flex-col gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-4 items-end">
+        <Stat label={difficulty === "easy" ? "이지모드" : "하드모드"} value={`${digitCount}자리`} />
+        <Stat label="시도" value={String(attempts)} />
+        <Stat label="현재 점수" value={String(score)} />
+        <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />
+      </div>
+      {/* 모바일은 한 줄 요약, 넓은 화면은 풀어서 */}
+      <p className="text-center text-[11px] text-slate-500 sm:hidden dark:text-slate-400">
+        기본 {rules.base} · 추가 힌트 <b className="text-red-500">−{rules.hintPenalty}</b> · 오답{" "}
+        <b className="text-red-500">−{rules.wrongPenalty}</b>
+      </p>
+      <p className="hidden rounded-xl bg-slate-50 px-3 py-2 text-center text-xs leading-relaxed text-slate-500 sm:block dark:bg-slate-800/60 dark:text-slate-400">
+        기본 <b className="text-slate-700 dark:text-slate-200">{rules.base}점</b> · 추가 힌트 1개당{" "}
+        <b className="text-red-500">−{rules.hintPenalty}</b> · 틀린 제출 1번당 <b className="text-red-500">−{rules.wrongPenalty}</b>
+        {" "}· 최저 {rules.min}점
+      </p>
     </div>
   );
 }

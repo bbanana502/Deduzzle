@@ -29,7 +29,7 @@ function RoundTool({
         disabled={disabled}
         aria-pressed={active}
         aria-label={label}
-        className={`relative flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 sm:h-16 sm:w-16
+        className={`relative flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 sm:h-14 sm:w-14
           ${
             active
               ? "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300"
@@ -43,7 +43,7 @@ function RoundTool({
           </span>
         )}
       </button>
-      <span className="text-[11px] font-medium text-slate-500 sm:text-xs dark:text-slate-400">{label}</span>
+      <span className="whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
     </div>
   );
 }
@@ -65,11 +65,12 @@ export function Keypad({
 }) {
   const guess = useGameStore((s) => s.guess);
   const pencilMode = useGameStore((s) => s.pencilMode);
-  const canUndo = useGameStore((s) => s.history.length > 0);
+  const textMode = useGameStore((s) => s.textMode);
   const inputDigit = useGameStore((s) => s.inputDigit);
-  const erase = useGameStore((s) => s.erase);
-  const undo = useGameStore((s) => s.undo);
+  const deleteDigit = useGameStore((s) => s.deleteDigit);
+  const clearGuess = useGameStore((s) => s.clearGuess);
   const togglePencilMode = useGameStore((s) => s.togglePencilMode);
+  const toggleTextMode = useGameStore((s) => s.toggleTextMode);
 
   const complete = guess.length > 0 && guess.every((d) => d !== null);
 
@@ -91,19 +92,19 @@ export function Keypad({
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
-      <div className="flex justify-around">
-        <RoundTool label="되돌리기" onClick={undo} disabled={!canUndo}>
+      <div className="flex justify-between gap-1 px-1">
+        <RoundTool label="숫자 삭제" onClick={deleteDigit}>
           <svg viewBox="0 0 24 24" className={icon}>
-            <path d="M4 9a8 8 0 1 1-1 6.5M4 4v5h5" />
+            <path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1ZM17 9l-6 6M11 9l6 6" />
           </svg>
         </RoundTool>
-        <RoundTool label="지우기" onClick={erase}>
+        <RoundTool label="전체 삭제" onClick={clearGuess}>
           <svg viewBox="0 0 24 24" className={icon}>
-            <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 19M7 21h14M7 21l-4-4M9 11l6 6" />
+            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6" />
           </svg>
         </RoundTool>
         <RoundTool
-          label="메모"
+          label="숫자 메모"
           onClick={togglePencilMode}
           active={pencilMode}
           badge={
@@ -114,6 +115,11 @@ export function Keypad({
         >
           <svg viewBox="0 0 24 24" className={icon}>
             <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4" />
+          </svg>
+        </RoundTool>
+        <RoundTool label="문자 메모" onClick={toggleTextMode} active={textMode}>
+          <svg viewBox="0 0 24 24" className={icon}>
+            <path d="M4 7V5h16v2M12 5v14M9 19h6" />
           </svg>
         </RoundTool>
         <RoundTool

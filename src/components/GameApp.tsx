@@ -6,6 +6,8 @@ import { PlayScreen } from "./PlayScreen";
 import { ReviewBoard } from "./ReviewBoard";
 import { Leaderboard } from "./Leaderboard";
 import { Logo } from "./Logo";
+import { GameHeaderActions } from "./play/GameHeaderActions";
+import { ResumeCard } from "./ResumeCard";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
@@ -28,8 +30,10 @@ export function GameApp() {
         {phase !== "playing" && (
           <p className="mt-2 text-base text-slate-500 dark:text-slate-400">찍지 말고, 힌트를 엮어서 숨겨진 숫자를 추리하세요.</p>
         )}
+        {phase === "playing" && <GameHeaderActions />}
       </header>
 
+      {phase === "setup" && <ResumeCard />}
       {phase === "setup" && <SetupForm />}
       {phase === "playing" && <PlayScreen />}
       {phase === "won" && <ReviewBoard />}

@@ -25,6 +25,17 @@ export function evaluateHint(spec: HintSpec, digits: Digits): boolean {
       return Math.abs(digits[spec.posA] - digits[spec.posB]) === spec.diff;
     case "product":
       return digits[spec.posA] * digits[spec.posB] === spec.total;
+    case "between":
+      return digits[spec.low] < digits[spec.pos] && digits[spec.pos] < digits[spec.high];
+    case "digitPlaces": {
+      let seen = false;
+      for (let i = 0; i < digits.length; i++) {
+        if (digits[i] !== spec.digit) continue;
+        if (!spec.positions.includes(i)) return false;
+        seen = true;
+      }
+      return seen;
+    }
     case "sum":
       return spec.positions.reduce((a, i) => a + digits[i], 0) === spec.total;
     case "multiple":

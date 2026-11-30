@@ -17,6 +17,8 @@ export function Board() {
   const pencil = useGameStore((s) => s.pencil);
   const pencilMode = useGameStore((s) => s.pencilMode);
   const select = useGameStore((s) => s.select);
+  const cellText = useGameStore((s) => s.cellText);
+  const textMode = useGameStore((s) => s.textMode);
 
   return (
     <div className="mx-auto w-full" style={{ maxWidth: `${digitCount * 136}px`, containerType: "inline-size" }}>
@@ -52,12 +54,22 @@ export function Board() {
               aria-pressed={isSelected}
               className={`relative flex aspect-square items-center justify-center transition-colors ${
                 isSelected
-                  ? pencilMode
+                  ? textMode
+                    ? "bg-violet-100 dark:bg-violet-900/60"
+                    : pencilMode
                     ? "bg-amber-100 dark:bg-amber-900/60"
                     : "bg-sky-200 dark:bg-sky-900"
                   : "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800"
               }`}
             >
+              {cellText[pos] && (
+                <span
+                  className="absolute inset-x-0 top-0 truncate bg-violet-100/90 px-0.5 text-center font-semibold leading-tight text-violet-700 dark:bg-violet-900/70 dark:text-violet-200"
+                  style={{ fontSize: `max(10px, calc(100cqw / ${digitCount} * 0.15))` }}
+                >
+                  {cellText[pos]}
+                </span>
+              )}
               {value !== null ? (
                 <span
                   className="font-light leading-none text-indigo-700 dark:text-indigo-200"

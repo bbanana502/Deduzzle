@@ -39,6 +39,8 @@ function positionsOf(h: HintSpec, n: number): number[] {
     case "diff":
     case "product":
       return [h.posA, h.posB];
+    case "between":
+      return [h.pos, h.low, h.high];
     case "sum":
       return h.positions;
     default:
