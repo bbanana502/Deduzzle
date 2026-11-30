@@ -24,7 +24,12 @@ export function ResumeCard() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-3xl border-2 border-indigo-200 bg-indigo-50 p-5 dark:border-indigo-800 dark:bg-indigo-950/50">
       <div>
-        <p className="text-base font-bold text-indigo-800 dark:text-indigo-200">저장된 게임이 있어요</p>
+        <p className="text-base font-bold text-indigo-800 dark:text-indigo-200">
+          저장된 게임이 있어요{" "}
+          <span className="text-sm font-normal text-indigo-500">
+            ({new Date(saved.savedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 저장)
+          </span>
+        </p>
         <p className="mt-1 text-sm text-indigo-600/80 dark:text-indigo-300/80">
           {saved.digitCount}자리 · {saved.difficulty === "easy" ? "이지" : "하드"} · 시도 {saved.attempts.length}회 ·{" "}
           {formatElapsed(saved.elapsedMs)} · {filled}/{saved.digitCount}칸 입력
