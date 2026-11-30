@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedLogo } from "./AnimatedLogo";
+import { PreviewTiles } from "./PreviewTiles";
 import { GoogleMark } from "./auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
 
@@ -53,20 +54,6 @@ const FEATURES: { icon: ReactNode; title: string; desc: string; motion: string }
   },
 ];
 
-// 맛보기 줄: 정답 7 3 6 8 3 을 추리해 가는 모습
-const PREVIEW: { d: string; tone: "exact" | "present" | "unknown" }[] = [
-  { d: "7", tone: "exact" },
-  { d: "3", tone: "present" },
-  { d: "?", tone: "unknown" },
-  { d: "8", tone: "exact" },
-  { d: "?", tone: "unknown" },
-];
-const TONE = {
-  exact: "bg-sage-600 text-white",
-  present: "bg-mustard-400 text-white",
-  unknown: "bg-paper text-ink-400 ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-700",
-};
-
 /** 첫 진입 화면: 왼쪽 서비스 소개 / 오른쪽 Google로 시작 · 익명으로 플레이 */
 export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
   const { busy, notice, clearNotice, login } = useLoginFlow();
@@ -90,17 +77,7 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
           <br className="hidden sm:block" /> 숨겨진 숫자를 추리하세요.
         </p>
 
-        <div className="flex gap-2" aria-hidden>
-          {PREVIEW.map((p, i) => (
-            <span
-              key={i}
-              className={`pop flex h-12 w-11 items-center justify-center rounded-xl font-mono text-xl font-bold sm:h-14 sm:w-12 sm:text-2xl ${TONE[p.tone]}`}
-              style={{ "--d": `${0.3 + i * 0.07}s` } as CSSProperties}
-            >
-              {p.d}
-            </span>
-          ))}
-        </div>
+        <PreviewTiles />
 
         <ul className="grid gap-3 sm:grid-cols-2">
           {FEATURES.map((f, i) => (
@@ -124,34 +101,30 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
         </ul>
       </section>
 
-      {/* ---- 오른쪽: 시작 방법 선택 */}
+      {/* ---- 오른쪽: 시작 방법 선택 (짧게) */}
       <section
-        className="rise flex flex-col gap-5 rounded-[28px] bg-paper p-6 shadow-sm ring-1 ring-ink-200 sm:p-8 dark:bg-ink-900 dark:ring-ink-800"
+        className="rise flex flex-col gap-5 rounded-[28px] bg-paper p-6 shadow-sm ring-1 ring-ink-200 sm:p-7 dark:bg-ink-900 dark:ring-ink-800"
         style={rise(4)}
       >
-        <div>
-          <h2 className="text-2xl font-bold text-ink-900 dark:text-white">지금 시작하기</h2>
-          <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">어떻게 플레이할지 골라 주세요.</p>
-        </div>
+        <h2 className="text-center text-xl font-bold text-ink-900 dark:text-white">시작하기</h2>
 
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => login()}
             disabled={busy}
-            className="choice group flex flex-col items-center gap-3 rounded-2xl bg-background px-3 py-6 text-center ring-1 ring-ink-200 transition hover:-translate-y-1 hover:shadow-lg hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:ring-ink-700"
+            className="choice flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-background ring-1 ring-ink-200 transition hover:-translate-y-1 hover:shadow-lg hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:ring-ink-700"
           >
             <span className="choice-icon choice-google flex h-14 w-14 items-center justify-center rounded-2xl bg-paper shadow-sm ring-1 ring-ink-200 dark:bg-ink-800 dark:ring-ink-700">
               <GoogleMark className="h-7 w-7" />
             </span>
-            <span className="text-base font-bold text-ink-800 sm:text-lg dark:text-ink-100">{busy ? "이동 중..." : "Google로 시작"}</span>
-            <span className="text-xs leading-snug text-ink-500 dark:text-ink-400">기록이 계정에 저장돼 어느 기기에서든 이어져요</span>
+            <span className="text-base font-bold text-ink-800 sm:text-lg dark:text-ink-100">{busy ? "이동 중..." : "Google"}</span>
           </button>
 
           <button
             type="button"
             onClick={onAnonymous}
-            className="choice group flex flex-col items-center gap-3 rounded-2xl bg-sage-600 px-3 py-6 text-center text-white transition hover:-translate-y-1 hover:bg-sage-500 hover:shadow-lg active:translate-y-0 active:scale-[0.98]"
+            className="choice flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-sage-600 text-white transition hover:-translate-y-1 hover:bg-sage-500 hover:shadow-lg active:translate-y-0 active:scale-[0.98]"
           >
             <span className="choice-icon choice-anon flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
               <svg viewBox="0 0 24 24" className="h-7 w-7 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]">
@@ -161,22 +134,17 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
                 <path d="M10.3 16c1.1-.8 2.3-.8 3.4 0" />
               </svg>
             </span>
-            <span className="text-base font-bold sm:text-lg">익명으로 플레이</span>
-            <span className="text-xs leading-snug text-sage-100">로그인 없이 지금 바로 시작해요</span>
+            <span className="text-base font-bold sm:text-lg">익명</span>
           </button>
         </div>
 
-        <p className="rounded-2xl bg-mustard-50 px-4 py-3 text-center text-xs leading-relaxed text-mustard-800 dark:bg-mustard-950/50 dark:text-mustard-200">
-          익명으로 시작해도 나중에 Google로 로그인하면
-          <br />
-          지금까지의 기록과 랭킹이 그대로 이어져요.
-        </p>
+        <p className="text-center text-xs text-ink-400">익명 기록도 나중에 로그인하면 이어져요</p>
 
-        <div className="flex justify-center">
+        <div className="flex justify-center empty:hidden">
           <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} align="center" />
         </div>
 
-        <Link href="/privacy" className="self-center text-xs text-ink-400 underline-offset-2 hover:underline">
+        <Link href="/privacy" className="self-center text-[11px] text-ink-300 underline-offset-2 hover:text-ink-500 hover:underline">
           개인정보처리방침
         </Link>
       </section>
