@@ -35,8 +35,6 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
   }, []);
 
   const score = calculateScore({ digitCount, extraHintsUsed: extraHints, wrongGuesses: wrong });
-  const rules = scoreRules(digitCount);
-
   return (
     <div className="flex flex-col gap-1.5 sm:gap-2">
       <div className="grid grid-cols-4 items-end">
@@ -45,6 +43,16 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
         <Stat label="현재 점수" value={String(score)} />
         <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />
       </div>
+    </div>
+  );
+}
+
+/** 점수 기준: 컨트롤 패널 맨 아래에 둔다 */
+export function ScoreRules() {
+  const digitCount = useGameStore((s) => s.digitCount);
+  const rules = scoreRules(digitCount);
+  return (
+    <>
       {/* 모바일은 한 줄 요약, 넓은 화면은 풀어서 */}
       <p className="text-center text-[11px] text-ink-500 sm:hidden dark:text-ink-400">
         기본 {rules.base} · 추가 힌트 <b className="text-clay-500">−{rules.hintPenalty}</b> · 오답{" "}
@@ -55,6 +63,6 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
         <b className="text-clay-500">−{rules.hintPenalty}</b> · 틀린 제출 1번당 <b className="text-clay-500">−{rules.wrongPenalty}</b>
         {" "}· 최저 {rules.min}점
       </p>
-    </div>
+    </>
   );
 }
