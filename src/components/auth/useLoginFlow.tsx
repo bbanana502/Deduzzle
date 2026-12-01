@@ -19,10 +19,10 @@ export function useLoginFlow() {
     }
   }, []);
 
-  const login = async (forceSignIn = false) => {
+  const login = async (forceSignIn = false, selectAccount = false) => {
     setBusy(true);
     try {
-      await signInWithGoogle({ forceSignIn });
+      await signInWithGoogle({ forceSignIn, selectAccount });
       // 성공하면 Google 페이지로 이동하므로 busy를 풀지 않는다
     } catch (e) {
       setNotice(e instanceof GoogleLoginUnavailable ? "unavailable" : "failed");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { AuthUser } from "@/lib/supabase/auth";
 import { GoogleMark } from "./auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
@@ -7,9 +8,19 @@ import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
 /**
  * 시작 화면 맨 위 줄.
  * - 익명: 왼쪽 [← 처음 화면](로그인 선택으로 돌아가기), 오른쪽 [Google로 로그인]
- * - 로그인: 오른쪽 프로필 + 로그아웃
+ * - 로그인: 오른쪽 프로필 → 누르면 메뉴(다른 Google 계정으로 바꾸기 · 게스트로 플레이 · 로그아웃)
  */
-export function AuthBar({ user, onBack, onSignOut }: { user: AuthUser | null; onBack: () => void; onSignOut: () => void }) {
+export function AuthBar({
+  user,
+  onBack,
+  onSignOut,
+  onSwitchToGuest,
+}: {
+  user: AuthUser | null;
+  onBack: () => void;
+  onSignOut: () => void;
+  onSwitchToGuest: () => void;
+}) {
   const { busy, notice, clearNotice, login } = useLoginFlow();
   const loggedIn = user && !user.isAnonymous;
 
@@ -32,24 +43,13 @@ export function AuthBar({ user, onBack, onSignOut }: { user: AuthUser | null; on
 
       <div className="flex flex-col items-end gap-2">
         {loggedIn ? (
-          <div className="flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-2 shadow-sm ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-700">
-            {user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.avatarUrl} alt="" className="h-9 w-9 rounded-full" referrerPolicy="no-referrer" />
-            ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sage-600 font-bold text-white">
-                {(user.name ?? user.email ?? "?").slice(0, 1)}
-              </span>
-            )}
-            <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">{user.name ?? user.email}</span>
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="rounded-full px-3 py-1.5 text-xs font-medium text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800"
-            >
-              로그아웃
-            </button>
-          </div>
+          <AccountMenu
+            user={user}
+            busy={busy}
+            onSwitchAccount={() => login(true, true)}
+            onSwitchToGuest={onSwitchToGuest}
+            onSignOut={onSignOut}
+          />
         ) : (
           <button
             type="button"
@@ -63,6 +63,122 @@ export function AuthBar({ user, onBack, onSignOut }: { user: AuthUser | null; on
         )}
         <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} />
       </div>
+    </div>
+  );
+}
+
+function Avatar({ user, size }: { user: AuthUser; size: string }) {
+  return user.avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={user.avatarUrl} alt="" className={`${size} rounded-full`} referrerPolicy="no-referrer" />
+  ) : (
+    <span className={`${size} flex items-center justify-center rounded-full bg-sage-600 font-bold text-white`}>
+      {(user.name ?? user.email ?? "?").slice(0, 1)}
+    </span>
+  );
+}
+
+/** 프로필 버튼 + 계정 메뉴 (바깥을 누르거나 Esc로 닫힘) */
+function AccountMenu({
+  user,
+  busy,
+  onSwitchAccount,
+  onSwitchToGuest,
+  onSignOut,
+}: {
+  user: AuthUser;
+  busy: boolean;
+  onSwitchAccount: () => void;
+  onSwitchToGuest: () => void;
+  onSignOut: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const item =
+    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink-700 transition hover:bg-ink-50 disabled:opacity-50 dark:text-ink-200 dark:hover:bg-ink-800";
+  const icon = "h-5 w-5 shrink-0 fill-none stroke-current stroke-2 text-ink-400 [stroke-linecap:round] [stroke-linejoin:round]";
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink-200 transition hover:shadow-md dark:bg-ink-900 dark:ring-ink-700"
+      >
+        <Avatar user={user} size="h-9 w-9" />
+        <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">{user.name ?? user.email}</span>
+        <svg viewBox="0 0 24 24" className={`h-4 w-4 fill-none stroke-current stroke-2 text-ink-400 transition ${open ? "rotate-180" : ""}`}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="pop absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl bg-paper p-2 shadow-xl ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-700"
+        >
+          <div className="flex items-center gap-3 px-3 py-2.5">
+            <Avatar user={user} size="h-10 w-10" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-ink-800 dark:text-ink-100">{user.name ?? "Google 계정"}</p>
+              {user.email && <p className="truncate text-xs text-ink-500">{user.email}</p>}
+            </div>
+          </div>
+          <div className="my-1 h-px bg-ink-100 dark:bg-ink-800" />
+          <button type="button" role="menuitem" onClick={onSwitchAccount} disabled={busy} className={item}>
+            <svg viewBox="0 0 24 24" className={icon}>
+              <path d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12" />
+            </svg>
+            {busy ? "이동 중..." : "다른 Google 계정으로 바꾸기"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSwitchToGuest();
+            }}
+            className={item}
+          >
+            <svg viewBox="0 0 24 24" className={icon}>
+              <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" />
+            </svg>
+            게스트로 플레이
+          </button>
+          <div className="my-1 h-px bg-ink-100 dark:bg-ink-800" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSignOut();
+            }}
+            className={`${item} text-clay-600 dark:text-clay-400`}
+          >
+            <svg viewBox="0 0 24 24" className={`${icon} text-clay-500`}>
+              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
+            </svg>
+            로그아웃
+          </button>
+        </div>
+      )}
     </div>
   );
 }

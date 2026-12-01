@@ -42,6 +42,11 @@ export function GameApp() {
     await signOut();
     backToWelcome();
   };
+  // 로그아웃하고 바로 게스트로 이어서 플레이 (처음 화면을 거치지 않음)
+  const switchToGuest = async () => {
+    await signOut();
+    chooseAnonymous();
+  };
 
   if (entry === "loading" && phase === "setup") return <div className="min-h-dvh" />;
   if (entry === "welcome" && phase === "setup") {
@@ -56,7 +61,7 @@ export function GameApp() {
     <div className={`flex flex-col px-4 pb-16 ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
       {phase !== "playing" && (
         <div className="rise mx-auto -mb-2 flex w-full max-w-6xl sm:-mb-6">
-          <AuthBar user={user ?? null} onBack={backToWelcome} onSignOut={handleSignOut} />
+          <AuthBar user={user ?? null} onBack={backToWelcome} onSignOut={handleSignOut} onSwitchToGuest={switchToGuest} />
         </div>
       )}
       <header className={phase === "playing" ? "mx-auto flex w-full max-w-6xl items-center" : "text-center"}>
