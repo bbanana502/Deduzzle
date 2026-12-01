@@ -31,8 +31,9 @@ export default function PrivacyPage() {
         <h1 className="text-3xl font-bold text-ink-900 dark:text-ink-50">개인정보처리방침</h1>
         <p className="text-sm text-ink-500">시행일: {UPDATED}</p>
         <p className="text-[15px] leading-relaxed text-ink-600 dark:text-ink-300">
-          Deduzzle(이하 “서비스”)은 힌트로 숨겨진 숫자를 추리하는 무료 웹 퍼즐 게임입니다. 서비스는 게임 진행과 랭킹 표시에
-          꼭 필요한 정보만 수집하며, 광고나 판매 목적으로 개인정보를 쓰지 않습니다.
+          Deduzzle(이하 “서비스”)은 힌트로 숨겨진 숫자를 추리하는 무료 웹 퍼즐 게임입니다.
+          <br />
+          서비스는 게임 진행과 랭킹 표시에 꼭 필요한 정보만 수집하며, 광고나 판매 목적으로 개인정보를 쓰지 않습니다.
         </p>
       </header>
 
@@ -43,12 +44,14 @@ export default function PrivacyPage() {
             시도 횟수, 사용한 힌트 수, 완료 시각).
           </li>
           <li>
-            <b>Google로 로그인할 때</b>: 위 정보에 더해 Google이 제공하는 이메일 주소, 이름, 프로필 사진 URL. 비밀번호는
-            서비스가 받거나 저장하지 않습니다.
+            <b>Google로 로그인할 때</b>: 위 정보에 더해 Google이 제공하는 이메일 주소, 이름, 프로필 사진 URL.
+            <br />
+            비밀번호는 서비스가 받거나 저장하지 않습니다.
           </li>
           <li>
-            <b>내 브라우저에만 저장되는 정보</b>: “저장” 버튼으로 남긴 진행 중인 게임과 로그인 상태 유지용 쿠키. 이 정보는 서버로
-            보내지 않으며, 브라우저 데이터를 지우면 사라집니다.
+            <b>내 브라우저에만 저장되는 정보</b>: “저장” 버튼으로 남긴 진행 중인 게임과 로그인 상태 유지용 쿠키.
+            <br />
+            이 정보는 서버로 보내지 않으며, 브라우저 데이터를 지우면 사라집니다.
           </li>
         </ul>
       </Section>
@@ -77,8 +80,9 @@ export default function PrivacyPage() {
 
       <Section title="5. 이용자의 권리">
         <p>
-          언제든지 내 정보의 열람, 수정, 삭제를 요청할 수 있습니다. 로그아웃은 시작 화면 오른쪽 위에서 할 수 있고, Google 계정
-          연결 해제는 Google 계정 설정의 “타사 앱 및 서비스”에서도 할 수 있습니다.
+          언제든지 내 정보의 열람, 수정, 삭제를 요청할 수 있습니다.
+          <br />
+          로그아웃은 시작 화면 오른쪽 위에서 할 수 있고, Google 계정 연결 해제는 Google 계정 설정의 “타사 앱 및 서비스”에서도 할 수 있습니다.
         </p>
       </Section>
 
