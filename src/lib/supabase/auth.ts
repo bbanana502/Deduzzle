@@ -66,22 +66,26 @@ function redirectTo() {
  * Google로 로그인.
  * 익명으로 플레이 중이면 그 계정에 Google을 "연결"해서 기존 기록·랭킹이 그대로 이어진다.
  * (Supabase Auth 설정에서 Manual linking 을 켜야 함. 꺼져 있으면 일반 로그인으로 대체)
+ * selectAccount: 이미 로그인한 Google 계정이 있어도 계정 고르는 화면을 띄운다 (계정 바꾸기용)
  */
-export async function signInWithGoogle({ forceSignIn = false } = {}) {
+export async function signInWithGoogle({ forceSignIn = false, selectAccount = false } = {}) {
   if (!(await googleEnabled())) throw new GoogleLoginUnavailable();
   const supabase = createClient();
   const { data } = await supabase.auth.getSession();
   const anonymous = data.session?.user.is_anonymous;
 
-  if (anonymous && !forceSignIn) {
+  const queryParams = selectAccount ? { prompt: "select_account" } : undefined;
+
+  if (anonymous && !forceSignIn && !selectAccount) {
     const { error } = await supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: redirectTo() } });
     if (!error) return;
   }
 
-  const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
+  const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo(), queryParams } });
   if (error) throw error;
 }
 
+/** 이 브라우저에서만 로그아웃 (다른 기기의 로그인은 그대로) */
 export async function signOut() {
-  await createClient().auth.signOut();
+  await createClient().auth.signOut({ scope: "local" });
 }
