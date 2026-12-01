@@ -15,9 +15,9 @@ const MODES: { value: Difficulty; title: string; desc: string }[] = [
 ];
 
 export function SetupForm() {
-  const [digitCount, setDigitCount] = useState(5);
+  const [digitCount, setDigitCount] = useState<number | null>(null);
   const [nickname, setNickname] = useState("");
-  const [difficulty, setDifficulty] = useState<Difficulty>("hard");
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const storeStart = useGameStore((s) => s.startGame);
@@ -30,8 +30,14 @@ export function SetupForm() {
   }, [user]);
 
   const trimmed = nickname.trim();
+  // 자릿수·모드는 기본값 없이 직접 고르게 한다
+  const missing = digitCount === null ? "자릿수를 골라주세요" : difficulty === null ? "모드를 골라주세요" : !trimmed ? "닉네임을 입력하세요" : null;
 
   async function handleStart() {
+    if (digitCount === null || difficulty === null) {
+      setError(digitCount === null ? "몇 자리로 할지 골라주세요." : "모드를 골라주세요.");
+      return;
+    }
     if (!trimmed) {
       setError("닉네임을 입력해 주세요. 랭킹과 성적표에 표시돼요.");
       document.getElementById("nickname")?.focus();
@@ -60,7 +66,10 @@ export function SetupForm() {
             <button
               key={n}
               type="button"
-              onClick={() => setDigitCount(n)}
+              onClick={() => {
+                setDigitCount(n);
+                if (error) setError(null);
+              }}
               aria-pressed={digitCount === n}
               className={`h-14 rounded-2xl font-mono text-2xl font-bold transition active:scale-95 ${
                 digitCount === n
@@ -84,7 +93,10 @@ export function SetupForm() {
             <button
               key={m.value}
               type="button"
-              onClick={() => setDifficulty(m.value)}
+              onClick={() => {
+                setDifficulty(m.value);
+                if (error) setError(null);
+              }}
               aria-pressed={difficulty === m.value}
               className={`rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
                 difficulty === m.value
@@ -116,7 +128,7 @@ export function SetupForm() {
           required
           aria-required
           placeholder="예: 추리왕"
-          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
+          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && difficulty !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
         />
       </div>
 
@@ -126,10 +138,10 @@ export function SetupForm() {
         type="button"
         onClick={handleStart}
         disabled={loading}
-        aria-disabled={!trimmed}
-        className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60"
+        aria-disabled={!!missing}
+        className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60 aria-disabled:opacity-60"
       >
-        {loading ? "퍼즐 만드는 중..." : trimmed ? "게임 시작" : "닉네임을 입력하세요"}
+        {loading ? "퍼즐 만드는 중..." : missing ?? "게임 시작"}
       </button>
     </div>
   );
