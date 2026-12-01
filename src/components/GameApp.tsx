@@ -14,12 +14,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signOut, useAuthUser } from "@/lib/supabase/auth";
 import { readEntryChoice, writeEntryChoice, type EntryChoice } from "@/lib/entry";
+import { useAccount } from "@/lib/useAccount";
+import { CreateAccountCard } from "./account/CreateAccountCard";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
   const digitCount = useGameStore((s) => s.digitCount);
   const reset = useGameStore((s) => s.reset);
   const user = useAuthUser();
+  const { me, setMe } = useAccount(user);
   // undefined = 아직 localStorage를 못 읽음 (서버 렌더 / 첫 렌더)
   const [choice, setChoice] = useState<EntryChoice | undefined>(undefined);
 
@@ -61,7 +64,7 @@ export function GameApp() {
     <div className={`flex flex-col px-4 pb-16 ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
       {phase !== "playing" && (
         <div className="rise mx-auto -mb-2 flex w-full max-w-6xl sm:-mb-6">
-          <AuthBar user={user ?? null} onBack={backToWelcome} onSignOut={handleSignOut} onSwitchToGuest={switchToGuest} />
+          <AuthBar user={user ?? null} username={me?.username ?? null} onBack={backToWelcome} onSignOut={handleSignOut} onSwitchToGuest={switchToGuest} />
         </div>
       )}
       <header className={phase === "playing" ? "mx-auto flex w-full max-w-6xl items-center" : "text-center"}>
@@ -81,8 +84,15 @@ export function GameApp() {
         {phase === "playing" && <GameHeaderActions />}
       </header>
 
-      {phase === "setup" && <ResumeCard />}
-      {phase === "setup" && <SetupForm />}
+      {/* Google로 처음 로그인했으면 계정 이름부터 정한다 */}
+      {phase === "setup" && loggedIn && me && !me.isAnonymous && !me.username ? (
+        <CreateAccountCard user={user!} onCreated={(username) => setMe({ ...me, username })} />
+      ) : (
+        <>
+          {phase === "setup" && <ResumeCard />}
+          {phase === "setup" && <SetupForm accountName={loggedIn ? me?.username ?? null : null} />}
+        </>
+      )}
       {phase === "playing" && <PlayScreen />}
       {phase === "won" && <ReviewBoard />}
 

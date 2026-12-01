@@ -20,7 +20,8 @@ const AMOUNTS: { value: HintAmount; title: string; desc: string }[] = [
   { value: "many", title: "많음", desc: "단서가 풍부하게" },
 ];
 
-export function SetupForm() {
+/** accountName: 계정 이름을 정한 Google 사용자면 닉네임 입력 대신 그 이름을 쓴다 */
+export function SetupForm({ accountName = null }: { accountName?: string | null }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [hintAmount, setHintAmount] = useState<HintAmount | null>(null);
   const [digitCount, setDigitCount] = useState<number | null>(null);
@@ -42,7 +43,7 @@ export function SetupForm() {
     if (window.scrollY > 80) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const trimmed = nickname.trim();
+  const trimmed = accountName ?? nickname.trim();
   // 자릿수·모드는 기본값 없이 직접 고르게 한다
   const missing = digitCount === null || difficulty === null || hintAmount === null || !trimmed;
 
@@ -151,6 +152,17 @@ export function SetupForm() {
         </div>
       </div>
 
+      {accountName ? (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-sage-50 px-4 py-3 dark:bg-sage-950/50">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-sage-700 dark:text-sage-300">이 계정으로 기록돼요</p>
+            <p className="truncate text-lg font-bold text-ink-800 dark:text-ink-100">{accountName}</p>
+          </div>
+          <a href="/me" className="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-sage-700 hover:bg-sage-100 dark:text-sage-300 dark:hover:bg-sage-900">
+            내 프로필
+          </a>
+        </div>
+      ) : (
       <div>
         <label htmlFor="nickname" className="mb-3 block text-base font-bold text-ink-800 dark:text-ink-100">
           닉네임 <span className="text-clay-500">*</span>
@@ -171,6 +183,7 @@ export function SetupForm() {
           className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && difficulty !== null && hintAmount !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
         />
       </div>
+      )}
 
       {error && <p className="whitespace-pre-line text-sm text-clay-500">{error}</p>}
 

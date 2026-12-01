@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { fetchLeaderboardFull, type LeaderboardEntry, type LeaderboardSort } from "@/lib/api";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 
@@ -113,7 +114,15 @@ export function LeaderboardView() {
                     <td className="px-4 py-3 text-center font-bold text-ink-500">
                       {i < 3 ? <span className={["text-mustard-500", "text-ink-400", "text-clay-400"][i]}>{i + 1}</span> : i + 1}
                     </td>
-                    <td className="max-w-40 truncate px-2 py-3 font-semibold text-ink-800 dark:text-ink-100">{e.nickname}</td>
+                    <td className="max-w-40 truncate px-2 py-3 font-semibold text-ink-800 dark:text-ink-100">
+                      {e.username ? (
+                        <Link href={`/u/${encodeURIComponent(e.username)}`} className="hover:text-sage-600 hover:underline">
+                          {e.nickname}
+                        </Link>
+                      ) : (
+                        e.nickname
+                      )}
+                    </td>
                     <td className="px-2 py-3 text-ink-500">
                       {e.digit_count}자리 · {e.difficulty === "easy" ? "Easy" : "Hard"}
                     </td>

@@ -4,6 +4,7 @@ import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/engine";
 import { gameConfig } from "@/lib/env";
 
 type Row = {
+  user_id: string;
   nickname: string;
   digit_count: number;
   difficulty: "easy" | "hard";
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
 
   let query = createAdminClient()
     .from("games")
-    .select("nickname, digit_count, difficulty, score, wrong_guesses, extra_hints_used, created_at, finished_at")
+    .select("user_id, nickname, digit_count, difficulty, score, wrong_guesses, extra_hints_used, created_at, finished_at")
     .eq("status", "won");
   if (digitCount !== null) query = query.eq("digit_count", digitCount);
 
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest) {
   }
 
   let entries = (data ?? []).map((r) => ({
+    user_id: r.user_id,
     nickname: r.nickname,
     digit_count: r.digit_count,
     difficulty: r.difficulty,
@@ -76,10 +78,18 @@ export async function GET(request: NextRequest) {
     entries = entries.slice(0, full ? PAGE_LIMIT : gameConfig.leaderboardLimit);
   }
 
+  // 계정이 있는 플레이어는 프로필로 이동할 수 있게 계정 이름을 붙인다 (user_id는 내보내지 않음)
+  const ids = [...new Set(entries.map((e) => e.user_id))];
+  const { data: profiles } = ids.length
+    ? await createAdminClient().from("profiles").select("id, username").in("id", ids).not("username", "is", null)
+    : { data: [] as { id: string; username: string }[] };
+  const nameOf = new Map((profiles ?? []).map((p) => [p.id as string, p.username as string]));
+  const publicEntries = entries.map(({ user_id, ...e }) => ({ ...e, username: nameOf.get(user_id) ?? null }));
+
   // 랭킹은 모두에게 같은 공개 데이터라 CDN(Vercel Edge)에 잠깐 캐시해 DB 부하와 응답 시간을 줄인다.
   const ttl = gameConfig.leaderboardCacheSeconds;
   return NextResponse.json(
-    { entries, sort, order: asc ? "asc" : "desc" },
+    { entries: publicEntries, sort, order: asc ? "asc" : "desc" },
     {
       headers: {
         "Cache-Control": ttl > 0 ? `public, s-maxage=${ttl}, stale-while-revalidate=${ttl * 4}` : "no-store",

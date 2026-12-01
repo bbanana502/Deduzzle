@@ -1,0 +1,107 @@
+// 계정(프로필) 공통 규칙과 통계 계산. 서버 API와 화면이 같이 쓴다.
+
+/** 계정 이름: 한글·영문·숫자·밑줄, 2~16자 */
+export const USERNAME_RE = /^[가-힣a-zA-Z0-9_]{2,16}$/;
+
+export function validateUsername(raw: string): string | null {
+  const name = raw.trim();
+  if (name.length < 2) return "2자 이상으로 지어주세요.";
+  if (name.length > 16) return "16자까지 쓸 수 있어요.";
+  if (!USERNAME_RE.test(name)) return "한글, 영문, 숫자, 밑줄(_)만 쓸 수 있어요.";
+  return null;
+}
+
+/** Google 이름 등에서 쓸 수 있는 글자만 남겨 계정 이름 후보를 만든다 */
+export function suggestUsername(source: string | null | undefined): string {
+  const cleaned = (source ?? "").replace(/[^가-힣a-zA-Z0-9_]/g, "").slice(0, 16);
+  return cleaned.length >= 2 ? cleaned : "";
+}
+
+/** ilike 검색에서 _ 와 % 가 와일드카드로 해석되지 않게 */
+export function escapeLike(s: string) {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export type GameRecord = {
+  id: string;
+  digit_count: number;
+  difficulty: "easy" | "hard";
+  status: "playing" | "won";
+  score: number | null;
+  attempts: number;
+  extra_hints: number;
+  time_ms: number | null;
+  created_at: string;
+  finished_at: string | null;
+};
+
+export type ProfileStats = {
+  played: number;
+  solved: number;
+  best: number | null;
+  average: number | null;
+  fastestMs: number | null;
+  totalMs: number;
+  /** 자릿수별 최고 점수·최단 시간 */
+  byDigits: { digits: number; solved: number; best: number; fastestMs: number }[];
+};
+
+type Row = {
+  id: string;
+  digit_count: number;
+  difficulty: "easy" | "hard";
+  status: "playing" | "won";
+  score: number | null;
+  wrong_guesses: number;
+  extra_hints_used: number;
+  created_at: string;
+  finished_at: string | null;
+};
+
+export const GAME_COLUMNS = "id, digit_count, difficulty, status, score, wrong_guesses, extra_hints_used, created_at, finished_at";
+
+export function toRecord(r: Row): GameRecord {
+  const done = r.status === "won" && r.finished_at;
+  return {
+    id: r.id,
+    digit_count: r.digit_count,
+    difficulty: r.difficulty,
+    status: r.status,
+    score: r.score,
+    attempts: r.wrong_guesses + (done ? 1 : 0),
+    extra_hints: r.extra_hints_used,
+    time_ms: done ? Math.max(0, new Date(r.finished_at!).getTime() - new Date(r.created_at).getTime()) : null,
+    created_at: r.created_at,
+    finished_at: r.finished_at,
+  };
+}
+
+export function computeStats(records: GameRecord[]): ProfileStats {
+  const won = records.filter((g) => g.status === "won" && g.score !== null);
+  const scores = won.map((g) => g.score!);
+  const times = won.map((g) => g.time_ms ?? 0);
+  const digits = new Map<number, { solved: number; best: number; fastestMs: number }>();
+  for (const g of won) {
+    const d = digits.get(g.digit_count) ?? { solved: 0, best: 0, fastestMs: Infinity };
+    d.solved++;
+    d.best = Math.max(d.best, g.score!);
+    d.fastestMs = Math.min(d.fastestMs, g.time_ms ?? Infinity);
+    digits.set(g.digit_count, d);
+  }
+  return {
+    played: records.length,
+    solved: won.length,
+    best: scores.length ? Math.max(...scores) : null,
+    average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+    fastestMs: times.length ? Math.min(...times) : null,
+    totalMs: times.reduce((a, b) => a + b, 0),
+    byDigits: [...digits.entries()].sort((a, b) => a[0] - b[0]).map(([d, v]) => ({ digits: d, ...v })),
+  };
+}
+
+export function fmtDuration(ms: number) {
+  const s = Math.round(ms / 1000);
+  const m = Math.floor(s / 60);
+  if (m >= 60) return `${Math.floor(m / 60)}시간 ${m % 60}분`;
+  return m > 0 ? `${m}분 ${String(s % 60).padStart(2, "0")}초` : `${s}초`;
+}
