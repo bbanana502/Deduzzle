@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuthUser } from "@/lib/supabase/auth";
+import { signOut, useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
 import { writeEntryChoice } from "@/lib/entry";
 import { useGameStore } from "@/store/gameStore";
@@ -78,6 +78,7 @@ export function WelcomeScreen() {
   const { busy, notice, clearNotice, login } = useLoginFlow();
   const loggedIn = !!user && !user.isAnonymous;
   const playing = useGameStore((st) => st.phase === "playing");
+  const needsAccount = !!me && me.accountsReady && !me.username;
   const startAsGuest = () => {
     writeEntryChoice("anon");
     router.push("/play");
@@ -161,48 +162,41 @@ export function WelcomeScreen() {
         )}
 
         {loggedIn ? (
+          // 로그인한 상태: 로그인 버튼 대신 바로 게임으로 (계정 이름이 없으면 먼저 만들기)
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 rounded-2xl bg-sage-50 px-4 py-3 dark:bg-sage-950/50">
-              {user.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt=""
-                  className="h-10 w-10 rounded-full"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sage-600 font-bold text-white">
-                  {(me?.username ?? user.name ?? "?").slice(0, 1)}
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-sage-700 dark:text-sage-300">
-                  어서 오세요
-                </p>
-                <p className="truncate font-bold text-ink-800 dark:text-ink-100">
-                  {me?.username ?? user.name ?? "Google 계정"}
-                </p>
-              </div>
-            </div>
             <Link
-              href={me && me.accountsReady && !me.username ? "/me?next=/play" : "/play"}
+              href={needsAccount ? "/me?next=/play" : "/play"}
               className="choice flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
             >
-              게임 시작하기
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
-              >
+              {needsAccount ? "계정 만들고 시작하기" : "게임 시작하기"}
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </Link>
-            <Link
-              href="/me"
-              className="flex h-12 items-center justify-center rounded-2xl text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/leaderboard"
+                className="flex h-12 items-center justify-center rounded-2xl text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
+              >
+                리더보드
+              </Link>
+              <Link
+                href="/me"
+                className="flex h-12 items-center justify-center rounded-2xl text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
+              >
+                내 기록
+              </Link>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                writeEntryChoice(null);
+              }}
+              className="self-center rounded-full px-3 py-1 text-xs font-medium text-ink-400 transition hover:bg-ink-100 hover:text-ink-600 dark:hover:bg-ink-800"
             >
-              내 프로필 · 게임 기록
-            </Link>
+              로그아웃
+            </button>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

@@ -15,12 +15,14 @@ export type AuthUser = {
 
 function toAuthUser(user: User | null): AuthUser | null {
   if (!user) return null;
-  const meta = user.user_metadata ?? {};
+  // 게스트 계정에 Google을 "연결"한 경우 user_metadata는 비어 있고 Google 정보는 identities 쪽에만 있다
+  const google = user.identities?.find((i) => i.provider === "google")?.identity_data ?? {};
+  const meta = { ...google, ...(user.user_metadata ?? {}) };
   return {
     id: user.id,
     isAnonymous: Boolean(user.is_anonymous),
     name: (meta.full_name as string) ?? (meta.name as string) ?? null,
-    email: user.email ?? null,
+    email: user.email ?? (meta.email as string) ?? null,
     avatarUrl: (meta.avatar_url as string) ?? (meta.picture as string) ?? null,
   };
 }
