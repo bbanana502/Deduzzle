@@ -98,7 +98,9 @@ function quality(c: Candidate, digitCount: number): number {
 export function generatePuzzle(
   digitCount: number,
   requestedHintCount: number,
-  timeBudgetMs = 1500
+  timeBudgetMs = 1500,
+  /** 최소 조합 위에 더 얹어 줄 힌트 수 (힌트 양: 적음 0 · 적당함 · 많음) */
+  extraOverMinimum = 0
 ): GenerateResult {
   const deadline = Date.now() + timeBudgetMs;
   let best: Candidate | null = null;
@@ -116,7 +118,8 @@ export function generatePuzzle(
   const remaining = [...best.pool].sort((a, b) => hintStrength(b) - hintStrength(a));
 
   const weakBonus = [...remaining].reverse();
-  while (hints.length < requestedHintCount && weakBonus.length > 0) {
+  const target = Math.max(requestedHintCount, minimumRequired + extraOverMinimum);
+  while (hints.length < target && weakBonus.length > 0) {
     const h = weakBonus.shift()!;
     hints.push(h);
     remaining.splice(remaining.indexOf(h), 1);

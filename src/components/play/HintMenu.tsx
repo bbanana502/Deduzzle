@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useGameStore } from "@/store/gameStore";
-import { askTemplate, randomAsk, type AskQuery, type Slot } from "@/lib/puzzle/ask";
+import { askTemplate, normalizeAsk, randomAsk, slotOptions, type AskQuery, type Slot } from "@/lib/puzzle/ask";
 import { scoreRules } from "@/lib/puzzle/score";
 
 const PLACE = ["일", "십", "백", "천", "만", "십만", "백만", "천만"];
@@ -29,15 +29,16 @@ export function HintMenu({
   const penalty = scoreRules(digitCount).hintPenalty;
   const [query, setQuery] = useState<AskQuery | null>(null);
 
-  const set = (key: Slot["key"], value: number) => setQuery((q) => (q ? ({ ...q, [key]: value } as AskQuery) : q));
-  const samePos = query && "b" in query && query.a === query.b;
+  // 값을 바꾸면 나머지 빈칸도 고를 수 있는 값으로 맞춘다 (같은 자리 두 번, 항상 참인 조건 방지)
+  const set = (key: Slot["key"], value: number) =>
+    setQuery((q) => (q ? normalizeAsk({ ...q, [key]: value } as AskQuery, digitCount) : q));
 
   const select = (slot: Slot) => {
     const value = query ? (query as unknown as Record<string, number>)[slot.key] : 0;
-    const options =
-      slot.kind === "pos"
-        ? Array.from({ length: digitCount }, (_, i) => ({ v: i, label: `${PLACE[digitCount - 1 - i]}의 자리` }))
-        : Array.from({ length: slot.max - slot.min + 1 }, (_, i) => ({ v: slot.min + i, label: String(slot.min + i) }));
+    const options = slotOptions(query!, slot, digitCount).map((v) => ({
+      v,
+      label: slot.kind === "pos" ? `${PLACE[digitCount - 1 - v]}의 자리` : String(v),
+    }));
     return (
       <select
         key={slot.key}
@@ -92,7 +93,6 @@ export function HintMenu({
           <p className="text-[15px] leading-[2.6rem] text-ink-800 dark:text-ink-100">
             {askTemplate(query.t).map((part, i) => (typeof part === "string" ? <span key={i}>{part}</span> : select(part)))}
           </p>
-          {samePos && <p className="-mt-2 text-xs text-clay-500">서로 다른 두 자리를 골라주세요.</p>}
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <button
               type="button"
@@ -105,7 +105,7 @@ export function HintMenu({
             <button
               type="button"
               onClick={() => onAsk(query)}
-              disabled={loading || !!samePos}
+              disabled={loading}
               className="h-11 rounded-xl bg-sage-600 text-sm font-bold text-white shadow-sm hover:bg-sage-500 disabled:opacity-50"
             >
               {loading ? "확인 중..." : "이 조건 물어보기"}

@@ -2,6 +2,8 @@ import type { AttemptReview, CellFeedback } from "@/lib/puzzle/types";
 import type { Difficulty } from "@/store/gameStore";
 import type { AskQuery } from "@/lib/puzzle/ask";
 
+export type HintAmount = "few" | "normal" | "many";
+
 async function handle<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? "요청에 실패했습니다.");
@@ -13,6 +15,7 @@ export function startGame(payload: {
   hintCount: number;
   difficulty: Difficulty;
   nickname?: string;
+  hintAmount?: HintAmount;
 }) {
   return fetch("/api/games", {
     method: "POST",

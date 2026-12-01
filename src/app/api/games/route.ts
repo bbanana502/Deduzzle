@@ -21,6 +21,10 @@ export async function POST(request: NextRequest) {
     ? body.nickname.trim().slice(0, 20)
     : null;
   const difficulty = body?.difficulty === "easy" ? "easy" : "hard";
+  // 힌트 양: 적음 = 답이 하나로 정해지는 최소 조합만, 적당함·많음 = 그 위에 참인 힌트를 더 얹음
+  const HINT_AMOUNT_EXTRA = { few: 0, normal: 2, many: 4 } as const;
+  const hintAmount: keyof typeof HINT_AMOUNT_EXTRA =
+    body?.hintAmount === "normal" || body?.hintAmount === "many" ? body.hintAmount : "few";
   const { maxHintCount, rateLimitWindowMs, rateLimitMaxGames } = gameConfig;
 
   // 닉네임은 필수: 랭킹과 성적표에 표시된다
@@ -75,7 +79,9 @@ export async function POST(request: NextRequest) {
 
   const { answer, hints, remainingPool, minimumRequired } = generatePuzzle(
     digitCount,
-    requestedHintCount
+    requestedHintCount,
+    undefined,
+    HINT_AMOUNT_EXTRA[hintAmount]
   );
 
   const { data: game, error } = await admin
