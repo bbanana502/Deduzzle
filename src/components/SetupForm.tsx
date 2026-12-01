@@ -141,7 +141,7 @@ export function SetupForm() {
         aria-disabled={!!missing}
         className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60 aria-disabled:opacity-60"
       >
-        {loading ? "퍼즐 만드는 중..." : missing ?? "게임 시작"}
+        {loading ? "퍼즐 만드는 중..." : "게임 시작"}
       </button>
     </div>
   );
