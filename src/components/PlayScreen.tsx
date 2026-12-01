@@ -6,7 +6,7 @@ import { requestHint, submitGuess } from "@/lib/api";
 import { Board } from "./play/Board";
 import { Keypad } from "./play/Keypad";
 import { HintList } from "./play/HintList";
-import { StatsBar } from "./play/StatsBar";
+import { ScoreRules, StatsBar } from "./play/StatsBar";
 import { CellTextInput } from "./play/CellTextInput";
 import { FeedbackLegend, FeedbackRow } from "./play/FeedbackRow";
 
@@ -119,6 +119,7 @@ export function PlayScreen() {
           noMoreHints={noMoreHints}
           extraHints={extraHints}
         />
+        <ScoreRules />
         <p className="hidden text-center text-xs text-ink-400 lg:block">
           키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter 제출
         </p>
