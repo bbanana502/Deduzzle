@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askResultText, evaluateAsk, parseAsk, randomAsk } from "./ask";
+import { askResultText, evaluateAsk, normalizeAsk, parseAsk, randomAsk, slotOptions } from "./ask";
 
 const answer = [1, 0, 0, 7, 3, 1];
 
@@ -28,5 +28,14 @@ describe("조건 질문 힌트", () => {
       const n = 3 + (i % 6);
       expect(parseAsk(randomAsk(n), n)).not.toBeNull();
     }
+  });
+});
+
+describe("선택 상자 값 제한", () => {
+  it("같은 자리를 두 번 고를 수 없고, 항상 참인 값은 목록에 없다", () => {
+    expect(slotOptions({ t: "gtPos", a: 1, b: 2 }, { key: "b", kind: "pos", min: 0, max: 0 }, 5)).toEqual([0, 2, 3, 4]);
+    expect(slotOptions({ t: "gtNum", a: 0, n: 3 }, { key: "n", kind: "num", min: 0, max: 8 }, 5)[0]).toBe(1);
+    expect(normalizeAsk({ t: "gtNum", a: 0, n: 0 }, 5)).toEqual({ t: "gtNum", a: 0, n: 1 });
+    expect(parseAsk({ t: "sumGe", a: 0, b: 2, n: 1 }, 5)).toBeNull();
   });
 });

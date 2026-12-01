@@ -32,12 +32,16 @@ export function askTemplate(t: AskType): (string | Slot)[] {
     case "diffEq":
       return [pos("a"), "와 ", pos("b"), " 숫자의 차이는 ", num(0, 9), "이다"];
     case "has":
-      return ["숫자 ", num(0, 9), "이(가) 들어 있다"];
+      return ["숫자 ", num(0, 9), " 이(가) 들어 있다"];
   }
 }
 
 /** 무작위 질문 틀 + 처음 채워 둘 값 (같은 자리 두 번이 되지 않게) */
 export function randomAsk(digitCount: number, except?: AskType): AskQuery {
+  return normalizeAsk(rawRandomAsk(digitCount, except), digitCount);
+}
+
+function rawRandomAsk(digitCount: number, except?: AskType): AskQuery {
   const types = ASK_TYPES.filter((t) => t !== except);
   const t = types[Math.floor(Math.random() * types.length)];
   const r = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -58,10 +62,55 @@ export function randomAsk(digitCount: number, except?: AskType): AskQuery {
   }
 }
 
+/**
+ * 빈칸에 고를 수 있는 값 목록. 화면의 선택 상자와 서버 검증이 같이 써서,
+ * 말이 안 되거나 하나 마나 한 조건은 아예 고를 수 없게 한다.
+ * - 두 자리를 고르는 틀: 한쪽에서 고른 자리는 다른 쪽 목록에서 빠진다
+ * - 맨 앞자리는 0이 될 수 없으므로 "맨 앞자리 > 0", "맨 앞자리 포함 합 ≥ 1"처럼 항상 참인 값은 뺀다
+ */
+export function slotOptions(q: AskQuery, slot: Slot, digitCount: number): number[] {
+  const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  const other = (key: "a" | "b") => (key === "a" ? ("b" in q ? q.b : -1) : q.t === "has" ? -1 : q.a);
+  if (slot.kind === "pos") return range(0, digitCount - 1).filter((i) => i !== other(slot.key as "a" | "b"));
+  switch (q.t) {
+    case "gtNum":
+      return range(q.a === 0 ? 1 : 0, 8);
+    case "sumGe":
+      return range(q.a === 0 || q.b === 0 ? 2 : 1, 18);
+    default:
+      return range(slot.min, slot.max);
+  }
+}
+
+/** 한 빈칸을 바꾼 뒤, 다른 빈칸 값이 목록에서 빠졌으면 가장 가까운 값으로 맞춘다 */
+export function normalizeAsk(q: AskQuery, digitCount: number): AskQuery {
+  let next = { ...q } as AskQuery;
+  for (const slot of askTemplate(q.t)) {
+    if (typeof slot === "string") continue;
+    const opts = slotOptions(next, slot, digitCount);
+    const cur = (next as unknown as Record<string, number>)[slot.key];
+    if (!opts.includes(cur)) {
+      const nearest = opts.reduce((best, v) => (Math.abs(v - cur) < Math.abs(best - cur) ? v : best), opts[0]);
+      next = { ...next, [slot.key]: nearest } as AskQuery;
+    }
+  }
+  return next;
+}
+
 const int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 
 /** 서버 입력 검증: 올바르면 정리된 질문, 아니면 null */
 export function parseAsk(raw: unknown, digitCount: number): AskQuery | null {
+  const q = parseShape(raw, digitCount);
+  if (!q) return null;
+  // 화면에서 고를 수 있는 값만 허용
+  const ok = askTemplate(q.t).every(
+    (slot) => typeof slot === "string" || slotOptions(q, slot, digitCount).includes((q as unknown as Record<string, number>)[slot.key])
+  );
+  return ok ? q : null;
+}
+
+function parseShape(raw: unknown, digitCount: number): AskQuery | null {
   if (!raw || typeof raw !== "object") return null;
   const q = raw as Record<string, unknown>;
   const P = (v: unknown) => int(v, 0, digitCount - 1);

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useGameStore, type Difficulty } from "@/store/gameStore";
 import { ensureSession } from "@/lib/supabase/ensureSession";
-import { startGame } from "@/lib/api";
+import { startGame, type HintAmount } from "@/lib/api";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 
 const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
@@ -14,7 +14,15 @@ const MODES: { value: Difficulty; title: string; desc: string }[] = [
   { value: "hard", title: "Hard", desc: "맞았는지만 알려줘요.\n힌트로만 추리" },
 ];
 
+const AMOUNTS: { value: HintAmount; title: string; desc: string }[] = [
+  { value: "few", title: "적음", desc: "꼭 필요한 만큼만" },
+  { value: "normal", title: "적당함", desc: "조금 더 넉넉하게" },
+  { value: "many", title: "많음", desc: "단서가 풍부하게" },
+];
+
 export function SetupForm() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [hintAmount, setHintAmount] = useState<HintAmount | null>(null);
   const [digitCount, setDigitCount] = useState<number | null>(null);
   const [nickname, setNickname] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
@@ -29,13 +37,18 @@ export function SetupForm() {
     if (user && !user.isAnonymous && user.name) setNickname((cur) => cur || user.name!.slice(0, 20));
   }, [user]);
 
+  // "새 게임"으로 돌아왔을 때(스크롤이 내려가 있으면) 홈 위쪽이 아니라 이 설정 카드로 바로 이동
+  useEffect(() => {
+    if (window.scrollY > 80) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   const trimmed = nickname.trim();
   // 자릿수·모드는 기본값 없이 직접 고르게 한다
-  const missing = digitCount === null ? "자릿수를 골라주세요" : difficulty === null ? "모드를 골라주세요" : !trimmed ? "닉네임을 입력하세요" : null;
+  const missing = digitCount === null || difficulty === null || hintAmount === null || !trimmed;
 
   async function handleStart() {
-    if (digitCount === null || difficulty === null) {
-      setError(digitCount === null ? "몇 자리로 할지 골라주세요." : "모드를 골라주세요.");
+    if (digitCount === null || difficulty === null || hintAmount === null) {
+      setError(digitCount === null ? "몇 자리로 할지 골라주세요." : difficulty === null ? "모드를 골라주세요." : "힌트 양을 골라주세요.");
       return;
     }
     if (!trimmed) {
@@ -47,8 +60,8 @@ export function SetupForm() {
     setError(null);
     try {
       await ensureSession();
-      // 힌트는 "유일한 정답에 꼭 필요한 최소 조합"만 받는다 (모자라면 서버가 알아서 채움)
-      const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: trimmed });
+      // 힌트는 최소 조합을 기본으로, 고른 양만큼 서버가 더 얹어 준다
+      const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: trimmed, hintAmount });
       storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints, nickname: trimmed });
     } catch (e) {
       setError(e instanceof Error ? e.message : "게임을 시작하지 못했습니다.");
@@ -58,7 +71,7 @@ export function SetupForm() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-7 rounded-3xl border border-ink-200 bg-paper p-6 shadow-sm sm:p-8 dark:border-ink-800 dark:bg-ink-900">
+    <div ref={rootRef} className="mx-auto flex w-full max-w-md scroll-mt-6 flex-col gap-7 rounded-3xl border border-ink-200 bg-paper p-6 shadow-sm sm:p-8 dark:border-ink-800 dark:bg-ink-900">
       <div>
         <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">몇 자리로 할까요?</h2>
         <div className="grid grid-cols-6 gap-2">
@@ -114,6 +127,31 @@ export function SetupForm() {
       </div>
 
       <div>
+        <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">힌트 양</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {AMOUNTS.map((a) => (
+            <button
+              key={a.value}
+              type="button"
+              onClick={() => {
+                setHintAmount(a.value);
+                if (error) setError(null);
+              }}
+              aria-pressed={hintAmount === a.value}
+              className={`rounded-2xl border-2 px-2 py-3 text-center transition active:scale-[0.98] ${
+                hintAmount === a.value
+                  ? "border-sage-500 bg-sage-50 dark:bg-sage-950/60"
+                  : "border-ink-200 hover:border-ink-300 dark:border-ink-700"
+              }`}
+            >
+              <div className="text-base font-bold text-ink-800 dark:text-ink-100">{a.title}</div>
+              <div className="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{a.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
         <label htmlFor="nickname" className="mb-3 block text-base font-bold text-ink-800 dark:text-ink-100">
           닉네임 <span className="text-clay-500">*</span>
           <span className="mt-0.5 block text-sm font-normal text-ink-400">랭킹과 성적표에 표시돼요</span>
@@ -130,7 +168,7 @@ export function SetupForm() {
           required
           aria-required
           placeholder="예: 추리왕"
-          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && difficulty !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
+          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && difficulty !== null && hintAmount !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
         />
       </div>
 
@@ -140,7 +178,7 @@ export function SetupForm() {
         type="button"
         onClick={handleStart}
         disabled={loading}
-        aria-disabled={!!missing}
+        aria-disabled={missing}
         className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60 aria-disabled:opacity-60"
       >
         {loading ? "퍼즐 만드는 중..." : "게임 시작"}
