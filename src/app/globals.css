@@ -278,25 +278,26 @@ html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
 }
 
 /* ---------- 맛보기 타일 카드 뒤집기 (src/components/PreviewTiles.tsx) ---------- */
-.tile-flip {
-  backface-visibility: hidden;
-  animation: tile-flip 0.85s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both;
+.tile-turn {
+  animation: tile-turn 0.6s ease-in-out var(--d, 0s) both;
 }
-@keyframes tile-flip {
-  0% { transform: rotateY(-90deg) scale(0.9); opacity: 0.4; }
-  60% { transform: rotateY(12deg) scale(1.04); opacity: 1; }
-  100% { transform: rotateY(0) scale(1); }
+/* 제자리에서 세로축으로 반 바퀴 → 옆면(90°)일 때 숫자가 바뀌고 → 다시 정면 */
+@keyframes tile-turn {
+  0% { transform: rotateY(0); }
+  50% { transform: rotateY(90deg) scale(0.96); filter: brightness(0.9); }
+  100% { transform: rotateY(0); }
 }
-/* 다 맞히면 줄 전체가 한 번 통 튄다 */
+/* 다 맞히면 줄 전체가 한 번 통 튄다 (뒤집기가 끝난 뒤) */
 .preview-solved > span {
-  animation: tile-flip 0.85s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both, solved-hop 0.6s ease-out calc(var(--d, 0s) + 0.85s);
+  animation: solved-hop 0.6s ease-out calc(var(--d, 0s) + 0.75s) both;
 }
 @keyframes solved-hop {
+  0% { transform: translateY(0); }
   40% { transform: translateY(-8px); }
   100% { transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tile-flip, .preview-solved > span { animation: none; }
+  .tile-turn, .preview-solved > span { animation: none; }
 }
 
 /* Tailwind v4는 버튼 커서를 기본(화살표)으로 두므로, 누를 수 있는 건 손가락으로 */
