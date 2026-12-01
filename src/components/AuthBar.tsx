@@ -8,7 +8,8 @@ import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
 
 /**
  * 시작 화면 맨 위 줄.
- * - 익명: 왼쪽 [← 처음 화면](로그인 선택으로 돌아가기), 오른쪽 [Google로 로그인]
+ * - 왼쪽 [← 처음 화면] (/ 로 이동)
+ * - 익명: 오른쪽 [Google로 로그인]
  * - 로그인: 오른쪽 프로필 → 누르면 메뉴(다른 Google 계정으로 바꾸기 · 게스트로 플레이 · 로그아웃)
  */
 export function AuthBar({
@@ -29,20 +30,20 @@ export function AuthBar({
 
   return (
     <div className="flex w-full items-start justify-between gap-3">
-      {loggedIn ? (
-        <span />
-      ) : (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-600 transition hover:bg-ink-100 active:scale-95 dark:text-ink-300 dark:hover:bg-ink-800"
+      {/* 로그인 여부와 상관없이 처음 화면(/)으로 */}
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-600 transition hover:bg-ink-100 active:scale-95 dark:text-ink-300 dark:hover:bg-ink-800"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-          처음 화면
-        </button>
-      )}
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+        처음 화면
+      </button>
 
       <div className="flex flex-col items-end gap-2">
         {loggedIn ? (
@@ -65,7 +66,11 @@ export function AuthBar({
             {busy ? "이동 중..." : "Google로 로그인"}
           </button>
         )}
-        <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} />
+        <LoginNotice
+          notice={notice}
+          onClose={clearNotice}
+          onUseExisting={() => login(true)}
+        />
       </div>
     </div>
   );
@@ -74,9 +79,16 @@ export function AuthBar({
 function Avatar({ user, size }: { user: AuthUser; size: string }) {
   return user.avatarUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={user.avatarUrl} alt="" className={`${size} rounded-full`} referrerPolicy="no-referrer" />
+    <img
+      src={user.avatarUrl}
+      alt=""
+      className={`${size} rounded-full`}
+      referrerPolicy="no-referrer"
+    />
   ) : (
-    <span className={`${size} flex items-center justify-center rounded-full bg-sage-600 font-bold text-white`}>
+    <span
+      className={`${size} flex items-center justify-center rounded-full bg-sage-600 font-bold text-white`}
+    >
       {(user.name ?? user.email ?? "?").slice(0, 1)}
     </span>
   );
@@ -117,7 +129,8 @@ function AccountMenu({
 
   const item =
     "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink-700 transition hover:bg-ink-50 disabled:opacity-50 dark:text-ink-200 dark:hover:bg-ink-800";
-  const icon = "h-5 w-5 shrink-0 fill-none stroke-current stroke-2 text-ink-400 [stroke-linecap:round] [stroke-linejoin:round]";
+  const icon =
+    "h-5 w-5 shrink-0 fill-none stroke-current stroke-2 text-ink-400 [stroke-linecap:round] [stroke-linejoin:round]";
 
   return (
     <div ref={ref} className="relative">
@@ -129,8 +142,13 @@ function AccountMenu({
         className="flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink-200 transition hover:shadow-md dark:bg-ink-900 dark:ring-ink-700"
       >
         <Avatar user={user} size="h-9 w-9" />
-        <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">{username ?? user.name ?? user.email}</span>
-        <svg viewBox="0 0 24 24" className={`h-4 w-4 fill-none stroke-current stroke-2 text-ink-400 transition ${open ? "rotate-180" : ""}`}>
+        <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">
+          {username ?? user.name ?? user.email}
+        </span>
+        <svg
+          viewBox="0 0 24 24"
+          className={`h-4 w-4 fill-none stroke-current stroke-2 text-ink-400 transition ${open ? "rotate-180" : ""}`}
+        >
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
@@ -143,18 +161,33 @@ function AccountMenu({
           <div className="flex items-center gap-3 px-3 py-2.5">
             <Avatar user={user} size="h-10 w-10" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-ink-800 dark:text-ink-100">{username ?? user.name ?? "Google 계정"}</p>
-              {user.email && <p className="truncate text-xs text-ink-500">{user.email}</p>}
+              <p className="truncate text-sm font-bold text-ink-800 dark:text-ink-100">
+                {username ?? user.name ?? "Google 계정"}
+              </p>
+              {user.email && (
+                <p className="truncate text-xs text-ink-500">{user.email}</p>
+              )}
             </div>
           </div>
           <div className="my-1 h-px bg-ink-100 dark:bg-ink-800" />
-          <Link href="/me" role="menuitem" className={item} onClick={() => setOpen(false)}>
+          <Link
+            href="/me"
+            role="menuitem"
+            className={item}
+            onClick={() => setOpen(false)}
+          >
             <svg viewBox="0 0 24 24" className={icon}>
               <path d="M3 3h18v18H3zM7 17v-4M12 17V7M17 17v-7" />
             </svg>
             내 프로필 · 게임 기록
           </Link>
-          <button type="button" role="menuitem" onClick={onSwitchAccount} disabled={busy} className={item}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={onSwitchAccount}
+            disabled={busy}
+            className={item}
+          >
             <svg viewBox="0 0 24 24" className={icon}>
               <path d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12" />
             </svg>
