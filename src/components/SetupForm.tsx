@@ -5,6 +5,7 @@ import { useAuthUser } from "@/lib/supabase/auth";
 import { useGameStore, type Difficulty } from "@/store/gameStore";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { startGame, type HintAmount } from "@/lib/api";
+import { writeLastSetup } from "@/lib/entry";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 
 const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
@@ -63,6 +64,7 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
       await ensureSession();
       // 힌트는 최소 조합을 기본으로, 고른 양만큼 서버가 더 얹어 준다
       const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: trimmed, hintAmount });
+      writeLastSetup({ digitCount, difficulty, hintAmount });
       storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints, nickname: trimmed });
     } catch (e) {
       setError(e instanceof Error ? e.message : "게임을 시작하지 못했습니다.");
