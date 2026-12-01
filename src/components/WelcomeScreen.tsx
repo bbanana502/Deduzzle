@@ -94,15 +94,33 @@ export function WelcomeScreen() {
     try {
       await ensureSession();
       const name = me?.username ?? user?.name ?? "플레이어";
-      const res = await startGame({ digitCount: last.digitCount, hintCount: 1, difficulty: last.difficulty, nickname: name, hintAmount: last.hintAmount });
-      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints, nickname: name });
+      const res = await startGame({
+        digitCount: last.digitCount,
+        hintCount: 1,
+        difficulty: last.difficulty,
+        nickname: name,
+        hintAmount: last.hintAmount,
+      });
+      storeStart({
+        gameId: res.gameId,
+        digitCount: res.digitCount,
+        difficulty: res.difficulty,
+        hints: res.hints,
+        nickname: name,
+      });
       router.push("/play");
     } catch {
       setQuick("fail");
     }
   };
-  const AMOUNT_LABEL = { few: "힌트 적음", normal: "힌트 적당함", many: "힌트 많음" } as const;
-  const startAsGuest = () => {
+  const AMOUNT_LABEL = {
+    few: "힌트 적음",
+    normal: "힌트 적당함",
+    many: "힌트 많음",
+  } as const;
+  // 계정 이름 없이 Google 로그인만 된 상태에서 게스트를 고르면 Google에서 로그아웃하고 게스트로
+  const startAsGuest = async () => {
+    if (needsAccount) await signOut();
     writeEntryChoice("anon");
     router.push("/play");
   };
@@ -184,37 +202,45 @@ export function WelcomeScreen() {
           </Link>
         )}
 
-        {loggedIn ? (
-          // 로그인한 상태: 로그인 버튼 대신 바로 게임으로 (계정 이름이 없으면 먼저 만들기)
+        {loggedIn && !needsAccount ? (
+          // 계정까지 만든 로그인 상태: 로그인 버튼 대신 바로 게임으로 (이름이 없으면 위 Google/게스트 선택이 그대로 보임)
           <div className="flex flex-col gap-3">
-            {needsAccount ? (
-              <Link
-                href="/me?next=/play"
-                className="choice flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+            <>
+              <button
+                type="button"
+                onClick={quickStart}
+                disabled={quick === "busy"}
+                className="choice flex h-16 flex-col items-center justify-center rounded-2xl bg-sage-600 text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
               >
-                계정 만들고 시작하기 →
-              </Link>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={quickStart}
-                  disabled={quick === "busy"}
-                  className="choice flex h-16 flex-col items-center justify-center rounded-2xl bg-sage-600 text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
+                <span className="text-base font-bold">
+                  {quick === "busy"
+                    ? "퍼즐 만드는 중..."
+                    : last
+                      ? "▶ 바로 게임 시작"
+                      : "게임 시작하기 →"}
+                </span>
+                {last && quick !== "busy" && (
+                  <span className="text-xs font-medium text-white/80">
+                    {last.digitCount}자리 ·{" "}
+                    {last.difficulty === "easy" ? "Easy" : "Hard"} ·{" "}
+                    {AMOUNT_LABEL[last.hintAmount]}
+                  </span>
+                )}
+              </button>
+              {quick === "fail" && (
+                <p className="text-center text-xs text-clay-500">
+                  게임을 시작하지 못했어요. 다시 눌러 주세요.
+                </p>
+              )}
+              {last && (
+                <Link
+                  href="/play"
+                  className="text-center text-sm font-semibold text-sage-700 hover:underline dark:text-sage-300"
                 >
-                  <span className="text-base font-bold">{quick === "busy" ? "퍼즐 만드는 중..." : last ? "▶ 바로 게임 시작" : "게임 시작하기 →"}</span>
-                  {last && quick !== "busy" && (
-                    <span className="text-xs font-medium text-white/80">
-                      {last.digitCount}자리 · {last.difficulty === "easy" ? "Easy" : "Hard"} · {AMOUNT_LABEL[last.hintAmount]}
-                    </span>
-                  )}
-                </button>
-                {quick === "fail" && <p className="text-center text-xs text-clay-500">게임을 시작하지 못했어요. 다시 눌러 주세요.</p>}
-                {last && <Link href="/play" className="text-center text-sm font-semibold text-sage-700 hover:underline dark:text-sage-300">
                   설정 바꿔서 시작하기
-                </Link>}
-              </>
-            )}
+                </Link>
+              )}
+            </>
             <div className="grid grid-cols-2 gap-2">
               <Link
                 href="/leaderboard"
@@ -244,7 +270,10 @@ export function WelcomeScreen() {
           <div className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => login()}
+              // 이미 Google로 로그인했는데 계정 이름만 없으면 OAuth 없이 계정 만들기로
+              onClick={() =>
+                needsAccount ? router.push("/me?next=/play") : login()
+              }
               disabled={busy}
               className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-background text-base font-bold text-ink-800 ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:bg-paper hover:shadow-md hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:text-ink-100 dark:ring-ink-700"
             >
