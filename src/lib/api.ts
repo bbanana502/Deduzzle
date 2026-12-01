@@ -71,3 +71,17 @@ export async function checkSavedGame(gameId: string): Promise<"ok" | "gone" | "u
     return "unknown";
   }
 }
+
+export type ReportResponse =
+  | { account: "guest"; rank: { position: number; total: number } }
+  | {
+      account: "google";
+      rank: { position: number; total: number };
+      stats: { solved: number; best: number; average: number; newBest: boolean };
+      verifyCode: string;
+    };
+
+/** 성적표에 들어갈 서버 데이터 (순위, 로그인 사용자의 누적 기록) */
+export function fetchReport(gameId: string) {
+  return fetch(`/api/games/${gameId}/report`, { cache: "no-store" }).then((res) => handle<ReportResponse>(res));
+}

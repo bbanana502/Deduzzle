@@ -23,6 +23,11 @@ export async function POST(request: NextRequest) {
   const difficulty = body?.difficulty === "easy" ? "easy" : "hard";
   const { maxHintCount, rateLimitWindowMs, rateLimitMaxGames } = gameConfig;
 
+  // 닉네임은 필수: 랭킹과 성적표에 표시된다
+  if (!nickname) {
+    return NextResponse.json({ error: "닉네임을 입력해주세요." }, { status: 400 });
+  }
+
   // 잘못된 요청은 DB를 건드리기 전에 걸러낸다.
   if (
     !Number.isInteger(digitCount) ||
@@ -55,17 +60,10 @@ export async function POST(request: NextRequest) {
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .gte("created_at", since),
-    nickname
-      ? admin
-          .from("profiles")
-          .upsert({ id: userId, nickname })
-          .then(() => nickname)
-      : admin
-          .from("profiles")
-          .select("nickname")
-          .eq("id", userId)
-          .maybeSingle()
-          .then(({ data }) => (data?.nickname as string | undefined) ?? "게스트"),
+    admin
+      .from("profiles")
+      .upsert({ id: userId, nickname })
+      .then(() => nickname),
   ]);
 
   if ((recentGameCount ?? 0) >= rateLimitMaxGames) {

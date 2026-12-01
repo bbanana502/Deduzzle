@@ -1,0 +1,58 @@
+import { NextResponse } from "next/server";
+import { getAuthInfo } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+type WonGame = { id: string; user_id: string; digit_count: number; score: number; status: string; finished_at: string };
+
+/**
+ * 성적표 데이터. 로그인 종류에 따라 내용이 다르다.
+ * - 공통: 이번 판의 자릿수별 랭킹 순위
+ * - Google 로그인: 누적 기록(푼 퍼즐 수, 최고·평균 점수, 개인 최고 기록 여부) + 인증 번호
+ * - 게스트: 누적 기록 없음 (기기·브라우저가 바뀌면 이어지지 않는 임시 계정이라)
+ */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const auth = await getAuthInfo();
+  if (!auth) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+
+  const admin = createAdminClient();
+  const { data: game } = await admin
+    .from("games")
+    .select("id, user_id, digit_count, score, status, finished_at")
+    .eq("id", id)
+    .maybeSingle<WonGame>();
+
+  if (!game || game.user_id !== auth.userId) {
+    return NextResponse.json({ error: "게임을 찾을 수 없습니다." }, { status: 404 });
+  }
+  if (game.status !== "won") {
+    return NextResponse.json({ error: "아직 끝나지 않은 게임입니다." }, { status: 400 });
+  }
+
+  const [{ count: better }, { count: total }] = await Promise.all([
+    admin.from("games").select("id", { count: "exact", head: true }).eq("status", "won").eq("digit_count", game.digit_count).gt("score", game.score),
+    admin.from("games").select("id", { count: "exact", head: true }).eq("status", "won").eq("digit_count", game.digit_count),
+  ]);
+  const rank = { position: (better ?? 0) + 1, total: total ?? 1 };
+
+  if (auth.isAnonymous) {
+    return NextResponse.json({ account: "guest", rank });
+  }
+
+  const { data: mine } = await admin.from("games").select("id, score").eq("user_id", auth.userId).eq("status", "won");
+  const scores = (mine ?? []).map((g) => g.score as number);
+  const others = (mine ?? []).filter((g) => g.id !== game.id).map((g) => g.score as number);
+  const previousBest = others.length ? Math.max(...others) : null;
+
+  return NextResponse.json({
+    account: "google",
+    rank,
+    stats: {
+      solved: scores.length,
+      best: scores.length ? Math.max(...scores) : game.score,
+      average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : game.score,
+      newBest: previousBest === null || game.score > previousBest,
+    },
+    verifyCode: game.id.replace(/-/g, "").slice(0, 8).toUpperCase(),
+  });
+}

@@ -36,3 +36,11 @@ export async function getUserId(): Promise<string | null> {
   if (error || !data?.claims?.sub) return null;
   return data.claims.sub;
 }
+
+/** 요청자의 user id와 게스트(익명) 여부. 성적표처럼 로그인 종류에 따라 응답이 달라질 때 쓴다. */
+export async function getAuthInfo(): Promise<{ userId: string; isAnonymous: boolean } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims?.sub) return null;
+  return { userId: data.claims.sub, isAnonymous: Boolean(data.claims.is_anonymous) };
+}

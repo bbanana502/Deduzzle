@@ -29,14 +29,21 @@ export function SetupForm() {
     if (user && !user.isAnonymous && user.name) setNickname((cur) => cur || user.name!.slice(0, 20));
   }, [user]);
 
+  const trimmed = nickname.trim();
+
   async function handleStart() {
+    if (!trimmed) {
+      setError("닉네임을 입력해 주세요. 랭킹과 성적표에 표시돼요.");
+      document.getElementById("nickname")?.focus();
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       await ensureSession();
       // 힌트는 "유일한 정답에 꼭 필요한 최소 조합"만 받는다 (모자라면 서버가 알아서 채움)
-      const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: nickname.trim() || undefined });
-      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints });
+      const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: trimmed });
+      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints, nickname: trimmed });
     } catch (e) {
       setError(e instanceof Error ? e.message : "게임을 시작하지 못했습니다.");
     } finally {
@@ -94,15 +101,22 @@ export function SetupForm() {
 
       <div>
         <label htmlFor="nickname" className="mb-3 block text-base font-bold text-ink-800 dark:text-ink-100">
-          닉네임 <span className="text-sm font-normal text-ink-400">(랭킹 표시용, 선택)</span>
+          닉네임 <span className="text-clay-500">*</span>
+          <span className="mt-0.5 block text-sm font-normal text-ink-400">랭킹과 성적표에 표시돼요</span>
         </label>
         <input
           id="nickname"
           value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
+          onChange={(e) => {
+            setNickname(e.target.value);
+            if (error) setError(null);
+          }}
+          onKeyDown={(e) => e.key === "Enter" && handleStart()}
           maxLength={20}
-          placeholder="게스트"
-          className="h-14 w-full rounded-2xl border-2 border-ink-200 px-4 text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
+          required
+          aria-required
+          placeholder="예: 추리왕"
+          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
         />
       </div>
 
@@ -112,9 +126,10 @@ export function SetupForm() {
         type="button"
         onClick={handleStart}
         disabled={loading}
+        aria-disabled={!trimmed}
         className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60"
       >
-        {loading ? "퍼즐 만드는 중..." : "게임 시작"}
+        {loading ? "퍼즐 만드는 중..." : trimmed ? "게임 시작" : "닉네임을 입력하세요"}
       </button>
     </div>
   );
