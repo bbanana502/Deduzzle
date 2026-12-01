@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
 import { writeEntryChoice } from "@/lib/entry";
+import { useGameStore } from "@/store/gameStore";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedLogo } from "./AnimatedLogo";
 import { PreviewTiles } from "./PreviewTiles";
@@ -76,6 +77,7 @@ export function WelcomeScreen() {
   const { me } = useAccount(user);
   const { busy, notice, clearNotice, login } = useLoginFlow();
   const loggedIn = !!user && !user.isAnonymous;
+  const playing = useGameStore((st) => st.phase === "playing");
   const startAsGuest = () => {
     writeEntryChoice("anon");
     router.push("/play");
@@ -146,6 +148,17 @@ export function WelcomeScreen() {
         <h2 className="text-xl font-bold text-ink-900 dark:text-white">
           시작하기
         </h2>
+
+        {/* 게임 중에 뒤로 가기 등으로 나왔으면: 상태가 메모리에 남아 있으니 이어서 풀기 */}
+        {playing && (
+          <Link
+            href="/play"
+            className="flex items-center justify-between gap-3 rounded-2xl bg-mustard-50 px-4 py-3 text-sm font-semibold text-mustard-800 ring-1 ring-mustard-200 transition hover:bg-mustard-100 dark:bg-mustard-950/50 dark:text-mustard-200 dark:ring-mustard-800"
+          >
+            풀던 게임이 있어요
+            <span className="font-bold">이어서 풀기 →</span>
+          </Link>
+        )}
 
         {loggedIn ? (
           <div className="flex flex-col gap-3">

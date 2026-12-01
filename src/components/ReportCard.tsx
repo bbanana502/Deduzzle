@@ -109,10 +109,13 @@ export function ReportCard() {
             Google로 로그인하면 이 기록이 계정에 남고,
             <br />
             다음 성적표부터 <b>누적 기록·최고 점수·인증 번호</b>가 함께 나와요.
+            <br />
+            로그인하면 내 프로필에서 이번 기록을 볼 수 있어요.
           </p>
           <button
             type="button"
-            onClick={() => login()}
+            // 결과 화면은 로그인 이동 중에 사라지므로, 로그인 후 이번 기록이 남은 내 프로필로 보낸다
+            onClick={() => login(false, false, "/me")}
             disabled={busy}
             className="inline-flex h-11 items-center gap-2 rounded-full bg-paper px-5 text-sm font-bold text-ink-800 shadow-sm ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 dark:bg-ink-900 dark:text-ink-100 dark:ring-ink-700"
           >

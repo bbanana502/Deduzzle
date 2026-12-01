@@ -28,6 +28,18 @@ export function GameHeaderActions() {
     if (!confirmExit && d.open) d.close();
   }, [confirmExit]);
 
+  // 저장 안 한 변경이 있으면 새로고침·탭 닫기·다른 사이트로 이동 전에 브라우저가 한 번 묻는다
+  // (앱 안에서 / 로 가는 건 상태가 메모리에 남아 있어서 다시 들어오면 그대로 이어진다)
+  useEffect(() => {
+    if (upToDate) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [upToDate]);
+
   const save = () => setSaved(saveGame() ? "ok" : "fail");
   const hasSave = useGameStore((s) => s.lastSavedSig !== null);
   // 저장 안 하고 나가도 마지막 저장본은 남긴다 (지우기는 시작 화면 '이어하기' 카드의 삭제로만)

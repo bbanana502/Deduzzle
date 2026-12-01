@@ -12,10 +12,15 @@ export function SplashDismiss() {
     } catch {
       // 저장소를 못 쓰는 환경이면 다음에도 다시 보일 뿐이라 무시
     }
-    const id = setTimeout(() => {
+    const done = () => {
       document.documentElement.dataset.splash = "seen";
-    }, 2400);
-    return () => clearTimeout(id);
+    };
+    const id = setTimeout(done, 2400);
+    // 스플래시가 끝나기 전에 다른 화면으로 넘어가도 "봤음"으로 처리 (돌아왔을 때 다시 뜨지 않게)
+    return () => {
+      clearTimeout(id);
+      done();
+    };
   }, []);
   return null;
 }
