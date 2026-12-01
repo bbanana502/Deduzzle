@@ -103,38 +103,38 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
 
       {/* ---- 오른쪽: 시작 방법 선택 */}
       <section
-        className="rise mx-auto flex w-full max-w-sm flex-col gap-4 rounded-[28px] bg-paper p-6 shadow-sm ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-800"
+        className="rise mx-auto flex w-full max-w-md flex-col gap-4 rounded-[28px] bg-paper p-6 sm:p-7 shadow-sm ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-800"
         style={rise(4)}
       >
-        <h2 className="text-lg font-bold text-ink-900 dark:text-white">시작하기</h2>
+        <h2 className="text-xl font-bold text-ink-900 dark:text-white">시작하기</h2>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex flex-col gap-3">
           <button
             type="button"
             onClick={() => login()}
             disabled={busy}
-            className="choice flex h-12 items-center justify-center gap-2 rounded-xl bg-background text-[15px] font-bold text-ink-800 ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:bg-paper hover:shadow-md hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:text-ink-100 dark:ring-ink-700"
+            className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-background text-base font-bold text-ink-800 ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:bg-paper hover:shadow-md hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:text-ink-100 dark:ring-ink-700"
           >
             <span className="choice-icon choice-google flex">
-              <GoogleMark className="h-5 w-5" />
+              <GoogleMark className="h-6 w-6" />
             </span>
-            {busy ? "이동 중..." : "Google"}
+            {busy ? "Google로 이동 중..." : "Google로 시작하기"}
           </button>
 
           <button
             type="button"
             onClick={onAnonymous}
-            className="choice flex h-12 items-center justify-center gap-2 rounded-xl bg-sage-600 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+            className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
           >
             <span className="choice-icon choice-anon flex">
               {/* 게스트: 사람 + 반짝 (가볍게 들어가는 느낌) */}
-              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+              <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
                 <circle cx="10" cy="8" r="3.5" />
                 <path d="M3.5 20a6.5 6.5 0 0 1 13 0" />
                 <path d="M19 3v4M17 5h4" />
               </svg>
             </span>
-            게스트
+            게스트로 시작하기
           </button>
         </div>
 
