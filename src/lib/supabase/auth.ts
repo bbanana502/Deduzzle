@@ -63,13 +63,24 @@ function redirectTo() {
 }
 
 /**
+ * 로그인 후 돌아갈 앱 안 경로를 쿠키로 넘긴다 (없으면 /play).
+ * 리다이렉트 주소에 쿼리를 붙이면 Supabase의 허용 주소 목록과 어긋날 수 있어서 쿠키를 쓴다.
+ */
+function rememberNext(next?: string) {
+  document.cookie = next
+    ? `deduzzle_next=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`
+    : "deduzzle_next=; path=/; max-age=0";
+}
+
+/**
  * Google로 로그인.
  * 익명으로 플레이 중이면 그 계정에 Google을 "연결"해서 기존 기록·랭킹이 그대로 이어진다.
  * (Supabase Auth 설정에서 Manual linking 을 켜야 함. 꺼져 있으면 일반 로그인으로 대체)
  * selectAccount: 이미 로그인한 Google 계정이 있어도 계정 고르는 화면을 띄운다 (계정 바꾸기용)
  */
-export async function signInWithGoogle({ forceSignIn = false, selectAccount = false } = {}) {
+export async function signInWithGoogle({ forceSignIn = false, selectAccount = false, next }: { forceSignIn?: boolean; selectAccount?: boolean; next?: string } = {}) {
   if (!(await googleEnabled())) throw new GoogleLoginUnavailable();
+  rememberNext(next);
   const supabase = createClient();
   const { data } = await supabase.auth.getSession();
   const anonymous = data.session?.user.is_anonymous;

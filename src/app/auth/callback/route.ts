@@ -10,6 +10,10 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
   const errorCode = searchParams.get("error_code");
+  // 돌아갈 곳(로그인 버튼이 쿠키로 남김)은 앱 안 경로만 허용 (//evil.com 같은 외부 주소 차단)
+  const raw = request.cookies.get("deduzzle_next")?.value;
+  const nextParam = raw ? decodeURIComponent(raw) : null;
+  const next = nextParam && /^\/(?!\/)[\w\-/]*$/.test(nextParam) ? nextParam : "/play";
 
   if (errorCode === "identity_already_exists") {
     return NextResponse.redirect(`${origin}/?login=existing`);
@@ -19,7 +23,11 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     // 로그인하면 바로 게임 화면으로 (처음 화면은 / 에서 언제든 볼 수 있음)
-    if (!error) return NextResponse.redirect(`${origin}/play`);
+    if (!error) {
+      const res = NextResponse.redirect(`${origin}${next}`);
+      res.cookies.delete("deduzzle_next");
+      return res;
+    }
   }
 
   return NextResponse.redirect(`${origin}/?login=failed`);
