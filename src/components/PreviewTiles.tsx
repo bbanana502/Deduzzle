@@ -5,12 +5,16 @@ import { useEffect, useState } from "react";
 type Tone = "exact" | "present" | "unknown";
 type Tile = { d: string; tone: Tone };
 
-// 정답 7 3 6 8 3 을 추리해 가는 과정: 모름 → 첫 단서 → 좁히기 → 정답, 그리고 반복
+const U: Tile = { d: "?", tone: "unknown" };
+const E = (d: string): Tile => ({ d, tone: "exact" });
+const P = (d: string): Tile => ({ d, tone: "present" });
+
+// 정답 1 0 0 7 3 1 을 추리해 가는 과정: 모름 → 첫 단서 → 좁히기 → 정답, 그리고 반복
 const STEPS: Tile[][] = [
-  [{ d: "?", tone: "unknown" }, { d: "?", tone: "unknown" }, { d: "?", tone: "unknown" }, { d: "?", tone: "unknown" }, { d: "?", tone: "unknown" }],
-  [{ d: "7", tone: "exact" }, { d: "3", tone: "present" }, { d: "?", tone: "unknown" }, { d: "8", tone: "exact" }, { d: "?", tone: "unknown" }],
-  [{ d: "7", tone: "exact" }, { d: "6", tone: "present" }, { d: "3", tone: "present" }, { d: "8", tone: "exact" }, { d: "3", tone: "exact" }],
-  [{ d: "7", tone: "exact" }, { d: "3", tone: "exact" }, { d: "6", tone: "exact" }, { d: "8", tone: "exact" }, { d: "3", tone: "exact" }],
+  [U, U, U, U, U, U],
+  [E("1"), U, P("7"), U, E("3"), U],
+  [E("1"), E("0"), E("0"), P("3"), P("7"), E("1")],
+  [E("1"), E("0"), E("0"), E("7"), E("3"), E("1")],
 ];
 const HOLD = [2600, 3200, 3200, 4200]; // 각 단계를 보여주는 시간(ms)
 const TONE: Record<Tone, string> = {
