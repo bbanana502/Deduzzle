@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}/`);
+    // 로그인하면 바로 게임 화면으로 (처음 화면은 / 에서 언제든 볼 수 있음)
+    if (!error) return NextResponse.redirect(`${origin}/play`);
   }
 
   return NextResponse.redirect(`${origin}/?login=failed`);

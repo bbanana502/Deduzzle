@@ -18,7 +18,7 @@ export function PageShell({ title, children }: { title?: string; children: React
             리더보드
           </Link>
           <Link
-            href="/"
+            href="/play"
             className="rounded-full px-4 py-2 text-sm font-semibold text-sage-700 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-sage-300 dark:ring-ink-700 dark:hover:bg-ink-800"
           >
             ‹ 게임으로

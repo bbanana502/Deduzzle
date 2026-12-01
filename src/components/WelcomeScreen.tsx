@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuthUser } from "@/lib/supabase/auth";
+import { useAccount } from "@/lib/useAccount";
+import { writeEntryChoice } from "@/lib/entry";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedLogo } from "./AnimatedLogo";
 import { PreviewTiles } from "./PreviewTiles";
@@ -8,9 +12,15 @@ import { GoogleMark } from "./auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
 
 const rise = (i: number) => ({ "--d": `${i * 0.08}s` }) as CSSProperties;
-const ic = "h-6 w-6 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]";
+const ic =
+  "h-6 w-6 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]";
 
-const FEATURES: { icon: ReactNode; title: string; desc: string; motion: string }[] = [
+const FEATURES: {
+  icon: ReactNode;
+  title: string;
+  desc: string;
+  motion: string;
+}[] = [
   {
     icon: (
       <svg viewBox="0 0 24 24" className={ic}>
@@ -54,9 +64,22 @@ const FEATURES: { icon: ReactNode; title: string; desc: string; motion: string }
   },
 ];
 
-/** 첫 진입 화면: 왼쪽 서비스 소개 / 오른쪽 Google로 시작 · 익명으로 플레이 */
-export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
+/**
+ * 처음 화면(/): 왼쪽 서비스 소개 / 오른쪽 시작하기.
+ * - 로그인 전: Google로 시작 · 게스트로 시작
+ * - Google 로그인됨: 내 계정으로 바로 시작 (+ 내 프로필)
+ * 게임은 /play 에서 진행한다.
+ */
+export function WelcomeScreen() {
+  const router = useRouter();
+  const user = useAuthUser();
+  const { me } = useAccount(user);
   const { busy, notice, clearNotice, login } = useLoginFlow();
+  const loggedIn = !!user && !user.isAnonymous;
+  const startAsGuest = () => {
+    writeEntryChoice("anon");
+    router.push("/play");
+  };
 
   return (
     <div className="mx-auto grid min-h-dvh w-full max-w-5xl items-center gap-10 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
@@ -64,15 +87,25 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
       <section className="flex flex-col gap-7">
         <div className="flex items-center gap-4">
           <div className="rise" style={rise(0)}>
-            <AnimatedLogo size={84} className="drop-shadow-[0_10px_20px_rgb(70_93_63/0.25)]" />
+            <AnimatedLogo
+              size={84}
+              className="drop-shadow-[0_10px_20px_rgb(70_93_63/0.25)]"
+            />
           </div>
           <div className="rise" style={rise(1)}>
-            <h1 className="text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl dark:text-white">Deduzzle</h1>
-            <p className="mt-1 text-sm font-medium text-sage-700 dark:text-sage-300">숫자 추리 로직 퍼즐</p>
+            <h1 className="text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl dark:text-white">
+              Deduzzle
+            </h1>
+            <p className="mt-1 text-sm font-medium text-sage-700 dark:text-sage-300">
+              숫자 추리 로직 퍼즐
+            </p>
           </div>
         </div>
 
-        <p className="rise text-lg leading-relaxed text-ink-600 dark:text-ink-300" style={rise(2)}>
+        <p
+          className="rise text-lg leading-relaxed text-ink-600 dark:text-ink-300"
+          style={rise(2)}
+        >
           찍지 말고, 힌트를 엮어서
           <br className="hidden sm:block" /> 숨겨진 숫자를 추리하세요.
         </p>
@@ -93,8 +126,12 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
                 {f.icon}
               </span>
               <span>
-                <span className="block font-bold text-ink-800 dark:text-ink-100">{f.title}</span>
-                <span className="mt-0.5 block text-sm leading-snug text-ink-500 dark:text-ink-400">{f.desc}</span>
+                <span className="block font-bold text-ink-800 dark:text-ink-100">
+                  {f.title}
+                </span>
+                <span className="mt-0.5 block text-sm leading-snug text-ink-500 dark:text-ink-400">
+                  {f.desc}
+                </span>
               </span>
             </li>
           ))}
@@ -106,43 +143,102 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
         className="rise mx-auto flex w-full max-w-md flex-col gap-4 rounded-[28px] bg-paper p-6 sm:p-7 shadow-sm ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-800"
         style={rise(4)}
       >
-        <h2 className="text-xl font-bold text-ink-900 dark:text-white">시작하기</h2>
+        <h2 className="text-xl font-bold text-ink-900 dark:text-white">
+          시작하기
+        </h2>
 
-        <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => login()}
-            disabled={busy}
-            className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-background text-base font-bold text-ink-800 ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:bg-paper hover:shadow-md hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:text-ink-100 dark:ring-ink-700"
-          >
-            <span className="choice-icon choice-google flex">
-              <GoogleMark className="h-6 w-6" />
-            </span>
-            {busy ? "Google로 이동 중..." : "Google로 시작하기"}
-          </button>
-
-          <button
-            type="button"
-            onClick={onAnonymous}
-            className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
-          >
-            <span className="choice-icon choice-anon flex">
-              {/* 게스트: 사람 + 반짝 (가볍게 들어가는 느낌) */}
-              <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
-                <circle cx="10" cy="8" r="3.5" />
-                <path d="M3.5 20a6.5 6.5 0 0 1 13 0" />
-                <path d="M19 3v4M17 5h4" />
+        {loggedIn ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-sage-50 px-4 py-3 dark:bg-sage-950/50">
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt=""
+                  className="h-10 w-10 rounded-full"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sage-600 font-bold text-white">
+                  {(me?.username ?? user.name ?? "?").slice(0, 1)}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-sage-700 dark:text-sage-300">
+                  어서 오세요
+                </p>
+                <p className="truncate font-bold text-ink-800 dark:text-ink-100">
+                  {me?.username ?? user.name ?? "Google 계정"}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/play"
+              className="choice flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+            >
+              게임 시작하기
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
-            </span>
-            게스트로 시작하기
-          </button>
-        </div>
+            </Link>
+            <Link
+              href="/me"
+              className="flex h-12 items-center justify-center rounded-2xl text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
+            >
+              내 프로필 · 게임 기록
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => login()}
+              disabled={busy}
+              className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-background text-base font-bold text-ink-800 ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:bg-paper hover:shadow-md hover:ring-ink-300 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:text-ink-100 dark:ring-ink-700"
+            >
+              <span className="choice-icon choice-google flex">
+                <GoogleMark className="h-6 w-6" />
+              </span>
+              {busy ? "Google로 이동 중..." : "Google로 시작하기"}
+            </button>
+
+            <button
+              type="button"
+              onClick={startAsGuest}
+              className="choice flex h-14 items-center justify-center gap-3 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+            >
+              <span className="choice-icon choice-anon flex">
+                {/* 게스트: 사람 + 반짝 (가볍게 들어가는 느낌) */}
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-6 w-6 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+                >
+                  <circle cx="10" cy="8" r="3.5" />
+                  <path d="M3.5 20a6.5 6.5 0 0 1 13 0" />
+                  <path d="M19 3v4M17 5h4" />
+                </svg>
+              </span>
+              게스트로 시작하기
+            </button>
+          </div>
+        )}
 
         <div className="flex justify-center empty:hidden">
-          <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} align="center" />
+          <LoginNotice
+            notice={notice}
+            onClose={clearNotice}
+            onUseExisting={() => login(true)}
+            align="center"
+          />
         </div>
 
-        <Link href="/privacy" className="self-center text-[11px] text-ink-400 underline-offset-2 hover:text-ink-600 hover:underline">
+        <Link
+          href="/privacy"
+          className="self-center text-[11px] text-ink-400 underline-offset-2 hover:text-ink-600 hover:underline"
+        >
           개인정보처리방침
         </Link>
       </section>

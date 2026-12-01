@@ -41,10 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        {/* 이번 세션에 이미 스플래시를 봤으면 그리기 전에 숨긴다 (깜빡임 방지) */}
+        {/* 스플래시는 처음 화면(/)에서 세션당 한 번만. 이미 봤거나 다른 주소면 그리기 전에 숨긴다 (깜빡임 방지) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(sessionStorage.getItem("deduzzle:splash-seen"))document.documentElement.dataset.splash="seen"}catch(e){}`,
+            __html: `try{if(location.pathname!=="/"||sessionStorage.getItem("deduzzle:splash-seen"))document.documentElement.dataset.splash="seen"}catch(e){}`,
           }}
         />
         {children}
