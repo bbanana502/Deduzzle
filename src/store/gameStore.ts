@@ -23,7 +23,7 @@ const SAVE_KEY = "deduzzle:saved-game";
 /** 저장 대상 필드 (서버의 게임은 그대로 남아 있으므로 같은 브라우저에서 이어서 풀 수 있다) */
 const SAVED_FIELDS = [
   "gameId", "digitCount", "difficulty", "hints", "checkedHints", "attempts",
-  "guess", "selected", "pencil", "freeNotes", "startedAt", "cellText", "baseHintCount",
+  "guess", "selected", "pencil", "freeNotes", "startedAt", "cellText", "baseHintCount", "nickname",
 ] as const;
 type SavedGame = Pick<GameState, (typeof SAVED_FIELDS)[number]> & { savedAt: number; elapsedMs: number };
 
@@ -98,10 +98,14 @@ interface GameState {
   textMode: boolean;
   /** 처음 받은 힌트 개수 (이후는 추가 힌트) */
   baseHintCount: number;
+  /** 이번 판 닉네임 (랭킹·성적표 표시용) */
+  nickname: string;
+  /** 정답을 맞힌 시각 (성적표의 걸린 시간) */
+  finishedAt: number;
   /** 마지막으로 저장한 시점의 보드 서명 (저장 안 했으면 null) */
   lastSavedSig: string | null;
 
-  startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hints: string[] }) => void;
+  startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hints: string[]; nickname: string }) => void;
   addHint: (text: string) => void;
   toggleHintChecked: (index: number) => void;
   addAttempt: (attempt: ClientAttempt) => void;
@@ -148,9 +152,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   cellText: [],
   textMode: false,
   baseHintCount: 0,
+  nickname: "",
+  finishedAt: 0,
   lastSavedSig: null,
 
-  startGame: ({ gameId, digitCount, difficulty, hints }) =>
+  startGame: ({ gameId, digitCount, difficulty, hints, nickname }) =>
     set({
       phase: "playing",
       gameId,
@@ -170,6 +176,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       cellText: Array(digitCount).fill(""),
       textMode: false,
       baseHintCount: hints.length,
+      nickname,
+      finishedAt: 0,
       lastSavedSig: null,
     }),
   addHint: (text) => {
@@ -188,7 +196,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
   win: (score, review) => {
     clearSavedGame();
-    set({ phase: "won", score, review });
+    set({ phase: "won", score, review, finishedAt: Date.now() });
   },
 
   select: (pos) => set({ selected: pos }),

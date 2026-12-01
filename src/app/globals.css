@@ -99,6 +99,15 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  /* 한국어 줄바꿈: 단어(어절) 중간에서 끊지 않고, 줄 길이를 고르게 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+h1, h2, h3 {
+  text-wrap: balance;
+}
+p, li, label, dd {
+  text-wrap: pretty;
 }
 
 /* ---------- 첫 진입 스플래시 (src/components/Splash.tsx) ---------- */
