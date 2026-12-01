@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut, useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
-import { writeEntryChoice } from "@/lib/entry";
+import { readLastSetup, writeEntryChoice, type LastSetup } from "@/lib/entry";
+import { startGame } from "@/lib/api";
+import { ensureSession } from "@/lib/supabase/ensureSession";
+import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedLogo } from "./AnimatedLogo";
@@ -79,6 +82,26 @@ export function WelcomeScreen() {
   const loggedIn = !!user && !user.isAnonymous;
   const playing = useGameStore((st) => st.phase === "playing");
   const needsAccount = !!me && me.accountsReady && !me.username;
+  const storeStart = useGameStore((st) => st.startGame);
+  // 지난번 설정으로 바로 한 판 시작 (설정 화면을 건너뜀). 처음이면 설정 화면으로.
+  const [last, setLast] = useState<LastSetup | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setLast(readLastSetup()), []);
+  const [quick, setQuick] = useState<"idle" | "busy" | "fail">("idle");
+  const quickStart = async () => {
+    if (!last) return router.push("/play");
+    setQuick("busy");
+    try {
+      await ensureSession();
+      const name = me?.username ?? user?.name ?? "플레이어";
+      const res = await startGame({ digitCount: last.digitCount, hintCount: 1, difficulty: last.difficulty, nickname: name, hintAmount: last.hintAmount });
+      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints, nickname: name });
+      router.push("/play");
+    } catch {
+      setQuick("fail");
+    }
+  };
+  const AMOUNT_LABEL = { few: "힌트 적음", normal: "힌트 적당함", many: "힌트 많음" } as const;
   const startAsGuest = () => {
     writeEntryChoice("anon");
     router.push("/play");
@@ -164,15 +187,34 @@ export function WelcomeScreen() {
         {loggedIn ? (
           // 로그인한 상태: 로그인 버튼 대신 바로 게임으로 (계정 이름이 없으면 먼저 만들기)
           <div className="flex flex-col gap-3">
-            <Link
-              href={needsAccount ? "/me?next=/play" : "/play"}
-              className="choice flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
-            >
-              {needsAccount ? "계정 만들고 시작하기" : "게임 시작하기"}
-              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </Link>
+            {needsAccount ? (
+              <Link
+                href="/me?next=/play"
+                className="choice flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+              >
+                계정 만들고 시작하기 →
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={quickStart}
+                  disabled={quick === "busy"}
+                  className="choice flex h-16 flex-col items-center justify-center rounded-2xl bg-sage-600 text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
+                >
+                  <span className="text-base font-bold">{quick === "busy" ? "퍼즐 만드는 중..." : last ? "▶ 바로 게임 시작" : "게임 시작하기 →"}</span>
+                  {last && quick !== "busy" && (
+                    <span className="text-xs font-medium text-white/80">
+                      {last.digitCount}자리 · {last.difficulty === "easy" ? "Easy" : "Hard"} · {AMOUNT_LABEL[last.hintAmount]}
+                    </span>
+                  )}
+                </button>
+                {quick === "fail" && <p className="text-center text-xs text-clay-500">게임을 시작하지 못했어요. 다시 눌러 주세요.</p>}
+                {last && <Link href="/play" className="text-center text-sm font-semibold text-sage-700 hover:underline dark:text-sage-300">
+                  설정 바꿔서 시작하기
+                </Link>}
+              </>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Link
                 href="/leaderboard"
