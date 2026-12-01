@@ -51,15 +51,39 @@ export function PreviewTiles() {
   return (
     <div className={`flex gap-1.5 sm:gap-2 [perspective:600px] ${solved ? "preview-solved" : ""}`} aria-hidden>
       {STEPS[step].map((t, i) => (
-        <span
-          // 내용이 바뀐 칸만 key가 바뀌어 다시 마운트 → 뒤집기 애니메이션
-          key={`${i}-${t.d}-${t.tone}`}
-          className={`${started ? "tile-flip" : "pop"} flex h-10 w-9 items-center justify-center rounded-lg font-mono text-lg sm:rounded-xl font-bold sm:h-14 sm:w-12 sm:text-2xl ${TONE[t.tone]}`}
-          style={{ "--d": started ? `${i * 0.14}s` : `${0.3 + i * 0.07}s` } as React.CSSProperties}
-        >
-          {t.d}
+        <span key={i} className="block" style={{ "--d": started ? `${i * 0.12}s` : `${0.3 + i * 0.07}s` } as React.CSSProperties}>
+          <FlipTile tile={t} delayMs={i * 120} />
         </span>
       ))}
     </div>
+  );
+}
+
+const HALF_MS = 300; // 뒤집기 절반(옆면이 보이는 순간)까지 걸리는 시간 — CSS tile-turn 0.6s의 절반
+
+/** 한 칸: 내용이 바뀌면 그 자리에서 카드처럼 돌아가고, 옆면이 된 순간 새 숫자로 바뀐다 */
+function FlipTile({ tile, delayMs }: { tile: Tile; delayMs: number }) {
+  const [shown, setShown] = useState(tile);
+  const [turn, setTurn] = useState(0);
+  const changed = tile.d !== shown.d || tile.tone !== shown.tone;
+
+  useEffect(() => {
+    if (!changed) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTurn((n) => n + 1);
+    const id = setTimeout(() => setShown(tile), delayMs + HALF_MS);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tile.d, tile.tone]);
+
+  return (
+    <span
+      // turn이 바뀔 때만 애니메이션을 다시 시작 (보이는 숫자는 그대로라 새로 튀어나오지 않음)
+      key={turn}
+      className={`${turn ? "tile-turn" : "pop"} flex h-10 w-9 items-center justify-center rounded-lg font-mono text-lg font-bold sm:h-14 sm:w-12 sm:rounded-xl sm:text-2xl ${TONE[shown.tone]}`}
+      style={turn ? ({ "--d": `${delayMs}ms` } as React.CSSProperties) : undefined}
+    >
+      {shown.d}
+    </span>
   );
 }
