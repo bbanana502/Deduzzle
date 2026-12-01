@@ -63,9 +63,10 @@ export function Board() {
               }`}
             >
               {cellText[pos] && (
+                // 문자 메모(a, b, c…)는 칸 왼쪽 아래 모서리(연필 메모가 비는 자리)에 이름표로
                 <span
-                  className="absolute inset-x-0 top-0 truncate bg-clay-100/90 px-0.5 text-center font-semibold leading-tight text-clay-700 dark:bg-clay-900/70 dark:text-clay-200"
-                  style={{ fontSize: `max(10px, calc(100cqw / ${digitCount} * 0.15))` }}
+                  className="absolute bottom-[5%] left-[6%] z-10 rounded-md bg-clay-500 px-[0.35em] font-mono font-bold italic leading-tight text-white shadow-sm dark:bg-clay-600"
+                  style={{ fontSize: `max(11px, calc(100cqw / ${digitCount} * 0.16))` }}
                 >
                   {cellText[pos]}
                 </span>

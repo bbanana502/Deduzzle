@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { fetchLeaderboard } from "@/lib/api";
 
 type Entry = { nickname: string; digit_count: number; score: number; finished_at: string };
@@ -48,6 +49,15 @@ export function Leaderboard({ digitCount }: { digitCount?: number }) {
           ))}
         </ol>
       )}
+      <Link
+        href="/leaderboard"
+        className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl bg-sage-50 text-[15px] font-bold text-sage-700 ring-1 ring-sage-200 transition hover:bg-sage-100 dark:bg-sage-950/50 dark:text-sage-200 dark:ring-sage-800"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+          <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" />
+        </svg>
+        리더보드 보기
+      </Link>
     </div>
   );
 }

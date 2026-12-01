@@ -53,15 +53,18 @@ export function Keypad({
   onHint,
   submitting,
   hintLoading,
-  noMoreHints,
   extraHints,
+  hintOpen,
+  hintPanel,
 }: {
   onSubmit: () => void;
   onHint: () => void;
   submitting: boolean;
   hintLoading: boolean;
-  noMoreHints: boolean;
   extraHints: number;
+  hintOpen: boolean;
+  /** 힌트 버튼을 누르면 도구 줄 바로 아래에 열리는 메뉴 */
+  hintPanel?: ReactNode;
 }) {
   const guess = useGameStore((s) => s.guess);
   const pencilMode = useGameStore((s) => s.pencilMode);
@@ -118,14 +121,13 @@ export function Keypad({
           </svg>
         </RoundTool>
         <RoundTool label="문자 메모" onClick={toggleTextMode} active={textMode}>
-          <svg viewBox="0 0 24 24" className={icon}>
-            <path d="M4 7V5h16v2M12 5v14M9 19h6" />
-          </svg>
+          <span className="font-mono text-lg font-bold italic leading-none sm:text-2xl">ab</span>
         </RoundTool>
         <RoundTool
-          label={noMoreHints ? "힌트 없음" : "힌트"}
+          label="힌트"
           onClick={onHint}
-          disabled={hintLoading || noMoreHints}
+          active={hintOpen}
+          disabled={hintLoading}
           badge={
             extraHints > 0 ? (
               <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-sage-600 px-1.5 text-white">+{extraHints}</span>
@@ -137,6 +139,8 @@ export function Keypad({
           </svg>
         </RoundTool>
       </div>
+
+      {hintPanel}
 
       {/* 모바일: 5×2, 데스크톱: 스도쿠처럼 3×3 + 0 */}
       <div className="grid grid-cols-5 gap-2 lg:hidden">

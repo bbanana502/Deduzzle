@@ -1,5 +1,6 @@
 import type { AttemptReview, CellFeedback } from "@/lib/puzzle/types";
 import type { Difficulty } from "@/store/gameStore";
+import type { AskQuery } from "@/lib/puzzle/ask";
 
 async function handle<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
@@ -29,10 +30,13 @@ export function startGame(payload: {
   );
 }
 
-export function requestHint(gameId: string) {
-  return fetch(`/api/games/${gameId}/hint`, { method: "POST" }).then((res) =>
-    handle<{ text: string }>(res)
-  );
+/** 추가 힌트: query가 없으면 랜덤 힌트, 있으면 조건 질문 (truth = 참/거짓) */
+export function requestHint(gameId: string, query?: AskQuery) {
+  return fetch(`/api/games/${gameId}/hint`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(query ? { mode: "ask", query } : { mode: "random" }),
+  }).then((res) => handle<{ text: string; truth?: boolean }>(res));
 }
 
 export function submitGuess(gameId: string, guess: number[]) {
@@ -57,6 +61,25 @@ export function fetchLeaderboard(digitCount?: number) {
       entries: { nickname: string; digit_count: number; score: number; finished_at: string }[];
     }>(res)
   );
+}
+
+export type LeaderboardSort = "score" | "attempts" | "time";
+export type LeaderboardEntry = {
+  nickname: string;
+  digit_count: number;
+  difficulty: Difficulty;
+  score: number;
+  attempts: number;
+  extra_hints: number;
+  time_ms: number;
+  finished_at: string;
+};
+
+/** 리더보드 페이지용: 자릿수 필터 + 점수/시도 횟수/시간 정렬 */
+export function fetchLeaderboardFull(params: { digitCount: number | null; sort: LeaderboardSort; order: "asc" | "desc" }) {
+  const qs = new URLSearchParams({ full: "1", sort: params.sort, order: params.order });
+  if (params.digitCount) qs.set("digitCount", String(params.digitCount));
+  return fetch(`/api/leaderboard?${qs}`).then((res) => handle<{ entries: LeaderboardEntry[] }>(res));
 }
 
 /** 저장된 게임을 이어할 수 있는지: ok / gone(서버에 없음·끝남) / unknown(네트워크 오류 → 일단 둠) */
