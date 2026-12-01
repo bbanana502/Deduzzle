@@ -138,17 +138,6 @@ export function WelcomeScreen({ onAnonymous }: { onAnonymous: () => void }) {
           </button>
         </div>
 
-        <div className="flex items-start gap-2.5 rounded-xl bg-sage-50 px-3.5 py-3 text-sm leading-snug text-sage-800 dark:bg-sage-950/60 dark:text-sage-200">
-          <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          <span>
-            게스트로 시작해도 괜찮아요.
-            <br />
-            나중에 로그인하면 기록이 그대로 남아요.
-          </span>
-        </div>
-
         <div className="flex justify-center empty:hidden">
           <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} align="center" />
         </div>
