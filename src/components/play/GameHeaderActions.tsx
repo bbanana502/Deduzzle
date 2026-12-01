@@ -85,8 +85,9 @@ export function GameHeaderActions() {
         <div className="flex flex-col gap-3 p-6">
           <h2 className="text-lg font-bold">저장하지 않은 변경이 있어요</h2>
           <p className="text-sm text-ink-500 dark:text-ink-400">
-            저장하면 시작 화면에서 <b>이어하기</b>로 지금 상태(입력, 메모, 시간)부터 다시 풀 수 있어요. 저장은 이
-            브라우저에 한 판만 남아요.
+            저장하면 시작 화면에서 <b>이어하기</b>로 지금 상태(입력, 메모, 시간)부터 다시 풀 수 있어요.
+            <br />
+            저장은 이 브라우저에 한 판만 남아요.
           </p>
           <button
             type="button"

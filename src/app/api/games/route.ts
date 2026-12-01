@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
 
   if ((recentGameCount ?? 0) >= rateLimitMaxGames) {
     return NextResponse.json(
-      { error: "너무 자주 게임을 생성했어요. 잠시 후 다시 시도해주세요." },
+      { error: "너무 자주 게임을 생성했어요.\n잠시 후 다시 시도해주세요." },
       { status: 429 }
     );
   }

@@ -20,7 +20,7 @@ export function HintList() {
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-ink-500 sm:text-xs dark:text-ink-400">
           답을 추론으로 확정하는 데 <b>꼭 필요한 최소 개수</b>만 드려요.
-          <span className="hidden sm:inline"> 하나라도 빠지면 답이 하나로 정해지지 않아요.</span>
+          <span className="hidden sm:block">하나라도 빠지면 답이 하나로 정해지지 않아요.</span>
         </p>
       </div>
       <ol className="-mx-1 flex max-h-[20vh] sm:max-h-[40vh] flex-col gap-2 overflow-y-auto px-1 lg:max-h-none lg:overflow-visible">

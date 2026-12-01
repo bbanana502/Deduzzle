@@ -11,7 +11,7 @@ const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i)
 
 const MODES: { value: Difficulty; title: string; desc: string }[] = [
   { value: "easy", title: "Easy", desc: "틀리면 칸마다 색으로 알려줘요" },
-  { value: "hard", title: "Hard", desc: "맞았는지만 알려줘요. 힌트로만 추리" },
+  { value: "hard", title: "Hard", desc: "맞았는지만 알려줘요.\n힌트로만 추리" },
 ];
 
 export function SetupForm() {
@@ -39,7 +39,7 @@ export function SetupForm() {
       return;
     }
     if (!trimmed) {
-      setError("닉네임을 입력해 주세요. 랭킹과 성적표에 표시돼요.");
+      setError("닉네임을 입력해 주세요.\n랭킹과 성적표에 표시돼요.");
       document.getElementById("nickname")?.focus();
       return;
     }
@@ -82,7 +82,9 @@ export function SetupForm() {
           ))}
         </div>
         <p className="mt-2 text-sm text-ink-500 dark:text-ink-400">
-          자리가 많을수록 엮어야 할 힌트가 많아져요. 같은 숫자가 여러 번 나올 수도 있어요.
+          자리가 많을수록 엮어야 할 힌트가 많아져요.
+          <br />
+          같은 숫자가 여러 번 나올 수도 있어요.
         </p>
       </div>
 
@@ -105,7 +107,7 @@ export function SetupForm() {
               }`}
             >
               <div className="text-lg font-bold text-ink-800 dark:text-ink-100">{m.title}</div>
-              <div className="mt-1 text-sm leading-snug text-ink-500 dark:text-ink-400">{m.desc}</div>
+              <div className="mt-1 whitespace-pre-line text-sm leading-snug text-ink-500 dark:text-ink-400">{m.desc}</div>
             </button>
           ))}
         </div>
@@ -132,7 +134,7 @@ export function SetupForm() {
         />
       </div>
 
-      {error && <p className="text-sm text-clay-500">{error}</p>}
+      {error && <p className="whitespace-pre-line text-sm text-clay-500">{error}</p>}
 
       <button
         type="button"
