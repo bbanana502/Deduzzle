@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { AuthUser } from "@/lib/supabase/auth";
 import { GoogleMark } from "./auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
@@ -12,11 +13,13 @@ import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
  */
 export function AuthBar({
   user,
+  username,
   onBack,
   onSignOut,
   onSwitchToGuest,
 }: {
   user: AuthUser | null;
+  username: string | null;
   onBack: () => void;
   onSignOut: () => void;
   onSwitchToGuest: () => void;
@@ -45,6 +48,7 @@ export function AuthBar({
         {loggedIn ? (
           <AccountMenu
             user={user}
+            username={username}
             busy={busy}
             onSwitchAccount={() => login(true, true)}
             onSwitchToGuest={onSwitchToGuest}
@@ -81,12 +85,14 @@ function Avatar({ user, size }: { user: AuthUser; size: string }) {
 /** 프로필 버튼 + 계정 메뉴 (바깥을 누르거나 Esc로 닫힘) */
 function AccountMenu({
   user,
+  username,
   busy,
   onSwitchAccount,
   onSwitchToGuest,
   onSignOut,
 }: {
   user: AuthUser;
+  username: string | null;
   busy: boolean;
   onSwitchAccount: () => void;
   onSwitchToGuest: () => void;
@@ -123,7 +129,7 @@ function AccountMenu({
         className="flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink-200 transition hover:shadow-md dark:bg-ink-900 dark:ring-ink-700"
       >
         <Avatar user={user} size="h-9 w-9" />
-        <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">{user.name ?? user.email}</span>
+        <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">{username ?? user.name ?? user.email}</span>
         <svg viewBox="0 0 24 24" className={`h-4 w-4 fill-none stroke-current stroke-2 text-ink-400 transition ${open ? "rotate-180" : ""}`}>
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -137,11 +143,17 @@ function AccountMenu({
           <div className="flex items-center gap-3 px-3 py-2.5">
             <Avatar user={user} size="h-10 w-10" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-ink-800 dark:text-ink-100">{user.name ?? "Google 계정"}</p>
+              <p className="truncate text-sm font-bold text-ink-800 dark:text-ink-100">{username ?? user.name ?? "Google 계정"}</p>
               {user.email && <p className="truncate text-xs text-ink-500">{user.email}</p>}
             </div>
           </div>
           <div className="my-1 h-px bg-ink-100 dark:bg-ink-800" />
+          <Link href="/me" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <svg viewBox="0 0 24 24" className={icon}>
+              <path d="M3 3h18v18H3zM7 17v-4M12 17V7M17 17v-7" />
+            </svg>
+            내 프로필 · 게임 기록
+          </Link>
           <button type="button" role="menuitem" onClick={onSwitchAccount} disabled={busy} className={item}>
             <svg viewBox="0 0 24 24" className={icon}>
               <path d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12" />

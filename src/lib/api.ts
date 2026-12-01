@@ -1,6 +1,7 @@
 import type { AttemptReview, CellFeedback } from "@/lib/puzzle/types";
 import type { Difficulty } from "@/store/gameStore";
 import type { AskQuery } from "@/lib/puzzle/ask";
+import type { GameRecord, ProfileStats } from "@/lib/account";
 
 export type HintAmount = "few" | "normal" | "many";
 
@@ -61,7 +62,7 @@ export function fetchLeaderboard(digitCount?: number) {
   const qs = digitCount ? `?digitCount=${digitCount}` : "";
   return fetch(`/api/leaderboard${qs}`).then((res) =>
     handle<{
-      entries: { nickname: string; digit_count: number; score: number; finished_at: string }[];
+      entries: { nickname: string; username: string | null; digit_count: number; score: number; finished_at: string }[];
     }>(res)
   );
 }
@@ -69,6 +70,8 @@ export function fetchLeaderboard(digitCount?: number) {
 export type LeaderboardSort = "score" | "attempts" | "time";
 export type LeaderboardEntry = {
   nickname: string;
+  /** 계정이 있으면 프로필 주소용 이름 */
+  username: string | null;
   digit_count: number;
   difficulty: Difficulty;
   score: number;
@@ -110,4 +113,33 @@ export type ReportResponse =
 /** 성적표에 들어갈 서버 데이터 (순위, 로그인 사용자의 누적 기록) */
 export function fetchReport(gameId: string) {
   return fetch(`/api/games/${gameId}/report`, { cache: "no-store" }).then((res) => handle<ReportResponse>(res));
+}
+
+// ── 계정 · 프로필 ──
+export type MeResponse = { signedIn: boolean; isAnonymous: boolean; username: string | null };
+
+export function fetchMe() {
+  return fetch("/api/me", { cache: "no-store" }).then((res) => handle<MeResponse>(res));
+}
+
+export function saveUsername(username: string) {
+  return fetch("/api/me", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  }).then((res) => handle<{ username: string }>(res));
+}
+
+export type ProfileResponse = {
+  username: string;
+  joinedAt: string;
+  isMe: boolean;
+  stats?: ProfileStats;
+  games: GameRecord[];
+  nextBefore: string | null;
+};
+
+export function fetchProfile(username: string, before?: string) {
+  const qs = before ? `?before=${encodeURIComponent(before)}` : "";
+  return fetch(`/api/users/${encodeURIComponent(username)}${qs}`, { cache: "no-store" }).then((res) => handle<ProfileResponse>(res));
 }

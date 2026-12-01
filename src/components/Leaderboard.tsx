@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchLeaderboard } from "@/lib/api";
 
-type Entry = { nickname: string; digit_count: number; score: number; finished_at: string };
+type Entry = { nickname: string; username: string | null; digit_count: number; score: number; finished_at: string };
 
 export function Leaderboard({ digitCount }: { digitCount?: number }) {
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -41,7 +41,14 @@ export function Leaderboard({ digitCount }: { digitCount?: number }) {
           {entries.map((e, i) => (
             <li key={i} className="flex justify-between">
               <span>
-                {i + 1}. {e.nickname}{" "}
+                {i + 1}.{" "}
+                {e.username ? (
+                  <Link href={`/u/${encodeURIComponent(e.username)}`} className="hover:text-sage-600 hover:underline">
+                    {e.nickname}
+                  </Link>
+                ) : (
+                  e.nickname
+                )}{" "}
                 <span className="text-ink-400">({e.digit_count}자리)</span>
               </span>
               <span className="font-semibold">{e.score}점</span>
