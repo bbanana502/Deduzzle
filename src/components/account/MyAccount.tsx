@@ -15,15 +15,22 @@ export function MyAccount() {
   const { me } = useAccount(user);
   const { busy, notice, clearNotice, login } = useLoginFlow();
 
+  // 로그인 직후 계정 만들기로 왔으면(?next=) 다 만든 뒤 원래 가려던 곳으로, 아니면 내 프로필로
+  const goNext = (username: string) => {
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : `/u/${encodeURIComponent(username)}`);
+  };
+
   useEffect(() => {
-    if (me?.username) router.replace(`/u/${encodeURIComponent(me.username)}`);
-  }, [me?.username, router]);
+    if (me?.username) goNext(me.username);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.username]);
 
   if (user === undefined || me === undefined || me?.username) {
     return <div className="h-64 animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />;
   }
   if (user && !user.isAnonymous) {
-    return <CreateAccountCard user={user} onCreated={(name) => router.replace(`/u/${encodeURIComponent(name)}`)} />;
+    return <CreateAccountCard user={user} onCreated={goNext} />;
   }
   return (
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-ink-200 bg-paper p-8 text-center shadow-sm dark:border-ink-800 dark:bg-ink-900">

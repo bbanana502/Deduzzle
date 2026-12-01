@@ -186,7 +186,7 @@ export function WelcomeScreen() {
               </div>
             </div>
             <Link
-              href="/play"
+              href={me && me.accountsReady && !me.username ? "/me?next=/play" : "/play"}
               className="choice flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
             >
               게임 시작하기

@@ -116,7 +116,7 @@ export function fetchReport(gameId: string) {
 }
 
 // ── 계정 · 프로필 ──
-export type MeResponse = { signedIn: boolean; isAnonymous: boolean; username: string | null };
+export type MeResponse = { signedIn: boolean; isAnonymous: boolean; username: string | null; accountsReady: boolean };
 
 export function fetchMe() {
   return fetch("/api/me", { cache: "no-store" }).then((res) => handle<MeResponse>(res));

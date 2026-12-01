@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Google OAuth 리다이렉트 도착지. PKCE code를 세션 쿠키로 바꾼 뒤 홈으로 보낸다.
@@ -24,7 +25,19 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     // 로그인하면 바로 게임 화면으로 (처음 화면은 / 에서 언제든 볼 수 있음)
     if (!error) {
-      const res = NextResponse.redirect(`${origin}${next}`);
+      // 계정 이름을 아직 안 정했으면 로그인 직후 바로 계정 만들기로 (다 만들면 원래 가려던 곳으로)
+      let dest = next;
+      const { data: claims } = await supabase.auth.getClaims();
+      const uid = claims?.claims?.sub;
+      if (uid && !claims.claims.is_anonymous) {
+        const { data: profile, error: pErr } = await createAdminClient()
+          .from("profiles")
+          .select("username")
+          .eq("id", uid)
+          .maybeSingle<{ username: string | null }>();
+        if (!pErr && !profile?.username) dest = `/me?next=${encodeURIComponent(next)}`;
+      }
+      const res = NextResponse.redirect(`${origin}${dest}`);
       res.cookies.delete("deduzzle_next");
       return res;
     }

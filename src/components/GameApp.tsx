@@ -77,7 +77,10 @@ export function GameApp() {
       </header>
 
       {/* Google로 처음 로그인했으면 계정 이름부터 정한다 */}
-      {phase === "setup" && loggedIn && me && !me.isAnonymous && !me.username ? (
+      {phase === "setup" && loggedIn && me === undefined ? (
+        // 계정 확인 전에는 설정 화면을 먼저 보여주지 않는다 (계정 만들기가 늦게 튀어나오지 않게)
+        <div className="mx-auto h-96 w-full max-w-md animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />
+      ) : phase === "setup" && loggedIn && me && me.accountsReady && !me.username ? (
         <CreateAccountCard user={user!} onCreated={(username) => setMe({ ...me, username })} />
       ) : (
         <>
