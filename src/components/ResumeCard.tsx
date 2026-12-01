@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { readSavedGame, useGameStore } from "@/store/gameStore";
+import { checkSavedGame } from "@/lib/api";
 
 function formatElapsed(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -15,8 +16,23 @@ export function ResumeCard() {
   const [saved, setSaved] = useState<ReturnType<typeof readSavedGame>>(null);
 
   // localStorage는 브라우저에서만 읽을 수 있어서 마운트 후에 확인한다
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setSaved(readSavedGame()), []);
+  useEffect(() => {
+    const local = readSavedGame();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSaved(local);
+    if (!local?.gameId) return;
+    // 서버에서 이미 사라진 게임(DB 초기화, 다른 계정, 이미 끝남)이면 저장본을 정리한다
+    let alive = true;
+    checkSavedGame(local.gameId).then((r) => {
+      if (alive && r === "gone") {
+        discardSaved();
+        setSaved(null);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [discardSaved]);
 
   if (!saved) return null;
   const filled = saved.guess.filter((d) => d !== null).length;

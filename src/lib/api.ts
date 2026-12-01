@@ -58,3 +58,16 @@ export function fetchLeaderboard(digitCount?: number) {
     }>(res)
   );
 }
+
+/** 저장된 게임을 이어할 수 있는지: ok / gone(서버에 없음·끝남) / unknown(네트워크 오류 → 일단 둠) */
+export async function checkSavedGame(gameId: string): Promise<"ok" | "gone" | "unknown"> {
+  try {
+    const res = await fetch(`/api/games/${gameId}`, { cache: "no-store" });
+    if (res.status === 401 || res.status === 404) return "gone";
+    if (!res.ok) return "unknown";
+    const body = (await res.json()) as { playing?: boolean };
+    return body.playing ? "ok" : "gone";
+  } catch {
+    return "unknown";
+  }
+}
