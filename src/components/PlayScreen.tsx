@@ -177,9 +177,7 @@ export function PlayScreen() {
             </ul>
             <div className="mt-3">
               <p className="text-xs text-ink-400">
-                풀이 중에는 어디가 틀렸는지 알려주지 않아요.
-                <br />
-                정답을 맞히면 시도마다 칸별로 복기해 드려요.
+                어디가 틀렸는지는 정답을 맞힌 뒤 복기에서 알려드려요.
               </p>
             </div>
           </section>

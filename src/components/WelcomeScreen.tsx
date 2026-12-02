@@ -33,7 +33,7 @@ const FEATURES: {
       </svg>
     ),
     title: "힌트로 추리",
-    desc: "숨겨진 3~8자리 숫자를 몇 개의 힌트만으로 맞혀요.",
+    desc: "3~8자리 숫자를 힌트만으로 맞혀요.",
     motion: "feat-search",
   },
   {
@@ -43,7 +43,7 @@ const FEATURES: {
       </svg>
     ),
     title: "찍기 없이 논리로",
-    desc: "모든 퍼즐은 추론만으로 답이 하나로 정해져요.",
+    desc: "답은 추론만으로 하나로 정해져요.",
     motion: "feat-wobble",
   },
   {
@@ -53,7 +53,7 @@ const FEATURES: {
       </svg>
     ),
     title: "스도쿠처럼 메모",
-    desc: "숫자 메모·문자 메모로 경우의 수를 지워 나가요.",
+    desc: "후보 숫자를 적고 a, b로 식을 세워요.",
     motion: "feat-write",
   },
   {
@@ -63,7 +63,7 @@ const FEATURES: {
       </svg>
     ),
     title: "점수와 랭킹",
-    desc: "힌트와 오답을 줄일수록 높은 점수를 받아요.",
+    desc: "힌트·오답이 적을수록 높은 점수.",
     motion: "feat-bounce",
   },
 ];

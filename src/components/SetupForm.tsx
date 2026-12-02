@@ -12,9 +12,9 @@ const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i)
 
 
 const AMOUNTS: { value: HintAmount; title: string; desc: string }[] = [
-  { value: "few", title: "적음", desc: "최소한의 힌트로\n끝까지 따져야 해요" },
-  { value: "normal", title: "적당함", desc: "무난하게\n풀 수 있어요" },
-  { value: "many", title: "많음", desc: "힌트가 넉넉해서\n쉽게 풀려요" },
+  { value: "few", title: "적음", desc: "힌트 최소\n가장 어려워요" },
+  { value: "normal", title: "적당함", desc: "보통\n난이도" },
+  { value: "many", title: "많음", desc: "힌트 넉넉\n쉬워요" },
 ];
 
 /** accountName: 계정 이름을 정한 Google 사용자면 닉네임 입력 대신 그 이름을 쓴다 */
@@ -93,15 +93,12 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
           ))}
         </div>
         <p className="mt-2 text-sm text-ink-500 dark:text-ink-400">
-          자리가 많을수록 엮어야 할 힌트가 많아져요.
-          <br />
-          같은 숫자가 여러 번 나올 수도 있어요.
+          같은 숫자가 여러 번 나올 수 있어요.
         </p>
       </div>
 
       <div>
-        <h2 className="mb-1 text-base font-bold text-ink-800 dark:text-ink-100">힌트 양</h2>
-        <p className="mb-3 text-sm text-ink-500 dark:text-ink-400">힌트가 적을수록 경우의 수를 많이 따져야 해서 어려워요.</p>
+        <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">힌트 양</h2>
         <div className="grid grid-cols-3 gap-2">
           {AMOUNTS.map((a) => (
             <button

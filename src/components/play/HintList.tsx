@@ -22,7 +22,6 @@ export function HintList() {
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-ink-500 sm:text-xs dark:text-ink-400">
           모든 힌트는 <b>참</b>이에요.
-          <span className="hidden sm:block">힌트를 엮어 답을 하나로 좁혀 보세요.</span>
         </p>
       </div>
       <ol className="-mx-1 flex max-h-[20vh] sm:max-h-[40vh] flex-col gap-2 overflow-y-auto px-1 lg:max-h-none lg:overflow-visible">
