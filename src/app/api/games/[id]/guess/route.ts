@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserId } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildReview, computeFeedback } from "@/lib/puzzle/engine";
+import { buildReview } from "@/lib/puzzle/engine";
 import { calculateScore } from "@/lib/puzzle/score";
 import type { GameRow, AttemptRow } from "@/lib/supabase/types";
 
@@ -63,10 +63,7 @@ export async function POST(
       insertAttempt,
       admin.from("games").update({ wrong_guesses: game.wrong_guesses + 1 }).eq("id", id),
     ]);
-    // 하드모드는 어디가 틀렸는지 알려주지 않는다. 이지모드만 자리별 피드백을 공개한다.
-    if (game.difficulty === "easy") {
-      return NextResponse.json({ correct: false, feedback: computeFeedback(guess, game.answer) });
-    }
+    // 풀이 중에는 어디가 틀렸는지 알려주지 않는다 (찍기 방지). 칸별 결과는 다 푼 뒤 복기로만.
     return NextResponse.json({ correct: false });
   }
 

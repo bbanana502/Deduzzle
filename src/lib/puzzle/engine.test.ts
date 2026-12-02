@@ -6,7 +6,8 @@ import { evaluateHint } from "./evaluate";
 import { buildHintPool } from "./hints";
 import type { HintSpec } from "./types";
 
-describe("generatePuzzle", () => {
+// "적음"은 더 어려운 퍼즐을 오래 찾으므로(최대 2.4초) 넉넉한 제한 시간
+describe("generatePuzzle", { timeout: 20000 }, () => {
   it.each([3, 4, 5, 6, 7, 8])(
     "digitCount=%i: 최소 힌트만으로 추론해서 유일한 정답에 도달하고, 어느 힌트 하나라도 빼면 추론이 막힌다",
     (digitCount) => {
@@ -111,5 +112,16 @@ describe("buildReview", () => {
     );
     expect(review[0].feedback).toEqual(["present", "exact", "present"]);
     expect(review[1].feedback).toEqual(["exact", "exact", "exact"]);
+  });
+});
+
+describe("힌트 양", { timeout: 20000 }, () => {
+  it("많음일수록 힌트가 많고, 모든 힌트는 정답에 대해 참이다 (나머지 힌트 포함)", () => {
+    const few = generatePuzzle(5, 1, 800, "few");
+    const many = generatePuzzle(5, 1, 800, "many");
+    expect(many.hints.length).toBeGreaterThanOrEqual(few.hints.length + 4);
+    for (const g of [few, many]) {
+      for (const h of [...g.hints, ...g.remainingPool]) expect(evaluateHint(h, g.answer)).toBe(true);
+    }
   });
 });

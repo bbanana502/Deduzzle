@@ -7,18 +7,14 @@ import { Board } from "./play/Board";
 import { Keypad } from "./play/Keypad";
 import { HintList } from "./play/HintList";
 import { ScoreRules, StatsBar } from "./play/StatsBar";
-import { CellTextInput } from "./play/CellTextInput";
+import { FreeMemo } from "./play/FreeMemo";
 import { HintMenu } from "./play/HintMenu";
 import type { AskQuery } from "@/lib/puzzle/ask";
-import { FeedbackLegend, FeedbackRow } from "./play/FeedbackRow";
+import { FeedbackRow } from "./play/FeedbackRow";
 
 export function PlayScreen() {
   const gameId = useGameStore((s) => s.gameId);
-  const difficulty = useGameStore((s) => s.difficulty);
   const attempts = useGameStore((s) => s.attempts);
-  const freeNotes = useGameStore((s) => s.freeNotes);
-  const setFreeNotes = useGameStore((s) => s.setFreeNotes);
-  const clearPencil = useGameStore((s) => s.clearPencil);
   const addHint = useGameStore((s) => s.addHint);
   const addAttempt = useGameStore((s) => s.addAttempt);
   const clearGuess = useGameStore((s) => s.clearGuess);
@@ -83,26 +79,6 @@ export function PlayScreen() {
       if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const s = useGameStore.getState();
-      // 문자 메모 중에는 a~h로 칸에 이름 붙이기, Backspace로 지우기
-      if (s.textMode && /^[a-h]$/i.test(e.key)) {
-        const l = e.key.toLowerCase();
-        if (l.charCodeAt(0) - 97 < Math.max(s.digitCount, 5)) {
-          s.setCellText(s.selected, l);
-          s.moveSelection(1);
-          e.preventDefault();
-        }
-        return;
-      }
-      if (s.textMode && (e.key === "Backspace" || e.key === "Delete")) {
-        s.setCellText(s.selected, "");
-        e.preventDefault();
-        return;
-      }
-      if (s.textMode && (e.key === "Escape" || e.key === "Enter")) {
-        s.toggleTextMode();
-        e.preventDefault();
-        return;
-      }
       if (/^[0-9]$/.test(e.key)) s.inputDigit(Number(e.key));
       else if (e.key === "Backspace" || e.key === "Delete") s.erase();
       else if (e.key === "ArrowLeft") s.moveSelection(-1);
@@ -125,7 +101,6 @@ export function PlayScreen() {
       {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
       <section className={`${card} order-3 p-3 sm:p-6 lg:order-none lg:col-start-1 lg:row-start-1 lg:p-8`}>
         <Board />
-        <CellTextInput />
         <p
           className={`mt-2 whitespace-pre-line text-center text-xs empty:hidden sm:mt-3 sm:min-h-5 sm:text-sm sm:empty:block ${
             message?.tone === "error" ? "text-clay-500" : "text-ink-500 dark:text-ink-400"
@@ -160,30 +135,12 @@ export function PlayScreen() {
         />
         <ScoreRules />
         <p className="hidden text-center text-xs text-ink-400 lg:block">
-          키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter 제출 · 문자 메모 중 a~h
+          키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter 제출
         </p>
       </section>
 
       {/* 자유 메모 (힌트보다 위) */}
-      <section className={`${card} order-1 p-4 sm:p-5 lg:order-none lg:col-start-1 lg:row-start-2`}>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-base font-bold text-ink-800 dark:text-ink-100">자유 메모</h2>
-          <button
-            type="button"
-            onClick={clearPencil}
-            className="rounded-full px-3 py-1.5 text-sm font-medium text-sage-600 hover:bg-sage-50 dark:text-sage-300 dark:hover:bg-ink-800"
-          >
-            칸 메모 모두 지우기
-          </button>
-        </div>
-        <textarea
-          value={freeNotes}
-          onChange={(e) => setFreeNotes(e.target.value)}
-          rows={8}
-          placeholder={"예) a + b = 9\nc > d 이니까 c는 5 이상\ne ≠ a"}
-          className="min-h-40 w-full resize-y leading-relaxed sm:min-h-64 rounded-2xl border border-ink-200 bg-ink-50 px-4 py-3 text-[15px] text-ink-700 focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-800 dark:text-ink-200"
-        />
-      </section>
+      <FreeMemo className="order-1 lg:order-none lg:col-start-1 lg:row-start-2" />
 
       {/* 힌트 (데스크톱: 메모 아래) */}
       <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-3">
@@ -204,13 +161,11 @@ export function PlayScreen() {
               ))}
             </ul>
             <div className="mt-3">
-              {difficulty === "easy" ? (
-                <FeedbackLegend />
-              ) : (
-                <p className="text-xs text-ink-400">Hard 모드는 어디가 틀렸는지 알려주지 않아요.
-                  <br />
-                  정답을 맞히면 전체 기록을 복기해 드려요.</p>
-              )}
+              <p className="text-xs text-ink-400">
+                풀이 중에는 어디가 틀렸는지 알려주지 않아요.
+                <br />
+                정답을 맞히면 시도마다 칸별로 복기해 드려요.
+              </p>
             </div>
           </section>
         )}

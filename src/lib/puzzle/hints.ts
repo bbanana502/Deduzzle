@@ -29,6 +29,8 @@ function josa(n: number, withBatchim: string, without: string): string {
 }
 const eunNeun = (n: number) => josa(n, "은", "는");
 const iGa = (n: number) => josa(n, "이", "가");
+/** "3으로 / 4로": ㄹ받침(1·7·8)과 받침 없음은 "로", 나머지 받침은 "으로" */
+export const euro = (n: number) => ([0, 3, 6].includes(Math.abs(n) % 10) ? "으로" : "로");
 
 /**
  * 힌트 하나가 정답을 얼마나 직접적으로 알려주는지 (1 = 약함, 3 = 강함).
@@ -50,6 +52,8 @@ export function hintStrength(h: HintSpec): number {
     case "contains":
       return h.included ? 3 : 2;
     case "multiple":
+    case "mod":
+    case "posMod":
     case "diff":
     case "sum":
     case "between":
@@ -93,6 +97,12 @@ export function buildHintPool(answer: Digits): HintSpec[] {
 
     const parity = v % 2 === 0 ? "even" : "odd";
     pool.push({ kind: "parity", pos: i, parity, text: `${P(i)} 숫자는 ${parity === "even" ? "짝수" : "홀수"}이다.` });
+  }
+  // 나머지: 자리 숫자를 3·4·5로 나눈 나머지 (몇 자리만)
+  for (const i of shuffle(allIdx).slice(0, Math.min(3, n))) {
+    const m = [3, 4, 5][randInt(0, 2)];
+    const r = answer[i] % m;
+    pool.push({ kind: "posMod", pos: i, m, r, text: `${P(i)} 숫자를 ${m}${euro(m)} 나눈 나머지는 ${r}이다.` });
   }
 
   // ── 두 자리 관계 ──
@@ -158,6 +168,11 @@ export function buildHintPool(answer: Digits): HintSpec[] {
   const value = digitsToNumber(answer);
   for (const m of [2, 3, 4, 5, 6, 9, 11]) {
     if (value % m === 0) pool.push({ kind: "multiple", m, text: `이 숫자 전체는 ${m}의 배수이다.` });
+  }
+  // 나머지: 숫자 전체를 3·4·7·9로 나눈 나머지 (나누어떨어지지 않을 때만, 2개까지)
+  for (const m of shuffle([3, 4, 7, 9]).filter((m) => value % m !== 0).slice(0, 2)) {
+    const r = value % m;
+    pool.push({ kind: "mod", m, r, text: `이 숫자 전체를 ${m}${euro(m)} 나눈 나머지는 ${r}이다.` });
   }
 
   const counts = new Map<number, number>();

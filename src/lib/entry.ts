@@ -22,12 +22,14 @@ export function writeEntryChoice(choice: EntryChoice) {
 
 /** 마지막으로 고른 게임 설정 (처음 화면의 "바로 시작"에 쓴다) */
 const LAST_KEY = "deduzzle:last-setup";
-export type LastSetup = { digitCount: number; difficulty: "easy" | "hard"; hintAmount: "few" | "normal" | "many" };
+export type HintLevel = "few" | "normal" | "many";
+export const HINT_LEVEL_LABEL: Record<HintLevel, string> = { few: "힌트 적음", normal: "힌트 적당함", many: "힌트 많음" };
+export type LastSetup = { digitCount: number; hintAmount: HintLevel };
 
 export function readLastSetup(): LastSetup | null {
   try {
     const v = JSON.parse(localStorage.getItem(LAST_KEY) ?? "null");
-    return v && Number.isInteger(v.digitCount) && (v.difficulty === "easy" || v.difficulty === "hard") && ["few", "normal", "many"].includes(v.hintAmount) ? v : null;
+    return v && Number.isInteger(v.digitCount) && ["few", "normal", "many"].includes(v.hintAmount) ? { digitCount: v.digitCount, hintAmount: v.hintAmount } : null;
   } catch {
     return null;
   }

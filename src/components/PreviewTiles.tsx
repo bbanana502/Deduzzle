@@ -11,7 +11,7 @@ const P = (d: string): Tile => ({ d, tone: "present" });
 
 const A = (d: string): Tile => ({ d, tone: "absent" });
 
-// 정답 1 0 0 7 3 1 을 실제로 찍어 보며 좁혀 가는 과정 (게임의 Easy 피드백 규칙 그대로), 그리고 반복
+// 정답 1 0 0 7 3 1 을 실제로 찍어 보며 좁혀 가는 과정 (복기 화면의 색 규칙 그대로), 그리고 반복
 const STEPS: Tile[][] = [
   [U, U, U, U, U, U],
   [P("3"), A("5"), P("1"), A("9"), P("0"), A("2")],

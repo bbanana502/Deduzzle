@@ -27,6 +27,7 @@ export function startGame(payload: {
       gameId: string;
       digitCount: number;
       difficulty: Difficulty;
+      hintLevel: HintAmount;
       hints: string[];
       minimumRequired: number;
       adjustedToMinimum: boolean;
@@ -58,34 +59,36 @@ export function submitGuess(gameId: string, guess: number[]) {
   );
 }
 
-export function fetchLeaderboard(digitCount?: number) {
-  const qs = digitCount ? `?digitCount=${digitCount}` : "";
-  return fetch(`/api/leaderboard${qs}`).then((res) =>
-    handle<{
-      entries: { nickname: string; username: string | null; digit_count: number; score: number; finished_at: string }[];
-    }>(res)
-  );
-}
-
-export type LeaderboardSort = "score" | "attempts" | "time";
+export type LeaderboardSort = "score" | "time" | "attempts";
 export type LeaderboardEntry = {
+  rank: number;
   nickname: string;
   /** 계정이 있으면 프로필 주소용 이름 */
   username: string | null;
   digit_count: number;
-  difficulty: Difficulty;
   score: number;
   attempts: number;
   extra_hints: number;
   time_ms: number;
   finished_at: string;
+  isMe: boolean;
+};
+export type LeaderboardResponse = {
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+  total: number;
+  levelSupported: boolean;
 };
 
-/** 리더보드 페이지용: 자릿수 필터 + 점수/시도 횟수/시간 정렬 */
-export function fetchLeaderboardFull(params: { digitCount: number | null; sort: LeaderboardSort; order: "asc" | "desc" }) {
-  const qs = new URLSearchParams({ full: "1", sort: params.sort, order: params.order });
-  if (params.digitCount) qs.set("digitCount", String(params.digitCount));
-  return fetch(`/api/leaderboard?${qs}`).then((res) => handle<{ entries: LeaderboardEntry[] }>(res));
+/**
+ * 랭킹: 같은 자릿수 · 같은 힌트 양끼리. 기본은 플레이어별 최고 기록 하나씩.
+ * full=true 면 리더보드 페이지용 (100위 + 내 순위)
+ */
+export function fetchLeaderboard(params: { digitCount: number; level: HintAmount; sort?: LeaderboardSort; bestOnly?: boolean; full?: boolean }) {
+  const qs = new URLSearchParams({ digitCount: String(params.digitCount), level: params.level, sort: params.sort ?? "score" });
+  if (params.bestOnly === false) qs.set("best", "0");
+  if (params.full) qs.set("full", "1");
+  return fetch(`/api/leaderboard?${qs}`, params.full ? { cache: "no-store" } : undefined).then((res) => handle<LeaderboardResponse>(res));
 }
 
 /** 저장된 게임을 이어할 수 있는지: ok / gone(서버에 없음·끝남) / unknown(네트워크 오류 → 일단 둠) */

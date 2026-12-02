@@ -2,56 +2,47 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchLeaderboard } from "@/lib/api";
+import { fetchLeaderboard, type HintAmount, type LeaderboardEntry } from "@/lib/api";
+import { HINT_LEVEL_LABEL } from "@/lib/entry";
 
-type Entry = { nickname: string; username: string | null; digit_count: number; score: number; finished_at: string };
-
-export function Leaderboard({ digitCount }: { digitCount?: number }) {
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [loading, setLoading] = useState(true);
+/** 홈·결과 화면의 작은 랭킹 카드: 한 조건(자릿수 × 힌트 양)의 상위 5명 + 리더보드 보기 */
+export function Leaderboard({ digitCount = 5, level = "few" }: { digitCount?: number; level?: HintAmount }) {
+  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetchLeaderboard(digitCount)
-      .then((res) => {
-        if (active) setEntries(res.entries);
-      })
-      .catch(() => {
-        if (active) setEntries([]);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    fetchLeaderboard({ digitCount, level })
+      .then((res) => active && setEntries(res.entries.slice(0, 5)))
+      .catch(() => active && setEntries([]));
     return () => {
       active = false;
     };
-  }, [digitCount]);
+  }, [digitCount, level]);
 
   return (
     <div className="rounded-3xl border border-ink-200 bg-paper p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
       <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">
-        랭킹 {digitCount ? `(${digitCount}자리)` : "(전체)"}
+        랭킹 <span className="text-sm font-medium text-ink-400">{digitCount}자리 · {HINT_LEVEL_LABEL[level]}</span>
       </h2>
-      {loading ? (
+      {entries === null ? (
         <p className="text-sm text-ink-400">불러오는 중...</p>
       ) : entries.length === 0 ? (
         <p className="text-sm text-ink-400">아직 기록이 없어요.</p>
       ) : (
         <ol className="flex flex-col gap-1.5 text-[15px]">
-          {entries.map((e, i) => (
-            <li key={i} className="flex justify-between">
-              <span>
-                {i + 1}.{" "}
+          {entries.map((e) => (
+            <li key={e.rank} className="flex justify-between gap-3">
+              <span className="truncate">
+                {e.rank}.{" "}
                 {e.username ? (
                   <Link href={`/u/${encodeURIComponent(e.username)}`} className="hover:text-sage-600 hover:underline">
                     {e.nickname}
                   </Link>
                 ) : (
                   e.nickname
-                )}{" "}
-                <span className="text-ink-400">({e.digit_count}자리)</span>
+                )}
               </span>
-              <span className="font-semibold">{e.score}점</span>
+              <span className="shrink-0 font-semibold tabular-nums">{e.score}점</span>
             </li>
           ))}
         </ol>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuthUser } from "@/lib/supabase/auth";
-import { useGameStore, type Difficulty } from "@/store/gameStore";
+import { useGameStore } from "@/store/gameStore";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { startGame, type HintAmount } from "@/lib/api";
 import { writeLastSetup } from "@/lib/entry";
@@ -10,10 +10,6 @@ import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 
 const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
 
-const MODES: { value: Difficulty; title: string; desc: string }[] = [
-  { value: "easy", title: "Easy", desc: "틀리면 칸마다 색으로 알려줘요" },
-  { value: "hard", title: "Hard", desc: "맞았는지만 알려줘요.\n힌트로만 추리" },
-];
 
 const AMOUNTS: { value: HintAmount; title: string; desc: string }[] = [
   { value: "few", title: "적음", desc: "최소한의 힌트로\n끝까지 따져야 해요" },
@@ -27,7 +23,6 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
   const [hintAmount, setHintAmount] = useState<HintAmount | null>(null);
   const [digitCount, setDigitCount] = useState<number | null>(null);
   const [nickname, setNickname] = useState("");
-  const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const storeStart = useGameStore((s) => s.startGame);
@@ -46,11 +41,11 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
 
   const trimmed = accountName ?? nickname.trim();
   // 자릿수·모드는 기본값 없이 직접 고르게 한다
-  const missing = digitCount === null || difficulty === null || hintAmount === null || !trimmed;
+  const missing = digitCount === null || hintAmount === null || !trimmed;
 
   async function handleStart() {
-    if (digitCount === null || difficulty === null || hintAmount === null) {
-      setError(digitCount === null ? "몇 자리로 할지 골라주세요." : difficulty === null ? "모드를 골라주세요." : "힌트 양을 골라주세요.");
+    if (digitCount === null || hintAmount === null) {
+      setError(digitCount === null ? "몇 자리로 할지 골라주세요." : "힌트 양을 골라주세요.");
       return;
     }
     if (!trimmed) {
@@ -63,9 +58,9 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
     try {
       await ensureSession();
       // 힌트는 최소 조합을 기본으로, 고른 양만큼 서버가 더 얹어 준다
-      const res = await startGame({ digitCount, hintCount: 1, difficulty, nickname: trimmed, hintAmount });
-      writeLastSetup({ digitCount, difficulty, hintAmount });
-      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hints: res.hints, nickname: trimmed });
+      const res = await startGame({ digitCount, hintCount: 1, difficulty: "hard", nickname: trimmed, hintAmount });
+      writeLastSetup({ digitCount, hintAmount });
+      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hintLevel: res.hintLevel ?? hintAmount, hints: res.hints, nickname: trimmed });
     } catch (e) {
       setError(e instanceof Error ? e.message : "게임을 시작하지 못했습니다.");
     } finally {
@@ -102,31 +97,6 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
           <br />
           같은 숫자가 여러 번 나올 수도 있어요.
         </p>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">모드</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {MODES.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              onClick={() => {
-                setDifficulty(m.value);
-                if (error) setError(null);
-              }}
-              aria-pressed={difficulty === m.value}
-              className={`rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
-                difficulty === m.value
-                  ? "border-sage-500 bg-sage-50 dark:bg-sage-950/60"
-                  : "border-ink-200 hover:border-ink-300 dark:border-ink-700"
-              }`}
-            >
-              <div className="text-lg font-bold text-ink-800 dark:text-ink-100">{m.title}</div>
-              <div className="mt-1 whitespace-pre-line text-sm leading-snug text-ink-500 dark:text-ink-400">{m.desc}</div>
-            </button>
-          ))}
-        </div>
       </div>
 
       <div>
@@ -183,7 +153,7 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
           required
           aria-required
           placeholder="예: 추리왕"
-          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && difficulty !== null && hintAmount !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
+          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && hintAmount !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
         />
       </div>
       )}
