@@ -10,6 +10,14 @@ type GuessGame = Pick<
   "user_id" | "status" | "digit_count" | "difficulty" | "answer" | "wrong_guesses" | "extra_hints_used"
 >;
 
+/**
+ * 예열용: 게임 화면이 열려 있는 동안 주기적으로 호출해 이 함수가 잠들지 않게 한다
+ * (첫 정답 제출이 콜드 스타트로 느려지는 것 방지). DB는 건드리지 않는다.
+ */
+export function GET() {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
