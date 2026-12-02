@@ -224,7 +224,7 @@ html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
   100% { fill: #ecc95a; transform: scale(1, 1); }
 }
 
-/* ---------- 첫 화면 특징 아이콘: 차례로 한 번씩 움직이고 쉬기를 반복, 마우스 올리면 바로 ---------- */
+/* ---------- 첫 화면 특징 아이콘: 차례로 한 번씩 움직이고 쉬기를 반복 (눌리는 카드가 아니라 마우스 반응은 없음) ---------- */
 .feat-icon svg {
   animation-duration: 4.8s;
   animation-iteration-count: infinite;
@@ -235,10 +235,6 @@ html:not([data-splash="seen"]) .alogo-solve { animation-delay: 3.5s; }
 .feat-wobble svg { animation-name: feat-wobble; }
 .feat-write svg { animation-name: feat-write; }
 .feat-bounce svg { animation-name: feat-bounce; }
-.group:hover .feat-icon svg {
-  animation-duration: 1.2s;
-  animation-delay: 0s;
-}
 @keyframes feat-search {
   0%, 30%, 100% { transform: translate(0, 0); }
   7% { transform: translate(2px, -2px); }
