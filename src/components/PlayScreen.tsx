@@ -28,6 +28,21 @@ export function PlayScreen() {
   // 추가 힌트 수는 저장/이어하기 후에도 맞도록 힌트 목록에서 계산한다
   const extraHints = useGameStore((s) => s.hints.length - s.baseHintCount);
 
+  // 정답 확인 서버 예열: 화면이 열릴 때 + 보고 있는 동안 4분마다 (첫 제출이 느려지지 않게)
+  useEffect(() => {
+    if (!gameId) return;
+    const warm = () => {
+      if (document.visibilityState === "visible") fetch(`/api/games/${gameId}/guess`, { cache: "no-store" }).catch(() => {});
+    };
+    warm();
+    const timer = setInterval(warm, 4 * 60 * 1000);
+    document.addEventListener("visibilitychange", warm);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", warm);
+    };
+  }, [gameId]);
+
   /** query가 없으면 랜덤 힌트, 있으면 조건 질문 */
   async function handleHint(query?: AskQuery) {
     if (!gameId) return;
