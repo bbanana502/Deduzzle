@@ -39,3 +39,24 @@ describe("선택 상자 값 제한", () => {
     expect(parseAsk({ t: "sumGe", a: 0, b: 2, n: 1 }, 5)).toBeNull();
   });
 });
+
+describe("배수 · 사이 · 같음 · 범위 질문", () => {
+  // 정답 1 0 0 7 3 1 (= 100731 = 3 × 33577)
+  it("판정과 문장", () => {
+    expect(evaluateAsk({ t: "multiple", m: 3 }, answer)).toBe(true);
+    expect(askResultText({ t: "multiple", m: 11 }, false, 6)).toBe("이 숫자 전체는 11의 배수가 아니다.");
+    expect(evaluateAsk({ t: "between", a: 4, b: 0, c: 3 }, answer)).toBe(true);
+    expect(askResultText({ t: "between", a: 4, b: 0, c: 3 }, true, 6)).toBe("십의 자리 숫자는 십만의 자리 숫자보다 크고 백의 자리 숫자보다 작다.");
+    expect(evaluateAsk({ t: "equal", a: 1, b: 2 }, answer)).toBe(true);
+    expect(evaluateAsk({ t: "range", a: 3, n: 5, m: 8 }, answer)).toBe(true);
+    expect(askResultText({ t: "range", a: 3, n: 0, m: 4 }, false, 6)).toBe("백의 자리 숫자는 0 이상 4 이하가 아니다.");
+  });
+  it("세 자리는 서로 달라야 하고, 범위는 끝값 ≥ 시작값이며 항상 참인 전 범위는 안 된다", () => {
+    expect(slotOptions({ t: "between", a: 0, b: 1, c: 2 }, { key: "c", kind: "pos", min: 0, max: 0 }, 5)).toEqual([2, 3, 4]);
+    expect(parseAsk({ t: "between", a: 0, b: 0, c: 2 }, 5)).toBeNull();
+    expect(parseAsk({ t: "range", a: 1, n: 6, m: 3 }, 5)).toBeNull();
+    expect(parseAsk({ t: "range", a: 1, n: 0, m: 9 }, 5)).toBeNull();
+    expect(parseAsk({ t: "range", a: 0, n: 1, m: 9 }, 5)).toBeNull();
+    expect(parseAsk({ t: "multiple", m: 10 }, 5)).toBeNull();
+  });
+});

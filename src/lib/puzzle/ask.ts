@@ -3,25 +3,33 @@
 
 import { euro, placeName } from "./hints";
 import type { Digits } from "./types";
+import { digitsToNumber } from "./evaluate";
 
-/** 질문 틀. a·b는 자리(왼쪽부터 index), n은 숫자 */
+/** 질문 틀. a·b·c는 자리(왼쪽부터 index), n·m은 숫자 */
 export type AskQuery =
   | { t: "gtNum"; a: number; n: number } // [자리] 숫자는 [n]보다 크다
   | { t: "gtPos"; a: number; b: number } // [자리] 숫자가 [자리] 숫자보다 크다
   | { t: "sumGe"; a: number; b: number; n: number } // [자리]와 [자리] 숫자의 합은 [n] 이상이다
   | { t: "diffEq"; a: number; b: number; n: number } // [자리]와 [자리] 숫자의 차이는 [n]이다
   | { t: "has"; n: number } // 숫자 [n]이 들어 있다
-  | { t: "mod"; a: number; m: number; n: number }; // [자리] 숫자를 [m]로 나눈 나머지는 [n]이다
+  | { t: "mod"; a: number; m: number; n: number } // [자리] 숫자를 [m]로 나눈 나머지는 [n]이다
+  | { t: "multiple"; m: number } // 이 숫자 전체는 [m]의 배수이다
+  | { t: "between"; a: number; b: number; c: number } // [자리] 숫자는 [자리] 숫자보다 크고 [자리] 숫자보다 작다
+  | { t: "equal"; a: number; b: number } // [자리]와 [자리]에는 같은 숫자가 들어간다
+  | { t: "range"; a: number; n: number; m: number }; // [자리] 숫자는 [n] 이상 [m] 이하이다
 
 export type AskType = AskQuery["t"];
-export const ASK_TYPES: AskType[] = ["gtNum", "gtPos", "sumGe", "diffEq", "has", "mod"];
+export const ASK_TYPES: AskType[] = ["gtNum", "gtPos", "sumGe", "diffEq", "has", "mod", "multiple", "between", "equal", "range"];
 
 /** 빈칸 하나의 종류와 고를 수 있는 범위 */
-export type Slot = { key: "a" | "b" | "n" | "m"; kind: "pos" | "num"; min: number; max: number };
+export type Slot = { key: "a" | "b" | "c" | "n" | "m"; kind: "pos" | "num"; min: number; max: number };
+
+/** 배수 질문에서 고를 수 있는 수 */
+const MULTIPLES = [2, 3, 4, 5, 6, 7, 8, 9, 11];
 
 /** 틀을 "글자 / 빈칸" 조각으로 나눈다 (화면에서 빈칸 자리에 선택 상자를 끼운다) */
 export function askTemplate(t: AskType): (string | Slot)[] {
-  const pos = (key: "a" | "b"): Slot => ({ key, kind: "pos", min: 0, max: 0 });
+  const pos = (key: "a" | "b" | "c"): Slot => ({ key, kind: "pos", min: 0, max: 0 });
   const num = (min: number, max: number, key: "n" | "m" = "n"): Slot => ({ key, kind: "num", min, max });
   switch (t) {
     case "gtNum":
@@ -36,6 +44,14 @@ export function askTemplate(t: AskType): (string | Slot)[] {
       return ["숫자 ", num(0, 9), " 이(가) 들어 있다"];
     case "mod":
       return [pos("a"), " 숫자를 ", num(2, 9, "m"), "(으)로 나눈 나머지는 ", num(0, 8), "이다"];
+    case "multiple":
+      return ["이 숫자 전체는 ", num(2, 11, "m"), "의 배수이다"];
+    case "between":
+      return [pos("a"), " 숫자는 ", pos("b"), " 숫자보다 크고 ", pos("c"), " 숫자보다 작다"];
+    case "equal":
+      return [pos("a"), "와 ", pos("b"), "에는 같은 숫자가 들어간다"];
+    case "range":
+      return [pos("a"), " 숫자는 ", num(0, 9), " 이상 ", num(0, 9, "m"), " 이하이다"];
   }
 }
 
@@ -48,9 +64,8 @@ function rawRandomAsk(digitCount: number, except?: AskType): AskQuery {
   const types = ASK_TYPES.filter((t) => t !== except);
   const t = types[Math.floor(Math.random() * types.length)];
   const r = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
-  const a = r(0, digitCount - 1);
-  let b = r(0, digitCount - 2);
-  if (b >= a) b++;
+  // 서로 다른 자리 세 개 (자릿수가 3 이상이라 항상 가능)
+  const [a, b, c] = Array.from({ length: digitCount }, (_, i) => i).sort(() => Math.random() - 0.5);
   switch (t) {
     case "gtNum":
       return { t, a, n: r(2, 6) };
@@ -64,6 +79,16 @@ function rawRandomAsk(digitCount: number, except?: AskType): AskQuery {
       return { t, n: r(0, 9) };
     case "mod":
       return { t, a, m: r(3, 5), n: 0 };
+    case "multiple":
+      return { t, m: MULTIPLES[r(0, MULTIPLES.length - 1)] };
+    case "between":
+      return { t, a, b, c };
+    case "equal":
+      return { t, a, b };
+    case "range": {
+      const lo = r(2, 5);
+      return { t, a, n: lo, m: lo + r(2, 3) };
+    }
   }
 }
 
@@ -75,8 +100,12 @@ function rawRandomAsk(digitCount: number, except?: AskType): AskQuery {
  */
 export function slotOptions(q: AskQuery, slot: Slot, digitCount: number): number[] {
   const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  const other = (key: "a" | "b") => (key === "a" ? ("b" in q ? q.b : -1) : "a" in q ? q.a : -1);
-  if (slot.kind === "pos") return range(0, digitCount - 1).filter((i) => i !== other(slot.key as "a" | "b"));
+  // 자리 빈칸: 다른 자리 빈칸에서 이미 고른 자리는 뺀다
+  if (slot.kind === "pos") {
+    const rec = q as unknown as Record<string, number>;
+    const taken = (["a", "b", "c"] as const).filter((k) => k !== slot.key && k in rec).map((k) => rec[k]);
+    return range(0, digitCount - 1).filter((i) => !taken.includes(i));
+  }
   switch (q.t) {
     case "gtNum":
       return range(q.a === 0 ? 1 : 0, 8);
@@ -85,6 +114,14 @@ export function slotOptions(q: AskQuery, slot: Slot, digitCount: number): number
     case "mod":
       // 나머지는 나누는 수보다 작아야 한다
       return slot.key === "m" ? range(2, 9) : range(0, q.m - 1);
+    case "multiple":
+      return MULTIPLES;
+    case "range": {
+      // 맨 앞자리는 1~9. 끝값은 시작값 이상, 그리고 "전 범위"(항상 참)는 고를 수 없게
+      const min = q.a === 0 ? 1 : 0;
+      if (slot.key === "n") return range(min, 9);
+      return range(q.n, 9).filter((hi) => !(q.n <= min && hi === 9));
+    }
     default:
       return range(slot.min, slot.max);
   }
@@ -135,6 +172,16 @@ function parseShape(raw: unknown, digitCount: number): AskQuery | null {
       return int(q.n, 0, 9) ? { t: "has", n: q.n as number } : null;
     case "mod":
       return P(q.a) && int(q.m, 2, 9) && int(q.n, 0, 8) ? { t: "mod", a: q.a as number, m: q.m as number, n: q.n as number } : null;
+    case "multiple":
+      return int(q.m, 2, 11) ? { t: "multiple", m: q.m as number } : null;
+    case "between":
+      return P(q.a) && P(q.b) && P(q.c) && new Set([q.a, q.b, q.c]).size === 3
+        ? { t: "between", a: q.a as number, b: q.b as number, c: q.c as number }
+        : null;
+    case "equal":
+      return P(q.a) && P(q.b) && q.a !== q.b ? { t: "equal", a: q.a as number, b: q.b as number } : null;
+    case "range":
+      return P(q.a) && int(q.n, 0, 9) && int(q.m, 0, 9) ? { t: "range", a: q.a as number, n: q.n as number, m: q.m as number } : null;
     default:
       return null;
   }
@@ -154,6 +201,14 @@ export function evaluateAsk(q: AskQuery, d: Digits): boolean {
       return d.includes(q.n);
     case "mod":
       return d[q.a] % q.m === q.n;
+    case "multiple":
+      return digitsToNumber(d) % q.m === 0;
+    case "between":
+      return d[q.b] < d[q.a] && d[q.a] < d[q.c];
+    case "equal":
+      return d[q.a] === d[q.b];
+    case "range":
+      return d[q.a] >= q.n && d[q.a] <= q.m;
   }
 }
 
@@ -178,5 +233,15 @@ export function askResultText(q: AskQuery, truth: boolean, digitCount: number): 
       return truth ? `숫자 ${q.n}${batchim(q.n) ? "이" : "가"} 들어 있다.` : `숫자 ${q.n}${batchim(q.n) ? "은" : "는"} 어느 자리에도 없다.`;
     case "mod":
       return `${P(q.a)} 숫자를 ${q.m}${euro(q.m)} 나눈 나머지는 ${q.n}${truth ? "이다" : `${batchim(q.n) ? "이" : "가"} 아니다`}.`;
+    case "multiple":
+      return truth ? `이 숫자 전체는 ${q.m}의 배수이다.` : `이 숫자 전체는 ${q.m}의 배수가 아니다.`;
+    case "between":
+      return truth
+        ? `${P(q.a)} 숫자는 ${P(q.b)} 숫자보다 크고 ${P(q.c)} 숫자보다 작다.`
+        : `"${P(q.a)} 숫자는 ${P(q.b)} 숫자보다 크고 ${P(q.c)} 숫자보다 작다"는 거짓이다.`;
+    case "equal":
+      return truth ? `${P(q.a)}와 ${P(q.b)}에는 같은 숫자가 들어간다.` : `${P(q.a)}와 ${P(q.b)}의 숫자는 서로 다르다.`;
+    case "range":
+      return truth ? `${P(q.a)} 숫자는 ${q.n} 이상 ${q.m} 이하이다.` : `${P(q.a)} 숫자는 ${q.n} 이상 ${q.m} 이하가 아니다.`;
   }
 }
