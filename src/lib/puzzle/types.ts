@@ -9,6 +9,8 @@ export type HintSpec =
   // ── 자리 하나 ──
   | { kind: "range"; text: string; pos: number; lo: number; hi: number }
   | { kind: "parity"; text: string; pos: number; parity: "even" | "odd" }
+  /** 나머지: 자리 숫자를 m으로 나눈 나머지가 r */
+  | { kind: "posMod"; text: string; pos: number; m: number; r: number }
   // ── 두 자리 관계 ──
   | { kind: "compare"; text: string; bigger: number; smaller: number }
   | { kind: "equal"; text: string; posA: number; posB: number; equal: boolean }
@@ -20,6 +22,8 @@ export type HintSpec =
   | { kind: "sum"; text: string; positions: number[]; total: number }
   // ── 전체 숫자 ──
   | { kind: "multiple"; text: string; m: number }
+  /** 나머지: 숫자 전체를 m으로 나눈 나머지가 r (r ≥ 1, 나누어떨어지면 multiple) */
+  | { kind: "mod"; text: string; m: number; r: number }
   | { kind: "contains"; text: string; digit: number; included: boolean }
   | { kind: "digitCount"; text: string; digit: number; count: number }
   /** 위치 힌트: 숫자 digit은 positions 중에만 나오고, 적어도 한 번은 나온다 */

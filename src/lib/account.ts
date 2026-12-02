@@ -25,7 +25,7 @@ export function escapeLike(s: string) {
 export type GameRecord = {
   id: string;
   digit_count: number;
-  difficulty: "easy" | "hard";
+  hint_level: "few" | "normal" | "many";
   status: "playing" | "won";
   score: number | null;
   attempts: number;
@@ -49,7 +49,7 @@ export type ProfileStats = {
 type Row = {
   id: string;
   digit_count: number;
-  difficulty: "easy" | "hard";
+  hint_level?: "few" | "normal" | "many";
   status: "playing" | "won";
   score: number | null;
   wrong_guesses: number;
@@ -58,14 +58,15 @@ type Row = {
   finished_at: string | null;
 };
 
-export const GAME_COLUMNS = "id, digit_count, difficulty, status, score, wrong_guesses, extra_hints_used, created_at, finished_at";
+export const GAME_COLUMNS_LEGACY = "id, digit_count, status, score, wrong_guesses, extra_hints_used, created_at, finished_at";
+export const GAME_COLUMNS = `${GAME_COLUMNS_LEGACY}, hint_level`;
 
 export function toRecord(r: Row): GameRecord {
   const done = r.status === "won" && r.finished_at;
   return {
     id: r.id,
     digit_count: r.digit_count,
-    difficulty: r.difficulty,
+    hint_level: r.hint_level ?? "few",
     status: r.status,
     score: r.score,
     attempts: r.wrong_guesses + (done ? 1 : 0),

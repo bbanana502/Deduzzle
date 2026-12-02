@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { computeStats, escapeLike, GAME_COLUMNS, toRecord } from "@/lib/account";
+import { computeStats, escapeLike, GAME_COLUMNS, GAME_COLUMNS_LEGACY, toRecord } from "@/lib/account";
 
 const PAGE = 20;
 const STATS_SCAN = 2000;
@@ -28,14 +28,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const isMe = auth?.userId === profile.id;
 
-  let history = admin.from("games").select(GAME_COLUMNS).eq("user_id", profile.id).order("created_at", { ascending: false }).limit(PAGE + 1);
-  if (!isMe) history = history.eq("status", "won");
-  if (before) history = history.lt("created_at", before);
-
-  const [{ data: page }, statsRes] = await Promise.all([
-    history,
-    before ? Promise.resolve({ data: null }) : admin.from("games").select(GAME_COLUMNS).eq("user_id", profile.id).order("created_at", { ascending: false }).limit(STATS_SCAN),
-  ]);
+  // hint_level 칸이 없는 DB(마이그레이션 전)면 그 칸 없이 다시 읽는다
+  const load = async (cols: string) => {
+    let history = admin.from("games").select(cols).eq("user_id", profile.id).order("created_at", { ascending: false }).limit(PAGE + 1);
+    if (!isMe) history = history.eq("status", "won");
+    if (before) history = history.lt("created_at", before);
+    return Promise.all([
+      history,
+      before ? Promise.resolve({ data: null, error: null }) : admin.from("games").select(cols).eq("user_id", profile.id).order("created_at", { ascending: false }).limit(STATS_SCAN),
+    ]);
+  };
+  let [pageRes, statsRes] = await load(GAME_COLUMNS);
+  if (pageRes.error?.code === "42703") [pageRes, statsRes] = await load(GAME_COLUMNS_LEGACY);
+  const page = pageRes.data as unknown as Parameters<typeof toRecord>[0][] | null;
+  const statsRows = statsRes.data as unknown as Parameters<typeof toRecord>[0][] | null;
 
   const rows = (page ?? []).map(toRecord);
   const games = rows.slice(0, PAGE);
@@ -44,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       username: profile.username,
       joinedAt: profile.created_at,
       isMe,
-      stats: statsRes.data ? computeStats(statsRes.data.map(toRecord)) : undefined,
+      stats: statsRows ? computeStats(statsRows.map(toRecord)) : undefined,
       games,
       nextBefore: rows.length > PAGE ? games[games.length - 1].created_at : null,
     },

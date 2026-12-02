@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
+import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { calculateScore, scoreRules } from "@/lib/puzzle/score";
 
 function formatElapsed(ms: number) {
@@ -23,7 +24,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** 스도쿠 앱처럼 위쪽에 모드 · 시도 · 힌트 · 시간 */
 export function StatsBar({ extraHints }: { extraHints: number }) {
   const digitCount = useGameStore((s) => s.digitCount);
-  const difficulty = useGameStore((s) => s.difficulty);
+  const hintLevel = useGameStore((s) => s.hintLevel);
   const attempts = useGameStore((s) => s.attempts.length);
   const wrong = useGameStore((s) => s.attempts.filter((a) => !a.correct).length);
   const startedAt = useGameStore((s) => s.startedAt);
@@ -38,7 +39,7 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
   return (
     <div className="flex flex-col gap-1.5 sm:gap-2">
       <div className="grid grid-cols-4 items-end">
-        <Stat label={difficulty === "easy" ? "Easy 모드" : "Hard 모드"} value={`${digitCount}자리`} />
+        <Stat label={HINT_LEVEL_LABEL[hintLevel] ?? "힌트"} value={`${digitCount}자리`} />
         <Stat label="시도" value={String(attempts)} />
         <Stat label="현재 점수" value={String(score)} />
         <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />

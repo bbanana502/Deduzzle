@@ -30,7 +30,8 @@ export async function POST(request: NextRequest) {
     username = data?.username ?? null;
     if (username) nickname = username;
   }
-  const difficulty = body?.difficulty === "easy" ? "easy" : "hard";
+  // 이지/하드 모드는 없앴다: 풀이 중에는 칸별 정답 여부를 알려주지 않고, 다 풀면 복기로 보여준다
+  const difficulty = "hard";
   // 힌트 양 = 개수 + 난이도 (적음: 최소·어려움 / 적당함: 무난 / 많음: 넉넉·쉬움) — engine의 HintLevel 참고
   const hintAmount: HintLevel = body?.hintAmount === "normal" || body?.hintAmount === "many" ? body.hintAmount : "few";
   const { maxHintCount, rateLimitWindowMs, rateLimitMaxGames } = gameConfig;
@@ -91,20 +92,24 @@ export async function POST(request: NextRequest) {
     hintAmount
   );
 
-  const { data: game, error } = await admin
-    .from("games")
-    .insert({
-      user_id: userId,
-      nickname: resolvedNickname,
-      digit_count: digitCount,
-      difficulty,
-      answer,
-      hints,
-      remaining_pool: remainingPool,
-      status: "playing",
-    })
-    .select("id")
-    .single();
+  const row = {
+    user_id: userId,
+    nickname: resolvedNickname,
+    digit_count: digitCount,
+    difficulty,
+    hint_level: hintAmount,
+    answer,
+    hints,
+    remaining_pool: remainingPool,
+    status: "playing",
+  };
+  let { data: game, error } = await admin.from("games").insert(row).select("id").single();
+  // hint_level 칸이 아직 없는 DB(마이그레이션 전)면 그 칸만 빼고 다시 저장
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    const { hint_level: _omit, ...legacy } = row;
+    void _omit;
+    ({ data: game, error } = await admin.from("games").insert(legacy).select("id").single());
+  }
 
   if (error || !game) {
     return NextResponse.json({ error: "게임 생성에 실패했습니다." }, { status: 500 });
@@ -114,6 +119,7 @@ export async function POST(request: NextRequest) {
     gameId: game.id,
     digitCount,
     difficulty,
+    hintLevel: hintAmount,
     hints: hints.map((h) => h.text),
     minimumRequired,
     adjustedToMinimum: requestedHintCount < minimumRequired,

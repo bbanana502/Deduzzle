@@ -32,6 +32,7 @@ function positionsOf(h: HintSpec, n: number): number[] {
   switch (h.kind) {
     case "range":
     case "parity":
+    case "posMod":
       return [h.pos];
     case "compare":
       return [h.bigger, h.smaller];

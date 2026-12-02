@@ -1,7 +1,7 @@
 // 조건 질문 힌트: 무작위로 주어진 조건 틀의 빈칸을 플레이어가 채우면, 서버가 정답과 비교해 참/거짓을 알려준다.
 // 클라이언트(빈칸 UI)와 서버(판정)가 같이 쓴다. 정답은 서버에서만 넘긴다.
 
-import { placeName } from "./hints";
+import { euro, placeName } from "./hints";
 import type { Digits } from "./types";
 
 /** 질문 틀. a·b는 자리(왼쪽부터 index), n은 숫자 */
@@ -10,18 +10,19 @@ export type AskQuery =
   | { t: "gtPos"; a: number; b: number } // [자리] 숫자가 [자리] 숫자보다 크다
   | { t: "sumGe"; a: number; b: number; n: number } // [자리]와 [자리] 숫자의 합은 [n] 이상이다
   | { t: "diffEq"; a: number; b: number; n: number } // [자리]와 [자리] 숫자의 차이는 [n]이다
-  | { t: "has"; n: number }; // 숫자 [n]이 들어 있다
+  | { t: "has"; n: number } // 숫자 [n]이 들어 있다
+  | { t: "mod"; a: number; m: number; n: number }; // [자리] 숫자를 [m]로 나눈 나머지는 [n]이다
 
 export type AskType = AskQuery["t"];
-export const ASK_TYPES: AskType[] = ["gtNum", "gtPos", "sumGe", "diffEq", "has"];
+export const ASK_TYPES: AskType[] = ["gtNum", "gtPos", "sumGe", "diffEq", "has", "mod"];
 
 /** 빈칸 하나의 종류와 고를 수 있는 범위 */
-export type Slot = { key: "a" | "b" | "n"; kind: "pos" | "num"; min: number; max: number };
+export type Slot = { key: "a" | "b" | "n" | "m"; kind: "pos" | "num"; min: number; max: number };
 
 /** 틀을 "글자 / 빈칸" 조각으로 나눈다 (화면에서 빈칸 자리에 선택 상자를 끼운다) */
 export function askTemplate(t: AskType): (string | Slot)[] {
   const pos = (key: "a" | "b"): Slot => ({ key, kind: "pos", min: 0, max: 0 });
-  const num = (min: number, max: number): Slot => ({ key: "n", kind: "num", min, max });
+  const num = (min: number, max: number, key: "n" | "m" = "n"): Slot => ({ key, kind: "num", min, max });
   switch (t) {
     case "gtNum":
       return [pos("a"), " 숫자는 ", num(0, 8), "보다 크다"];
@@ -33,6 +34,8 @@ export function askTemplate(t: AskType): (string | Slot)[] {
       return [pos("a"), "와 ", pos("b"), " 숫자의 차이는 ", num(0, 9), "이다"];
     case "has":
       return ["숫자 ", num(0, 9), " 이(가) 들어 있다"];
+    case "mod":
+      return [pos("a"), " 숫자를 ", num(2, 9, "m"), "(으)로 나눈 나머지는 ", num(0, 8), "이다"];
   }
 }
 
@@ -59,6 +62,8 @@ function rawRandomAsk(digitCount: number, except?: AskType): AskQuery {
       return { t, a, b, n: r(1, 4) };
     case "has":
       return { t, n: r(0, 9) };
+    case "mod":
+      return { t, a, m: r(3, 5), n: 0 };
   }
 }
 
@@ -70,13 +75,16 @@ function rawRandomAsk(digitCount: number, except?: AskType): AskQuery {
  */
 export function slotOptions(q: AskQuery, slot: Slot, digitCount: number): number[] {
   const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  const other = (key: "a" | "b") => (key === "a" ? ("b" in q ? q.b : -1) : q.t === "has" ? -1 : q.a);
+  const other = (key: "a" | "b") => (key === "a" ? ("b" in q ? q.b : -1) : "a" in q ? q.a : -1);
   if (slot.kind === "pos") return range(0, digitCount - 1).filter((i) => i !== other(slot.key as "a" | "b"));
   switch (q.t) {
     case "gtNum":
       return range(q.a === 0 ? 1 : 0, 8);
     case "sumGe":
       return range(q.a === 0 || q.b === 0 ? 2 : 1, 18);
+    case "mod":
+      // 나머지는 나누는 수보다 작아야 한다
+      return slot.key === "m" ? range(2, 9) : range(0, q.m - 1);
     default:
       return range(slot.min, slot.max);
   }
@@ -125,6 +133,8 @@ function parseShape(raw: unknown, digitCount: number): AskQuery | null {
       return P(q.a) && P(q.b) && q.a !== q.b && int(q.n, 0, 9) ? { t: "diffEq", a: q.a as number, b: q.b as number, n: q.n as number } : null;
     case "has":
       return int(q.n, 0, 9) ? { t: "has", n: q.n as number } : null;
+    case "mod":
+      return P(q.a) && int(q.m, 2, 9) && int(q.n, 0, 8) ? { t: "mod", a: q.a as number, m: q.m as number, n: q.n as number } : null;
     default:
       return null;
   }
@@ -142,6 +152,8 @@ export function evaluateAsk(q: AskQuery, d: Digits): boolean {
       return Math.abs(d[q.a] - d[q.b]) === q.n;
     case "has":
       return d.includes(q.n);
+    case "mod":
+      return d[q.a] % q.m === q.n;
   }
 }
 
@@ -164,5 +176,7 @@ export function askResultText(q: AskQuery, truth: boolean, digitCount: number): 
         : `${P(q.a)}와 ${P(q.b)} 숫자의 차이는 ${q.n}${batchim(q.n) ? "이" : "가"} 아니다.`;
     case "has":
       return truth ? `숫자 ${q.n}${batchim(q.n) ? "이" : "가"} 들어 있다.` : `숫자 ${q.n}${batchim(q.n) ? "은" : "는"} 어느 자리에도 없다.`;
+    case "mod":
+      return `${P(q.a)} 숫자를 ${q.m}${euro(q.m)} 나눈 나머지는 ${q.n}${truth ? "이다" : `${batchim(q.n) ? "이" : "가"} 아니다`}.`;
   }
 }

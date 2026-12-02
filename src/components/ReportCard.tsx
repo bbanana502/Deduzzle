@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import { fetchReport } from "@/lib/api";
+import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { drawReportCard, REPORT_SIZE, type ReportData } from "@/lib/reportCard";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
@@ -29,7 +30,7 @@ export function ReportCard() {
       const data: ReportData = {
         nickname: s.nickname || user?.name || "플레이어",
         digitCount: s.digitCount,
-        difficulty: s.difficulty,
+        levelLabel: HINT_LEVEL_LABEL[s.hintLevel] ?? "힌트",
         answer,
         score: s.score!,
         attempts: s.review?.length ?? 0,
@@ -106,11 +107,7 @@ export function ReportCard() {
       {account === "guest" && (
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-mustard-50 p-4 text-center dark:bg-mustard-950/50">
           <p className="text-sm leading-relaxed text-mustard-800 dark:text-mustard-200">
-            Google로 로그인하면 이 기록이 계정에 남고,
-            <br />
-            다음 성적표부터 <b>누적 기록·최고 점수·인증 번호</b>가 함께 나와요.
-            <br />
-            로그인하면 내 프로필에서 이번 기록을 볼 수 있어요.
+            Google로 로그인하면 이 기록이 내 계정에 남아요.
           </p>
           <button
             type="button"

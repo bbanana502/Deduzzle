@@ -97,7 +97,7 @@ export function WelcomeScreen() {
       const res = await startGame({
         digitCount: last.digitCount,
         hintCount: 1,
-        difficulty: last.difficulty,
+        difficulty: "hard",
         nickname: name,
         hintAmount: last.hintAmount,
       });
@@ -105,6 +105,7 @@ export function WelcomeScreen() {
         gameId: res.gameId,
         digitCount: res.digitCount,
         difficulty: res.difficulty,
+        hintLevel: res.hintLevel ?? last.hintAmount,
         hints: res.hints,
         nickname: name,
       });
@@ -221,9 +222,7 @@ export function WelcomeScreen() {
                 </span>
                 {last && quick !== "busy" && (
                   <span className="text-xs font-medium text-white/80">
-                    {last.digitCount}자리 ·{" "}
-                    {last.difficulty === "easy" ? "Easy" : "Hard"} ·{" "}
-                    {AMOUNT_LABEL[last.hintAmount]}
+                    {last.digitCount}자리 · {AMOUNT_LABEL[last.hintAmount]}
                   </span>
                 )}
               </button>

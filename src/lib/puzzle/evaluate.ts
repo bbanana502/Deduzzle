@@ -17,6 +17,8 @@ export function evaluateHint(spec: HintSpec, digits: Digits): boolean {
       return digits[spec.pos] >= spec.lo && digits[spec.pos] <= spec.hi;
     case "parity":
       return digits[spec.pos] % 2 === (spec.parity === "even" ? 0 : 1);
+    case "posMod":
+      return digits[spec.pos] % spec.m === spec.r;
     case "compare":
       return digits[spec.bigger] > digits[spec.smaller];
     case "equal":
@@ -40,6 +42,8 @@ export function evaluateHint(spec: HintSpec, digits: Digits): boolean {
       return spec.positions.reduce((a, i) => a + digits[i], 0) === spec.total;
     case "multiple":
       return digitsToNumber(digits) % spec.m === 0;
+    case "mod":
+      return digitsToNumber(digits) % spec.m === spec.r;
     case "contains":
       return digits.includes(spec.digit) === spec.included;
     case "digitCount":

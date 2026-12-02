@@ -27,6 +27,7 @@ function feasible(spec: HintSpec, d: Digits, len: number, n: number): boolean {
   switch (spec.kind) {
     case "range":
     case "parity":
+    case "posMod":
       return spec.pos >= len || evaluateHint(spec, d);
     case "compare":
       return Math.max(spec.bigger, spec.smaller) >= len || evaluateHint(spec, d);
@@ -72,6 +73,7 @@ function feasible(spec: HintSpec, d: Digits, len: number, n: number): boolean {
       return between(c, spec.count);
     }
     case "multiple":
+    case "mod":
     case "positionParity":
       return len < n || evaluateHint(spec, d);
   }

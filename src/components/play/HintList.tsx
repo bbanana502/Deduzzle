@@ -1,6 +1,7 @@
 "use client";
 
 import { useGameStore } from "@/store/gameStore";
+import { withLetters } from "@/lib/puzzle/letters";
 
 /** 힌트 목록. 눌러서 "이미 활용한 힌트"로 체크해 둘 수 있다. */
 export function HintList() {
@@ -8,6 +9,7 @@ export function HintList() {
   const checked = useGameStore((s) => s.checkedHints);
   const toggle = useGameStore((s) => s.toggleHintChecked);
   const base = useGameStore((s) => s.baseHintCount);
+  const digitCount = useGameStore((s) => s.digitCount);
 
   return (
     <section className="rounded-3xl border border-ink-200 bg-paper p-3.5 shadow-sm sm:p-5 dark:border-ink-800 dark:bg-ink-900">
@@ -51,7 +53,7 @@ export function HintList() {
                       추가
                     </span>
                   )}
-                  {h}
+                  {withLetters(h, digitCount)}
                 </span>
               </button>
             </li>

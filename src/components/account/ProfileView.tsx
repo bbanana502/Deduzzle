@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { fetchProfile, type ProfileResponse } from "@/lib/api";
 import { fmtDuration, type GameRecord } from "@/lib/account";
 import { UsernameForm } from "./UsernameForm";
+import { HINT_LEVEL_LABEL } from "@/lib/entry";
 
 const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
 
@@ -31,7 +32,7 @@ function GameRow({ g }: { g: GameRecord }) {
       </span>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-ink-800 dark:text-ink-100">
-          {g.difficulty === "easy" ? "Easy" : "Hard"}
+          {HINT_LEVEL_LABEL[g.hint_level]}
           {!won && <span className="ml-2 rounded-md bg-ink-100 px-1.5 py-0.5 text-[11px] font-bold text-ink-500 dark:bg-ink-800">미완료</span>}
         </p>
         <p className="truncate text-xs text-ink-500 dark:text-ink-400">

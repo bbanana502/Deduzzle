@@ -13,13 +13,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signOut, useAuthUser } from "@/lib/supabase/auth";
-import { readEntryChoice, writeEntryChoice, type EntryChoice } from "@/lib/entry";
+import { readEntryChoice, readLastSetup, writeEntryChoice, type EntryChoice, type LastSetup } from "@/lib/entry";
 import { useAccount } from "@/lib/useAccount";
 import { CreateAccountCard } from "./account/CreateAccountCard";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
   const digitCount = useGameStore((s) => s.digitCount);
+  const hintLevel = useGameStore((s) => s.hintLevel);
   const reset = useGameStore((s) => s.reset);
   const router = useRouter();
   const user = useAuthUser();
@@ -27,8 +28,13 @@ export function GameApp() {
   // undefined = 아직 localStorage를 못 읽음 (서버 렌더 / 첫 렌더)
   const [choice, setChoice] = useState<EntryChoice | undefined>(undefined);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setChoice(readEntryChoice()), []);
+  // 설정 화면의 랭킹 카드는 지난번에 고른 조건으로
+  const [lastSetup, setLastSetup] = useState<LastSetup | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChoice(readEntryChoice());
+    setLastSetup(readLastSetup());
+  }, []);
 
   const loggedIn = !!user && !user.isAnonymous;
   // Google로 로그인하지 않았고 게스트로 시작한 적도 없으면 처음 화면(/)에서 고르게 한다
@@ -53,7 +59,7 @@ export function GameApp() {
   if (entry !== "app" && phase === "setup") return <div className="min-h-dvh" />;
 
   return (
-    <div className={`flex flex-col px-4 pb-16 ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
+    <div className={`flex flex-col px-4 ${phase === "won" ? "pb-40" : "pb-16"} ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
       {phase !== "playing" && (
         <div className="rise mx-auto -mb-2 flex w-full max-w-6xl sm:-mb-6">
           <AuthBar user={user ?? null} username={me?.username ?? null} onBack={backToWelcome} onSignOut={handleSignOut} onSwitchToGuest={switchToGuest} />
@@ -70,9 +76,6 @@ export function GameApp() {
           <Logo size={phase === "playing" ? 30 : 48} className="shrink-0 rounded-xl shadow-sm" />
           Deduzzle
         </button>
-        {phase !== "playing" && (
-          <p className="mt-2 text-base text-ink-500 dark:text-ink-400">찍지 말고, 힌트를 엮어서 숨겨진 숫자를 추리하세요.</p>
-        )}
         {phase === "playing" && <GameHeaderActions />}
       </header>
 
@@ -93,7 +96,7 @@ export function GameApp() {
 
       {phase !== "playing" && (
         <div className="mx-auto w-full max-w-md">
-          <Leaderboard digitCount={phase === "setup" ? undefined : digitCount} />
+          <Leaderboard digitCount={phase === "setup" ? lastSetup?.digitCount ?? 5 : digitCount} level={phase === "setup" ? lastSetup?.hintAmount ?? "few" : hintLevel} />
         </div>
       )}
 

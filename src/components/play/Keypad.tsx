@@ -68,12 +68,10 @@ export function Keypad({
 }) {
   const guess = useGameStore((s) => s.guess);
   const pencilMode = useGameStore((s) => s.pencilMode);
-  const textMode = useGameStore((s) => s.textMode);
   const inputDigit = useGameStore((s) => s.inputDigit);
   const deleteDigit = useGameStore((s) => s.deleteDigit);
   const clearGuess = useGameStore((s) => s.clearGuess);
   const togglePencilMode = useGameStore((s) => s.togglePencilMode);
-  const toggleTextMode = useGameStore((s) => s.toggleTextMode);
 
   const complete = guess.length > 0 && guess.every((d) => d !== null);
 
@@ -119,9 +117,6 @@ export function Keypad({
           <svg viewBox="0 0 24 24" className={icon}>
             <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4" />
           </svg>
-        </RoundTool>
-        <RoundTool label="문자 메모" onClick={toggleTextMode} active={textMode}>
-          <span className="font-mono text-lg font-bold italic leading-none sm:text-2xl">ab</span>
         </RoundTool>
         <RoundTool
           label="힌트"

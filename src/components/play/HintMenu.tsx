@@ -37,7 +37,7 @@ export function HintMenu({
     const value = query ? (query as unknown as Record<string, number>)[slot.key] : 0;
     const options = slotOptions(query!, slot, digitCount).map((v) => ({
       v,
-      label: slot.kind === "pos" ? `${PLACE[digitCount - 1 - v]}의 자리` : String(v),
+      label: slot.kind === "pos" ? `${PLACE[digitCount - 1 - v]}의 자리 (${"abcdefgh"[v]})` : String(v),
     }));
     return (
       <select

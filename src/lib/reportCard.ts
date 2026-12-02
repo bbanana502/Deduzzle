@@ -4,7 +4,8 @@
 export type ReportData = {
   nickname: string;
   digitCount: number;
-  difficulty: "easy" | "hard";
+  /** 힌트 양 표시 (예: "힌트 적음") */
+  levelLabel: string;
   answer: number[];
   score: number;
   attempts: number;
@@ -117,7 +118,7 @@ export async function drawReportCard(canvas: HTMLCanvasElement, d: ReportData) {
   text(d.nickname, 100, 326, font(800, 64), C.ink900);
   if (d.account === "google") pill("✓ Google 인증 기록", 100, 352, C.sage600, "#ffffff");
   else pill("게스트 기록", 100, 352, C.line, C.ink700);
-  text(`${d.digitCount}자리 · ${d.difficulty === "easy" ? "Easy" : "Hard"} 모드`, W - 100, 326, font(600, 30), C.ink500, "right");
+  text(`${d.digitCount}자리 · ${d.levelLabel}`, W - 100, 326, font(600, 30), C.ink500, "right");
 
   // 정답 타일
   const n = d.answer.length;
@@ -138,7 +139,7 @@ export async function drawReportCard(canvas: HTMLCanvasElement, d: ReportData) {
   text(String(d.score), W / 2 - 22, scoreY + 150, font(800, 150), C.sage700, "center");
   text("점", W / 2 + sw / 2 - 6, scoreY + 150, font(700, 48), C.sage700, "left");
   if (d.stats?.newBest) pill("NEW BEST", W / 2 + sw / 2 + 60, scoreY + 60, C.mustard300, C.mustard800, 24);
-  if (d.rank) pill(`${d.digitCount}자리 랭킹 ${d.rank.position}위 / ${d.rank.total}명`, W / 2, scoreY + 186, C.mustard100, C.mustard800, 28, "center");
+  if (d.rank) pill(`${d.levelLabel} 랭킹 ${d.rank.position}위 / ${d.rank.total}판`, W / 2, scoreY + 186, C.mustard100, C.mustard800, 28, "center");
 
   // 이번 판 기록 4칸
   const statY = scoreY + 262;

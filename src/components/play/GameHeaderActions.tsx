@@ -10,7 +10,12 @@ export function GameHeaderActions() {
   const saveGame = useGameStore((s) => s.saveGame);
   const reset = useGameStore((s) => s.reset);
   // 저장한 뒤로 아무것도 안 바꿨으면 true
+  // 저장한 뒤로 안 바꿨거나, 저장 전이라도 판을 시작한 뒤 아무것도 안 했으면 "바뀐 게 없음"
   const upToDate = useGameStore((s) => s.lastSavedSig !== null && s.lastSavedSig === boardSignature(s));
+  const noChanges = useGameStore((s) => {
+    const sig = boardSignature(s);
+    return s.lastSavedSig !== null ? s.lastSavedSig === sig : s.startSig === sig;
+  });
   const [saved, setSaved] = useState<"idle" | "ok" | "fail">("idle");
   const [confirmExit, setConfirmExit] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -31,14 +36,14 @@ export function GameHeaderActions() {
   // 저장 안 한 변경이 있으면 새로고침·탭 닫기·다른 사이트로 이동 전에 브라우저가 한 번 묻는다
   // (앱 안에서 / 로 가는 건 상태가 메모리에 남아 있어서 다시 들어오면 그대로 이어진다)
   useEffect(() => {
-    if (upToDate) return;
+    if (noChanges) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [upToDate]);
+  }, [noChanges]);
 
   const save = () => setSaved(saveGame() ? "ok" : "fail");
   const hasSave = useGameStore((s) => s.lastSavedSig !== null);
@@ -79,7 +84,7 @@ export function GameHeaderActions() {
         </button>
         <button
           type="button"
-          onClick={() => (upToDate ? reset() : setConfirmExit(true))}
+          onClick={() => (noChanges ? reset() : setConfirmExit(true))}
           className={`${btn} bg-ink-800 text-white hover:bg-ink-700 dark:bg-ink-100 dark:text-ink-900`}
         >
           <svg viewBox="0 0 24 24" className={icon}>
