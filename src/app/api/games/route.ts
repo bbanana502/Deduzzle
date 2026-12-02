@@ -4,6 +4,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { generatePuzzle, MIN_DIGITS, MAX_DIGITS, type HintLevel } from "@/lib/puzzle/engine";
 import { gameConfig } from "@/lib/env";
 
+/** 예열용: 처음 화면·설정 화면에서 미리 불러 첫 "게임 시작"이 콜드 스타트로 느려지지 않게 한다 (DB 접근 없음) */
+export function GET() {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: NextRequest) {
   // 인증 확인과 body 파싱은 서로 독립적이라 병렬로 처리한다.
   const [auth, body] = await Promise.all([

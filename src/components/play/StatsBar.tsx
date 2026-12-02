@@ -35,7 +35,7 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
     return () => clearInterval(id);
   }, []);
 
-  const score = calculateScore({ digitCount, extraHintsUsed: extraHints, wrongGuesses: wrong });
+  const score = calculateScore({ digitCount, extraHintsUsed: extraHints, wrongGuesses: wrong, level: hintLevel });
   return (
     <div className="flex flex-col gap-1.5 sm:gap-2">
       <div className="grid grid-cols-4 items-end">
@@ -51,16 +51,18 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
 /** 점수 기준: 컨트롤 패널 맨 아래에 둔다 */
 export function ScoreRules() {
   const digitCount = useGameStore((s) => s.digitCount);
-  const rules = scoreRules(digitCount);
+  const hintLevel = useGameStore((s) => s.hintLevel);
+  const rules = scoreRules(digitCount, hintLevel);
+  const ratio = rules.ratio < 1 ? ` (${HINT_LEVEL_LABEL[hintLevel]} ${Math.round(rules.ratio * 100)}%)` : "";
   return (
     <>
       {/* 모바일은 한 줄 요약, 넓은 화면은 풀어서 */}
       <p className="text-center text-[11px] text-ink-500 sm:hidden dark:text-ink-400">
-        기본 {rules.base} · 추가 힌트 <b className="text-clay-500">−{rules.hintPenalty}</b> · 오답{" "}
+        기본 {rules.base}{ratio} · 추가 힌트 <b className="text-clay-500">−{rules.hintPenalty}</b> · 오답{" "}
         <b className="text-clay-500">−{rules.wrongPenalty}</b>
       </p>
       <p className="hidden rounded-xl bg-ink-50 px-3 py-2 text-center text-xs leading-relaxed text-ink-500 sm:block dark:bg-ink-800/60 dark:text-ink-400">
-        기본 <b className="text-ink-700 dark:text-ink-200">{rules.base}점</b> · 추가 힌트 1개당{" "}
+        기본 <b className="text-ink-700 dark:text-ink-200">{rules.base}점</b>{ratio} · 추가 힌트 1개당{" "}
         <b className="text-clay-500">−{rules.hintPenalty}</b> · 틀린 제출 1번당 <b className="text-clay-500">−{rules.wrongPenalty}</b>
         {" "}· 최저 {rules.min}점
       </p>

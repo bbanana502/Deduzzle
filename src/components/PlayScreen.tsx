@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useWarm } from "@/lib/useWarm";
+import { FirstGameGuide } from "./play/FirstGameGuide";
 import { useGameStore } from "@/store/gameStore";
 import { requestHint, submitGuess } from "@/lib/api";
 import { Board } from "./play/Board";
@@ -22,26 +24,17 @@ export function PlayScreen() {
 
   const [hintLoading, setHintLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    tone: "error" | "info";
+    text: string;
+  } | null>(null);
   const [noMoreHints, setNoMoreHints] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   // 추가 힌트 수는 저장/이어하기 후에도 맞도록 힌트 목록에서 계산한다
   const extraHints = useGameStore((s) => s.hints.length - s.baseHintCount);
 
-  // 정답 확인 서버 예열: 화면이 열릴 때 + 보고 있는 동안 4분마다 (첫 제출이 느려지지 않게)
-  useEffect(() => {
-    if (!gameId) return;
-    const warm = () => {
-      if (document.visibilityState === "visible") fetch(`/api/games/${gameId}/guess`, { cache: "no-store" }).catch(() => {});
-    };
-    warm();
-    const timer = setInterval(warm, 4 * 60 * 1000);
-    document.addEventListener("visibilitychange", warm);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", warm);
-    };
-  }, [gameId]);
+  // 정답 확인 서버 예열 (첫 제출이 느려지지 않게)
+  useWarm(gameId ? `/api/games/${gameId}/guess` : null);
 
   /** query가 없으면 랜덤 힌트, 있으면 조건 질문 */
   async function handleHint(query?: AskQuery) {
@@ -53,13 +46,22 @@ export function PlayScreen() {
       addHint(res.text);
       setHintOpen(false);
       if (query) {
-        setMessage({ tone: "info", text: `${res.truth ? "⭕ 참이에요." : "❌ 거짓이에요."}\n힌트 목록에 추가했어요.` });
+        setMessage({
+          tone: "info",
+          text: `${res.truth ? "⭕ 참이에요." : "❌ 거짓이에요."}\n힌트 목록에 추가했어요.`,
+        });
       }
     } catch (e) {
-      if (e instanceof Error && e.message.includes("더 이상 제공할 힌트가 없습니다")) {
+      if (
+        e instanceof Error &&
+        e.message.includes("더 이상 제공할 힌트가 없습니다")
+      ) {
         setNoMoreHints(true);
       } else {
-        setMessage({ tone: "error", text: e instanceof Error ? e.message : "힌트를 더 받을 수 없습니다." });
+        setMessage({
+          tone: "error",
+          text: e instanceof Error ? e.message : "힌트를 더 받을 수 없습니다.",
+        });
       }
     } finally {
       setHintLoading(false);
@@ -74,15 +76,25 @@ export function PlayScreen() {
     setMessage(null);
     try {
       const res = await submitGuess(gameId, digits);
-      addAttempt({ guess: digits, correct: res.correct, feedback: res.feedback });
+      addAttempt({
+        guess: digits,
+        correct: res.correct,
+        feedback: res.feedback,
+      });
       if (res.correct && res.score !== undefined && res.review) {
         win(res.score, res.review);
       } else {
         clearGuess();
-        setMessage({ tone: "info", text: `${digits.join("")} 은(는) 정답이 아니에요.` });
+        setMessage({
+          tone: "info",
+          text: `${digits.join("")} 은(는) 정답이 아니에요.`,
+        });
       }
     } catch (e) {
-      setMessage({ tone: "error", text: e instanceof Error ? e.message : "제출에 실패했습니다." });
+      setMessage({
+        tone: "error",
+        text: e instanceof Error ? e.message : "제출에 실패했습니다.",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -91,7 +103,11 @@ export function PlayScreen() {
   // 키보드: 숫자 / Backspace / ←→ / Enter / N(메모 모드)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+      if (
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLInputElement
+      )
+        return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const s = useGameStore.getState();
       if (/^[0-9]$/.test(e.key)) s.inputDigit(Number(e.key));
@@ -109,82 +125,98 @@ export function PlayScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, submitting]);
 
-  const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
+  const card =
+    "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
-      {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
-      <section className={`${card} order-3 p-3 sm:p-6 lg:order-none lg:col-start-1 lg:row-start-1 lg:p-8`}>
-        <Board />
-        <p
-          className={`mt-2 whitespace-pre-line text-center text-xs empty:hidden sm:mt-3 sm:min-h-5 sm:text-sm sm:empty:block ${
-            message?.tone === "error" ? "text-clay-500" : "text-ink-500 dark:text-ink-400"
-          }`}
-          aria-live="polite"
+    <>
+      <FirstGameGuide />
+      <div className="mx-auto grid w-full max-w-6xl gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
+        {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
+        <section
+          className={`${card} order-3 p-3 sm:p-6 lg:order-none lg:col-start-1 lg:row-start-1 lg:p-8`}
         >
-          {message?.text ?? ""}
-        </p>
-      </section>
+          <Board />
+          <p
+            className={`mt-2 whitespace-pre-line text-center text-xs empty:hidden sm:mt-3 sm:min-h-5 sm:text-sm sm:empty:block ${
+              message?.tone === "error"
+                ? "text-clay-500"
+                : "text-ink-500 dark:text-ink-400"
+            }`}
+            aria-live="polite"
+          >
+            {message?.text ?? ""}
+          </p>
+        </section>
 
-      {/* 컨트롤 패널 (데스크톱: 오른쪽 고정) */}
-      <section className={`${card} order-4 flex flex-col gap-3 p-3 sm:gap-5 sm:p-6 lg:sticky lg:top-6 lg:order-none lg:col-start-2 lg:row-span-4 lg:row-start-1`}>
-        <StatsBar extraHints={extraHints} />
-        <Keypad
-          onSubmit={handleSubmit}
-          onHint={() => setHintOpen((o) => !o)}
-          submitting={submitting}
-          hintLoading={hintLoading}
-          extraHints={extraHints}
-          hintOpen={hintOpen}
-          hintPanel={
-            hintOpen && (
-              <HintMenu
-                loading={hintLoading}
-                noMoreHints={noMoreHints}
-                onRandom={() => handleHint()}
-                onAsk={(q) => handleHint(q)}
-                onClose={() => setHintOpen(false)}
-              />
-            )
-          }
-        />
-        <ScoreRules />
-        <p className="hidden text-center text-xs text-ink-400 lg:block">
-          키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter 제출
-        </p>
-      </section>
+        {/* 컨트롤 패널 (데스크톱: 오른쪽 고정) */}
+        <section
+          className={`${card} order-4 flex flex-col gap-3 p-3 sm:gap-5 sm:p-6 lg:sticky lg:top-6 lg:order-none lg:col-start-2 lg:row-span-4 lg:row-start-1`}
+        >
+          <StatsBar extraHints={extraHints} />
+          <Keypad
+            onSubmit={handleSubmit}
+            onHint={() => setHintOpen((o) => !o)}
+            submitting={submitting}
+            hintLoading={hintLoading}
+            extraHints={extraHints}
+            hintOpen={hintOpen}
+            hintPanel={
+              hintOpen && (
+                <HintMenu
+                  loading={hintLoading}
+                  noMoreHints={noMoreHints}
+                  onRandom={() => handleHint()}
+                  onAsk={(q) => handleHint(q)}
+                  onClose={() => setHintOpen(false)}
+                />
+              )
+            }
+          />
+          <ScoreRules />
+          <p className="hidden text-center text-xs text-ink-400 lg:block">
+            키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter
+            제출
+          </p>
+        </section>
 
-      {/* 자유 메모 (힌트보다 위) */}
-      <FreeMemo className="order-1 lg:order-none lg:col-start-1 lg:row-start-2" />
+        {/* 자유 메모 (힌트보다 위) */}
+        <FreeMemo className="order-1 lg:order-none lg:col-start-1 lg:row-start-2" />
 
-      {/* 힌트 (데스크톱: 메모 아래) */}
-      <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-3">
-        <HintList />
+        {/* 힌트 (데스크톱: 메모 아래) */}
+        <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-3">
+          <HintList />
+        </div>
+
+        {/* 시도 기록 */}
+        <div className="order-5 flex flex-col gap-4 sm:gap-5 empty:hidden lg:order-none lg:col-start-1 lg:row-start-4">
+          {attempts.length > 0 && (
+            <section className={`${card} p-4 sm:p-5`}>
+              <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">
+                시도 기록
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {attempts.map((a, i) => (
+                  <li
+                    key={attempts.length - i}
+                    className="flex items-center gap-3"
+                  >
+                    <span className="w-5 text-right text-xs text-ink-400">
+                      {attempts.length - i}
+                    </span>
+                    <FeedbackRow guess={a.guess} feedback={a.feedback} />
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3">
+                <p className="text-xs text-ink-400">
+                  어디가 틀렸는지는 정답을 맞힌 뒤 복기에서 알려드려요.
+                </p>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
-
-      {/* 시도 기록 */}
-      <div className="order-5 flex flex-col gap-4 sm:gap-5 empty:hidden lg:order-none lg:col-start-1 lg:row-start-4">
-        {attempts.length > 0 && (
-          <section className={`${card} p-4 sm:p-5`}>
-            <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">시도 기록</h2>
-            <ul className="flex flex-col gap-2">
-              {attempts.map((a, i) => (
-                <li key={attempts.length - i} className="flex items-center gap-3">
-                  <span className="w-5 text-right text-xs text-ink-400">{attempts.length - i}</span>
-                  <FeedbackRow guess={a.guess} feedback={a.feedback} />
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3">
-              <p className="text-xs text-ink-400">
-                어디가 틀렸는지는 정답을 맞힌 뒤 복기에서 알려드려요.
-              </p>
-            </div>
-          </section>
-        )}
-
-
-      </div>
-    </div>
+    </>
   );
 }

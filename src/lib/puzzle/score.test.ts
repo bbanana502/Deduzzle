@@ -22,4 +22,9 @@ describe("calculateScore", () => {
     const eight = calculateScore({ digitCount: 8, extraHintsUsed: 0, wrongGuesses: 0 });
     expect(eight).toBeGreaterThan(five);
   });
+
+  it("힌트 양이 많을수록 기본 점수가 줄어든다 (적음 100% · 적당함 80% · 많음 60%)", () => {
+    const at = (level: "few" | "normal" | "many") => calculateScore({ digitCount: 5, extraHintsUsed: 0, wrongGuesses: 0, level });
+    expect([at("few"), at("normal"), at("many")]).toEqual([500, 400, 300]);
+  });
 });

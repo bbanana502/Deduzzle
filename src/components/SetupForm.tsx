@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useGameStore } from "@/store/gameStore";
+import { useWarm } from "@/lib/useWarm";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { startGame, type HintAmount } from "@/lib/api";
 import { writeLastSetup } from "@/lib/entry";
@@ -25,6 +26,8 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
   const [nickname, setNickname] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 게임 만드는 서버 예열 (첫 "게임 시작"이 느려지지 않게)
+  useWarm("/api/games");
   const storeStart = useGameStore((s) => s.startGame);
   const user = useAuthUser();
 

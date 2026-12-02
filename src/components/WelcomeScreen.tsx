@@ -9,6 +9,7 @@ import { startGame } from "@/lib/api";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
+import { useWarm } from "@/lib/useWarm";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedLogo } from "./AnimatedLogo";
 import { PreviewTiles } from "./PreviewTiles";
@@ -88,6 +89,8 @@ export function WelcomeScreen() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setLast(readLastSetup()), []);
   const [quick, setQuick] = useState<"idle" | "busy" | "fail">("idle");
+  // 게임 만드는 서버 예열 (첫 "게임 시작"이 느려지지 않게)
+  useWarm("/api/games");
   const quickStart = async () => {
     if (!last) return router.push("/play");
     setQuick("busy");

@@ -8,7 +8,16 @@ import type { GameRow, AttemptRow } from "@/lib/supabase/types";
 type GuessGame = Pick<
   GameRow,
   "user_id" | "status" | "digit_count" | "difficulty" | "answer" | "wrong_guesses" | "extra_hints_used"
->;
+> & { hint_level?: "few" | "normal" | "many" };
+
+const GAME_COLUMNS = "user_id, status, digit_count, difficulty, answer, wrong_guesses, extra_hints_used";
+
+/** hint_level 칸(0004 마이그레이션)이 아직 없는 DB에서도 동작하도록 없으면 빼고 다시 조회 */
+async function loadGame(admin: ReturnType<typeof createAdminClient>, id: string) {
+  const first = await admin.from("games").select(`${GAME_COLUMNS}, hint_level`).eq("id", id).single<GuessGame>();
+  if (first.error?.code !== "42703") return first;
+  return admin.from("games").select(GAME_COLUMNS).eq("id", id).single<GuessGame>();
+}
 
 /**
  * 예열용: 게임 화면이 열려 있는 동안 주기적으로 호출해 이 함수가 잠들지 않게 한다
@@ -29,11 +38,7 @@ export async function POST(
   const [userId, body, { data: game, error }] = await Promise.all([
     getUserId(),
     request.json().catch(() => null),
-    admin
-      .from("games")
-      .select("user_id, status, digit_count, difficulty, answer, wrong_guesses, extra_hints_used")
-      .eq("id", id)
-      .single<GuessGame>(),
+    loadGame(admin, id),
   ]);
 
   if (!userId) {
@@ -79,6 +84,7 @@ export async function POST(
     digitCount: game.digit_count,
     extraHintsUsed: game.extra_hints_used,
     wrongGuesses: game.wrong_guesses,
+    level: game.hint_level ?? "few",
   });
 
   // 정답 기록 저장, 게임 종료 처리, 이전 시도 조회를 동시에 진행하고 복기는 메모리에서 합친다.
