@@ -160,7 +160,7 @@ export function WelcomeScreen() {
           {FEATURES.map((f, i) => (
             <li
               key={f.title}
-              className="rise group flex gap-3 rounded-2xl bg-paper/70 p-4 ring-1 ring-ink-200/70 transition hover:bg-paper hover:ring-sage-300 dark:bg-ink-900/60 dark:ring-ink-800"
+              className="rise flex gap-3 rounded-2xl bg-paper/70 p-4 ring-1 ring-ink-200/70 dark:bg-ink-900/60 dark:ring-ink-800"
               style={rise(3 + i)}
             >
               <span
