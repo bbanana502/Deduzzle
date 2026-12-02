@@ -21,7 +21,17 @@ interface Candidate {
   pool: HintSpec[];
   /** 추론에 필요한 단계 (지우기 라운드 + 가정→모순 횟수 가중) */
   complexity: number;
+  /** "이 칸이 x라면?" 가정을 세워 모순으로 지운 횟수 = 경우의 수를 따져야 하는 정도 */
+  contradictions: number;
 }
+
+/**
+ * 힌트 양 = 힌트 개수 + 난이도.
+ * - few(적음): 꼭 필요한 최소 힌트만, 그중에서도 경우의 수를 가장 많이 따져야 하는 퍼즐
+ * - normal(적당함): 최소 조합 + 중간 세기 힌트 2개 → 무난하게 풀림
+ * - many(많음): 최소 조합 + 답을 직접 좁혀 주는 강한 힌트 여러 개 → 쉽게 풀림
+ */
+export type HintLevel = "few" | "normal" | "many";
 
 /** 힌트 후보 점수: 남는 후보 공간이 작을수록 좋고, 한 칸을 바로 알려주는 강한 힌트는 불리하게 */
 function scoreHint(digitCount: number, selected: HintSpec[], h: HintSpec): number {
@@ -76,6 +86,7 @@ function tryGenerate(digitCount: number): Candidate | null {
     hints: shuffle(selected),
     pool: pool.filter((h) => !selected.includes(h)),
     complexity: r.rounds + 3 * r.contradictions,
+    contradictions: r.contradictions,
   };
 }
 
@@ -83,11 +94,28 @@ function tryGenerate(digitCount: number): Candidate | null {
  * 좋은 퍼즐: 우선 "충분히 복잡하게"(추론 단계 ≥ 자릿수) 풀려야 하고,
  * 그다음엔 힌트가 적을수록, 풀이 단계가 많을수록 좋다.
  */
-function quality(c: Candidate, digitCount: number): number {
+function quality(c: Candidate, digitCount: number, level: HintLevel): number {
   const deepEnough = c.complexity >= digitCount && c.hints.length >= 2 ? 100 : 0;
   const kinds = new Set(c.hints.map((h) => h.kind)).size; // 힌트 종류가 다양할수록
   const favored = c.hints.filter((h) => FAVORED_KINDS.has(h.kind)).length;
+  if (level === "few") {
+    // 어려움: 가정→모순을 여러 번 거쳐야 하는(경우의 수를 많이 따지는) 퍼즐, 약한 힌트 위주
+    const strong = c.hints.filter((h) => hintStrength(h) === 3).length;
+    return deepEnough + Math.min(c.complexity, digitCount + 12) * 2 + c.contradictions * 4 - strong * 4 - c.hints.length + kinds;
+  }
   return deepEnough - c.hints.length * 2 + Math.min(c.complexity, digitCount + 6) + kinds * 1.5 + favored;
+}
+
+/** 최소 조합 위에 얹는 힌트: 적당함은 중간 세기 2개, 많음은 강한 힌트부터 자릿수만큼(최소 4개) */
+function bonusHints(level: HintLevel, digitCount: number, pool: HintSpec[]): HintSpec[] {
+  if (level === "few") return [];
+  if (level === "normal") {
+    const mid = shuffle(pool.filter((h) => hintStrength(h) === 2));
+    const rest = shuffle(pool.filter((h) => hintStrength(h) !== 2));
+    return [...mid, ...rest].slice(0, 2);
+  }
+  const byStrength = shuffle(pool).sort((a, b) => hintStrength(b) - hintStrength(a));
+  return byStrength.slice(0, Math.max(4, digitCount));
 }
 
 /**
@@ -99,15 +127,16 @@ export function generatePuzzle(
   digitCount: number,
   requestedHintCount: number,
   timeBudgetMs = 1500,
-  /** 최소 조합 위에 더 얹어 줄 힌트 수 (힌트 양: 적음 0 · 적당함 · 많음) */
-  extraOverMinimum = 0
+  level: HintLevel = "few"
 ): GenerateResult {
-  const deadline = Date.now() + timeBudgetMs;
+  // 어려움은 후보를 더 많이 만들어 보고 가장 많이 따져야 하는 퍼즐을 고른다
+  const budget = level === "few" ? Math.round(timeBudgetMs * 1.6) : timeBudgetMs;
+  const deadline = Date.now() + budget;
   let best: Candidate | null = null;
 
-  for (let attempt = 0; attempt < 30; attempt++) {
+  for (let attempt = 0; attempt < (level === "few" ? 50 : 30); attempt++) {
     const c = tryGenerate(digitCount);
-    if (c && (!best || quality(c, digitCount) > quality(best, digitCount))) best = c;
+    if (c && (!best || quality(c, digitCount, level) > quality(best, digitCount, level))) best = c;
     if (best && Date.now() > deadline) break;
   }
   if (!best) throw new Error("퍼즐 생성에 실패했습니다.");
@@ -117,9 +146,13 @@ export function generatePuzzle(
   // 추가 힌트 요청에는 도움이 되는(강한) 힌트부터 준다
   const remaining = [...best.pool].sort((a, b) => hintStrength(b) - hintStrength(a));
 
+  for (const h of bonusHints(level, digitCount, remaining)) {
+    hints.push(h);
+    remaining.splice(remaining.indexOf(h), 1);
+  }
+  // (호환) 개수를 직접 요청하면 남는 칸은 약한 힌트로 채운다
   const weakBonus = [...remaining].reverse();
-  const target = Math.max(requestedHintCount, minimumRequired + extraOverMinimum);
-  while (hints.length < target && weakBonus.length > 0) {
+  while (hints.length < requestedHintCount && weakBonus.length > 0) {
     const h = weakBonus.shift()!;
     hints.push(h);
     remaining.splice(remaining.indexOf(h), 1);
