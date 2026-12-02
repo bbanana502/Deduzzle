@@ -16,9 +16,9 @@ const MODES: { value: Difficulty; title: string; desc: string }[] = [
 ];
 
 const AMOUNTS: { value: HintAmount; title: string; desc: string }[] = [
-  { value: "few", title: "적음", desc: "꼭 필요한 만큼만" },
-  { value: "normal", title: "적당함", desc: "조금 더 넉넉하게" },
-  { value: "many", title: "많음", desc: "단서가 풍부하게" },
+  { value: "few", title: "적음", desc: "최소한의 힌트로\n끝까지 따져야 해요" },
+  { value: "normal", title: "적당함", desc: "무난하게\n풀 수 있어요" },
+  { value: "many", title: "많음", desc: "힌트가 넉넉해서\n쉽게 풀려요" },
 ];
 
 /** accountName: 계정 이름을 정한 Google 사용자면 닉네임 입력 대신 그 이름을 쓴다 */
@@ -130,7 +130,8 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
       </div>
 
       <div>
-        <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">힌트 양</h2>
+        <h2 className="mb-1 text-base font-bold text-ink-800 dark:text-ink-100">힌트 양</h2>
+        <p className="mb-3 text-sm text-ink-500 dark:text-ink-400">힌트가 적을수록 경우의 수를 많이 따져야 해서 어려워요.</p>
         <div className="grid grid-cols-3 gap-2">
           {AMOUNTS.map((a) => (
             <button
@@ -148,7 +149,7 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
               }`}
             >
               <div className="text-base font-bold text-ink-800 dark:text-ink-100">{a.title}</div>
-              <div className="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{a.desc}</div>
+              <div className="mt-1 whitespace-pre-line text-xs leading-snug text-ink-500 dark:text-ink-400">{a.desc}</div>
             </button>
           ))}
         </div>
