@@ -119,7 +119,9 @@ describe("힌트 양", { timeout: 20000 }, () => {
   it("많음일수록 힌트가 많고, 모든 힌트는 정답에 대해 참이다 (나머지 힌트 포함)", () => {
     const few = generatePuzzle(5, 1, 800, "few");
     const many = generatePuzzle(5, 1, 800, "many");
-    expect(many.hints.length).toBeGreaterThanOrEqual(few.hints.length + 4);
+    // 퍼즐마다 최소 조합 크기가 달라서, 각 퍼즐의 최소 조합 대비로 비교한다
+    expect(few.hints.length).toBe(few.minimumRequired);
+    expect(many.hints.length).toBeGreaterThanOrEqual(many.minimumRequired + 4);
     for (const g of [few, many]) {
       for (const h of [...g.hints, ...g.remainingPool]) expect(evaluateHint(h, g.answer)).toBe(true);
     }
