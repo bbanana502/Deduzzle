@@ -5,6 +5,9 @@ import Link from "next/link";
 import { fetchLeaderboard, type HintAmount, type LeaderboardEntry, type LeaderboardResponse, type LeaderboardSort } from "@/lib/api";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 import { fmtDuration } from "@/lib/account";
+import { TableSkeleton } from "./feedback/skeletons";
+import { SlowNotice } from "./feedback/Skeleton";
+import { ErrorPanel } from "./feedback/ErrorPanel";
 
 const DIGITS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
 const LEVELS: { value: HintAmount; label: string }[] = [
@@ -73,7 +76,8 @@ export function LeaderboardView() {
   const [sort, setSort] = useState<LeaderboardSort>("score");
   const [bestOnly, setBestOnly] = useState(true);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -81,13 +85,19 @@ export function LeaderboardView() {
       .then((r) => {
         if (!alive) return;
         setData(r);
-        setFailed(false);
+        setFailed(null);
       })
-      .catch(() => alive && setFailed(true));
+      .catch((e) => alive && setFailed(e instanceof Error ? e.message : "랭킹을 불러오지 못했어요."));
     return () => {
       alive = false;
     };
-  }, [digitCount, level, sort, bestOnly]);
+  }, [digitCount, level, sort, bestOnly, retryTick]);
+
+  const retry = () => {
+    setFailed(null);
+    setData(null);
+    setRetryTick((t) => t + 1);
+  };
 
   const meOutside = data?.me && !data.entries.some((e) => e.isMe) ? data.me : null;
 
@@ -122,9 +132,12 @@ export function LeaderboardView() {
         </div>
         {data && !data.levelSupported && <p className="px-5 text-xs text-clay-500">힌트 양 구분은 준비 중이라 지금은 모든 기록을 함께 보여줘요.</p>}
         {failed ? (
-          <p className="p-6 text-center text-sm text-clay-500">랭킹을 불러오지 못했어요.</p>
+          <ErrorPanel message={`랭킹을 불러오지 못했어요.\n${failed}`} onRetry={retry} />
         ) : data === null ? (
-          <p className="p-6 text-center text-sm text-ink-400">불러오는 중...</p>
+          <div role="status" aria-busy="true" aria-label="랭킹 불러오는 중" className="pb-4">
+            <TableSkeleton />
+            <SlowNotice />
+          </div>
         ) : data.entries.length === 0 ? (
           <p className="p-6 text-center text-sm text-ink-400">아직 이 조건의 기록이 없어요.</p>
         ) : (

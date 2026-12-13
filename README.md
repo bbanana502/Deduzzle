@@ -51,11 +51,23 @@ cp .env.example .env.local
 
 DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트의 SQL Editor에서 순서대로 실행하거나 `supabase db push`로 적용합니다.
 
+### 관리자 지정
+
+관리자 페이지(`/admin`: 요약 · 리더보드 관리 · 문의)는 서버가 로그인 토큰(JWT)의 서명을 검증하고 `app_metadata.role = "admin"`인지 확인한 뒤, DB의 최신 값과 한 번 더 맞춰 봅니다. 관리자가 아니면 페이지는 404, 관리자 API는 401/403을 돌려줍니다.
+
+1. `supabase/admin/grant_admin.sql`의 이메일을 바꿔 SQL Editor에서 실행
+2. 그 Google 계정으로 로그아웃 후 다시 로그인 (토큰에 권한 반영)
+3. 게임 화면 아래 `관리자` 링크 또는 `/admin`으로 접속
+
+권한 해제는 같은 파일의 해제 구문으로 하며, DB를 함께 확인하므로 즉시 반영됩니다.
+
 ## 진행 상황
 
 v1 완료 (2026-11-30). 퍼즐 생성·힌트·정답 판정·복기·랭킹·메모·난이도 모드가 프로덕션(https://deduzzle.duckdns.org)에서 실제 Supabase 기준 E2E로 검증된 상태입니다.
 
 - 단위 테스트: `npm test` (vitest)
+- 진행 중인 판은 서버(`games.board`)에 자동 저장되어 새로고침·다른 기기에서도 이어집니다
+- 게임 시작·정답 제출·추가 힌트는 화면에서 버튼을 잠그고, 서버에서도 한 번만 반영합니다 (시작은 `request_id`, 제출·힌트는 조건부 갱신)
 - 배포: GitHub `main`에 머지하면 Vercel이 자동으로 프로덕션 배포, PR마다 미리보기 배포 (환경변수는 `.env.example` 참고)
 
 ## 라이선스

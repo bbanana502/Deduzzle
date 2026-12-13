@@ -1,0 +1,59 @@
+import { getUserId } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { ActiveGame, BoardSnapshot } from "@/lib/game/board";
+import { jsonError, jsonNoStore } from "@/lib/server/http";
+
+type Row = {
+  id: string;
+  digit_count: number;
+  hint_level: ActiveGame["hintLevel"];
+  nickname: string;
+  hints: { text: string }[];
+  extra_hints_used: number;
+  board: BoardSnapshot | null;
+  board_saved_at: string | null;
+  created_at: string;
+};
+
+/**
+ * 이어할 수 있는 판 (가장 최근에 시작한 진행 중인 판 하나).
+ * 새로고침·다른 기기에서도 서버에 저장된 보드로 그대로 이어서 풀 수 있다. 없으면 { game: null }.
+ * 정답·남은 힌트 풀은 내보내지 않는다.
+ */
+export async function GET() {
+  const userId = await getUserId();
+  if (!userId) return jsonNoStore({ game: null });
+
+  const admin = createAdminClient();
+  const { data: row, error } = await admin
+    .from("games")
+    .select("id, digit_count, hint_level, nickname, hints, extra_hints_used, board, board_saved_at, created_at")
+    .eq("user_id", userId)
+    .eq("status", "playing")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<Row>();
+  if (error) return jsonError("저장된 게임을 불러오지 못했어요.", 500);
+  if (!row) return jsonNoStore({ game: null });
+
+  const { data: attempts } = await admin
+    .from("attempts")
+    .select("guess")
+    .eq("game_id", row.id)
+    .eq("is_correct", false)
+    .order("created_at", { ascending: false })
+    .returns<{ guess: number[] }[]>();
+
+  const game: ActiveGame = {
+    gameId: row.id,
+    digitCount: row.digit_count,
+    hintLevel: row.hint_level ?? "few",
+    nickname: row.nickname,
+    hints: row.hints.map((h) => h.text),
+    baseHintCount: row.hints.length - row.extra_hints_used,
+    attempts: (attempts ?? []).map((a) => a.guess),
+    board: row.board,
+    savedAt: row.board_saved_at ?? row.created_at,
+  };
+  return jsonNoStore({ game });
+}

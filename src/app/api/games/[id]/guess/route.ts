@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { buildReview } from "@/lib/puzzle/engine";
 import { calculateScore } from "@/lib/puzzle/score";
 import type { GameRow, AttemptRow } from "@/lib/supabase/types";
+import { DUPLICATE_REQUEST, jsonError } from "@/lib/server/http";
 
 type GuessGame = Pick<
   GameRow,
@@ -65,17 +66,24 @@ export async function POST(
   }
 
   const isCorrect = guess.every((d: number, i: number) => d === game.answer[i]);
-  const insertAttempt = admin
-    .from("attempts")
-    .insert({ game_id: id, guess, is_correct: isCorrect })
-    .select("guess, is_correct, created_at")
-    .single<Pick<AttemptRow, "guess" | "is_correct" | "created_at">>();
+  const recordAttempt = () =>
+    admin
+      .from("attempts")
+      .insert({ game_id: id, guess, is_correct: isCorrect })
+      .select("guess, is_correct, created_at")
+      .single<Pick<AttemptRow, "guess" | "is_correct" | "created_at">>();
 
   if (!isCorrect) {
-    await Promise.all([
-      insertAttempt,
-      admin.from("games").update({ wrong_guesses: game.wrong_guesses + 1 }).eq("id", id),
-    ]);
+    // 읽었을 때 값 그대로일 때만 올린다: 같은 제출이 동시에 두 번 와도(더블 클릭) 오답은 한 번만 센다
+    const { data: bumped } = await admin
+      .from("games")
+      .update({ wrong_guesses: game.wrong_guesses + 1 })
+      .eq("id", id)
+      .eq("status", "playing")
+      .eq("wrong_guesses", game.wrong_guesses)
+      .select("id");
+    if (!bumped?.length) return jsonError(DUPLICATE_REQUEST, 409);
+    await recordAttempt();
     // 풀이 중에는 어디가 틀렸는지 알려주지 않는다 (찍기 방지). 칸별 결과는 다 푼 뒤 복기로만.
     return NextResponse.json({ correct: false });
   }
@@ -87,13 +95,16 @@ export async function POST(
     level: game.hint_level ?? "few",
   });
 
-  // 정답 기록 저장, 게임 종료 처리, 이전 시도 조회를 동시에 진행하고 복기는 메모리에서 합친다.
-  const [{ data: winning }, , { data: previous }] = await Promise.all([
-    insertAttempt,
+  // 아직 진행 중일 때만 끝낸다: 정답이 두 번 제출돼도 점수·기록은 한 번만 남는다
+  const [{ data: finished }, { data: previous }] = await Promise.all([
     admin
       .from("games")
-      .update({ status: "won", score, finished_at: new Date().toISOString() })
-      .eq("id", id),
+      .update({ status: "won", score, finished_at: new Date().toISOString(), board: null })
+      .eq("id", id)
+      .eq("status", "playing")
+      .eq("wrong_guesses", game.wrong_guesses)
+      .eq("extra_hints_used", game.extra_hints_used)
+      .select("id"),
     admin
       .from("attempts")
       .select("guess, is_correct, created_at")
@@ -102,6 +113,8 @@ export async function POST(
       .order("created_at", { ascending: true })
       .returns<Pick<AttemptRow, "guess" | "is_correct" | "created_at">[]>(),
   ]);
+  if (!finished?.length) return jsonError(DUPLICATE_REQUEST, 409);
+  const { data: winning } = await recordAttempt();
 
   const attempts = [
     ...(previous ?? []),

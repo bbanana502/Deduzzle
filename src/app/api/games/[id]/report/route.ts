@@ -38,7 +38,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   // 같은 자릿수 · 같은 힌트 양끼리의 순위
   const same = () => {
-    let q = admin.from("games").select("id", { count: "exact", head: true }).eq("status", "won").eq("digit_count", game.digit_count);
+    let q = admin.from("games").select("id", { count: "exact", head: true }).eq("status", "won").eq("hidden", false).eq("digit_count", game.digit_count);
     if (levelSupported && game.hint_level) q = q.eq("hint_level", game.hint_level);
     return q;
   };

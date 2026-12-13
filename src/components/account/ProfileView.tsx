@@ -6,6 +6,10 @@ import { fetchProfile, type ProfileResponse } from "@/lib/api";
 import { fmtDuration, type GameRecord } from "@/lib/account";
 import { UsernameForm } from "./UsernameForm";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
+import { ProfileSkeleton } from "../feedback/skeletons";
+import { ErrorPanel } from "../feedback/ErrorPanel";
+import { ApiError } from "@/lib/api";
+import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 
 const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
 
@@ -55,7 +59,10 @@ export function ProfileView({ username }: { username: string }) {
   const [games, setGames] = useState<GameRecord[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { pending: loadingMore, run: runMore } = useSubmitLock();
+  const [moreError, setMoreError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const [notFound, setNotFound] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
   useEffect(() => {
@@ -67,26 +74,49 @@ export function ProfileView({ username }: { username: string }) {
         setGames(r.games);
         setNext(r.nextBefore);
       })
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "프로필을 불러오지 못했어요."));
+      .catch((e) => {
+        if (!alive) return;
+        setNotFound(e instanceof ApiError && e.status === 404);
+        setError(e instanceof Error ? e.message : "프로필을 불러오지 못했어요.");
+      });
     return () => {
       alive = false;
     };
-  }, [username]);
+  }, [username, retryTick]);
 
   async function loadMore() {
     if (!next) return;
-    setLoadingMore(true);
-    try {
-      const r = await fetchProfile(username, next);
-      setGames((g) => [...g, ...r.games]);
-      setNext(r.nextBefore);
-    } finally {
-      setLoadingMore(false);
-    }
+    await runMore(async () => {
+      setMoreError(false);
+      try {
+        const r = await fetchProfile(username, next);
+        setGames((g) => [...g, ...r.games]);
+        setNext(r.nextBefore);
+      } catch {
+        setMoreError(true);
+      }
+    });
   }
 
-  if (error) return <div className={`${card} p-8 text-center text-ink-500`}>{error}</div>;
-  if (!data) return <div className={`${card} h-64 animate-pulse`} />;
+  if (error) {
+    return (
+      <div className={card}>
+        {/* 없는 계정이면 다시 시도해도 같으므로 버튼 없이 */}
+        <ErrorPanel
+          message={error}
+          onRetry={
+            notFound
+              ? undefined
+              : () => {
+                  setError(null);
+                  setRetryTick((t) => t + 1);
+                }
+          }
+        />
+      </div>
+    );
+  }
+  if (!data) return <ProfileSkeleton />;
 
   const s = data.stats;
   const joined = new Date(data.joinedAt).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
@@ -180,7 +210,7 @@ export function ProfileView({ username }: { username: string }) {
               disabled={loadingMore}
               className="h-11 w-full rounded-2xl text-sm font-semibold text-sage-700 hover:bg-sage-50 disabled:opacity-60 dark:text-sage-300 dark:hover:bg-ink-800"
             >
-              {loadingMore ? "불러오는 중..." : "더 보기"}
+              {loadingMore ? "불러오는 중..." : moreError ? "못 불러왔어요 · 다시 시도" : "더 보기"}
             </button>
           </div>
         )}

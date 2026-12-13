@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { AttemptReview, CellFeedback } from "@/lib/puzzle/types";
 import type { HintLevel } from "@/lib/entry";
+import type { ActiveGame } from "@/lib/game/board";
 
 export type Difficulty = "easy" | "hard";
 
@@ -18,60 +19,6 @@ type Phase = "setup" | "playing" | "won";
 
 const emptyPencil = (n: number): Pencil => Array.from({ length: n }, () => Array(10).fill(false));
 const emptyGuess = (n: number): (number | null)[] => Array(n).fill(null);
-
-const SAVE_KEY = "deduzzle:saved-game";
-
-/** 저장 대상 필드 (서버의 게임은 그대로 남아 있으므로 같은 브라우저에서 이어서 풀 수 있다) */
-const SAVED_FIELDS = [
-  "gameId", "digitCount", "difficulty", "hintLevel", "hints", "checkedHints", "attempts",
-  "guess", "selected", "pencil", "freeNotes", "startedAt", "cellText", "baseHintCount", "nickname",
-] as const;
-type SavedGame = Pick<GameState, (typeof SAVED_FIELDS)[number]> & { savedAt: number; elapsedMs: number };
-
-/** 플레이어가 화면에서 바꾸는 것들 (저장하지 않으면 사라지는 것) */
-const BOARD_FIELDS = ["guess", "pencil", "cellText", "freeNotes", "checkedHints"] as const;
-
-/**
- * "저장 이후 보드에 바뀐 게 있는지" 비교용 서명.
- * 제출 기록·추가 힌트는 서버에 이미 남는 일이라 저장본에 자동 반영하므로 여기서 뺀다.
- */
-export function boardSignature(s: Pick<GameState, (typeof BOARD_FIELDS)[number]>): string {
-  return JSON.stringify(BOARD_FIELDS.map((k) => s[k]));
-}
-
-/** 제출·추가 힌트처럼 서버에 이미 기록된 일은 저장본에도 바로 반영 (안 그러면 이어할 때 점수·기록이 어긋남) */
-function syncServerFactsToSave(s: Pick<GameState, "gameId" | "attempts" | "hints" | "baseHintCount">) {
-  const saved = readSavedGame();
-  if (!saved || saved.gameId !== s.gameId) return;
-  try {
-    localStorage.setItem(
-      SAVE_KEY,
-      JSON.stringify({ ...saved, attempts: s.attempts, hints: s.hints, baseHintCount: s.baseHintCount })
-    );
-  } catch {
-    /* 무시 */
-  }
-}
-
-/** 저장된 게임 요약 (시작 화면의 "이어하기" 카드용). 없거나 읽을 수 없으면 null */
-export function readSavedGame(): SavedGame | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw) as SavedGame;
-    return data.gameId ? data : null;
-  } catch {
-    return null;
-  }
-}
-
-function clearSavedGame() {
-  try {
-    localStorage.removeItem(SAVE_KEY);
-  } catch {
-    /* 저장소를 못 쓰는 환경이면 무시 */
-  }
-}
 
 interface GameState {
   phase: Phase;
@@ -105,10 +52,6 @@ interface GameState {
   nickname: string;
   /** 정답을 맞힌 시각 (성적표의 걸린 시간) */
   finishedAt: number;
-  /** 마지막으로 저장한 시점의 보드 서명 (저장 안 했으면 null) */
-  lastSavedSig: string | null;
-  /** 판을 시작한 직후의 보드 서명 (아무것도 안 했으면 나갈 때 묻지 않으려고) */
-  startSig: string | null;
 
   startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hintLevel: HintLevel; hints: string[]; nickname: string }) => void;
   addHint: (text: string) => void;
@@ -129,16 +72,12 @@ interface GameState {
   toggleTextMode: () => void;
   setCellText: (pos: number, text: string) => void;
   setFreeNotes: (text: string) => void;
-  /** 이 브라우저에 현재 게임 저장. 성공 여부 반환 */
-  saveGame: () => boolean;
-  /** 저장된 게임 불러와서 이어하기 */
-  resumeGame: () => boolean;
-  /** 저장본 삭제 */
-  discardSaved: () => void;
+  /** 서버에 저장된 판을 불러와서 이어하기 */
+  resumeGame: (game: ActiveGame) => void;
   reset: () => void;
 }
 
-export const useGameStore = create<GameState>((set, get) => ({
+export const useGameStore = create<GameState>((set) => ({
   phase: "setup",
   gameId: null,
   digitCount: 5,
@@ -160,8 +99,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   baseHintCount: 0,
   nickname: "",
   finishedAt: 0,
-  lastSavedSig: null,
-  startSig: null,
 
   startGame: ({ gameId, digitCount, difficulty, hintLevel, hints, nickname }) => {
     const board = {
@@ -174,7 +111,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
     set({
       ...board,
-      startSig: boardSignature(board),
       phase: "playing",
       gameId,
       digitCount,
@@ -191,25 +127,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       baseHintCount: hints.length,
       nickname,
       finishedAt: 0,
-      lastSavedSig: null,
     });
   },
-  addHint: (text) => {
-    set((s) => ({ hints: [...s.hints, text] }));
-    syncServerFactsToSave(get());
-  },
+  addHint: (text) => set((s) => ({ hints: [...s.hints, text] })),
   toggleHintChecked: (index) =>
     set((s) => ({
       checkedHints: s.checkedHints.includes(index)
         ? s.checkedHints.filter((i) => i !== index)
         : [...s.checkedHints, index],
     })),
-  addAttempt: (attempt) => {
-    set((s) => ({ attempts: [attempt, ...s.attempts] }));
-    syncServerFactsToSave(get());
-  },
+  addAttempt: (attempt) => set((s) => ({ attempts: [attempt, ...s.attempts] })),
   win: (score, review) => {
-    clearSavedGame();
     set({ phase: "won", score, review, finishedAt: Date.now() });
   },
 
@@ -266,42 +194,35 @@ export const useGameStore = create<GameState>((set, get) => ({
       return { cellText };
     }),
   setFreeNotes: (text) => set({ freeNotes: text }),
-  saveGame: () => {
-    const s = get();
-    if (s.phase !== "playing" || !s.gameId) return false;
-    const data = Object.fromEntries(SAVED_FIELDS.map((k) => [k, s[k]])) as Omit<SavedGame, "savedAt" | "elapsedMs">;
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, savedAt: Date.now(), elapsedMs: Date.now() - s.startedAt }));
-      set({ lastSavedSig: boardSignature(s) });
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  resumeGame: () => {
-    const saved = readSavedGame();
-    if (!saved) return false;
-    const { elapsedMs, ...rest } = saved;
-    delete (rest as Partial<SavedGame>).savedAt;
-    // 칸 이름(a, b, c…)이 없던 예전 저장본이면 붙여 준다
-    if (!rest.cellText?.some(Boolean)) rest.cellText = Array.from({ length: rest.digitCount }, (_, i) => "abcdefgh"[i]);
-    rest.hintLevel ??= "few";
+  resumeGame: (game) => {
+    const n = game.digitCount;
+    const board = game.board;
     set({
-      ...rest,
       phase: "playing",
+      gameId: game.gameId,
+      digitCount: n,
+      difficulty: "hard",
+      hintLevel: game.hintLevel,
+      hints: game.hints,
+      baseHintCount: game.baseHintCount,
+      attempts: game.attempts.map((guess) => ({ guess, correct: false })),
+      nickname: game.nickname,
+      guess: board?.guess ?? emptyGuess(n),
+      selected: board?.selected ?? 0,
+      pencil: board?.pencil ?? emptyPencil(n),
+      // 칸 이름(a, b, c…)이 없으면 붙여 준다
+      cellText: board?.cellText?.some(Boolean) ? board.cellText : Array.from({ length: n }, (_, i) => "abcdefgh"[i]),
+      freeNotes: board?.freeNotes ?? "",
+      checkedHints: board?.checkedHints ?? [],
       // 저장해 둔 동안의 시간은 빼고 이어서 잰다
-      startedAt: Date.now() - elapsedMs,
+      startedAt: Date.now() - (board?.elapsedMs ?? 0),
       score: null,
       review: null,
       pencilMode: false,
       textMode: false,
-      // 불러온 직후는 저장본과 같은 상태
-      lastSavedSig: boardSignature(rest),
-      startSig: null,
+      finishedAt: 0,
     });
-    return true;
   },
-  discardSaved: () => clearSavedGame(),
   reset: () =>
     set({
       phase: "setup",
@@ -320,6 +241,5 @@ export const useGameStore = create<GameState>((set, get) => ({
       cellText: [],
       textMode: false,
       baseHintCount: 0,
-      lastSavedSig: null,
     }),
 }));
