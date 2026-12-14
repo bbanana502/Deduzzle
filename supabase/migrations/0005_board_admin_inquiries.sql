@@ -1,3 +1,5 @@
+-- 이 파일은 여러 번 실행해도 안전하다 (이미 실행했다면 다시 실행하면 빠진 부분만 추가된다).
+
 -- 1) 진행 중인 판의 보드(입력·메모·시간)를 서버에 자동 저장한다.
 --    새로고침하거나 다른 기기에서 들어와도 그대로 이어서 풀 수 있게.
 alter table games add column if not exists board jsonb;
@@ -34,6 +36,11 @@ create table if not exists inquiries (
 );
 create index if not exists inquiries_status_created_idx on inquiries (status, created_at desc);
 create index if not exists inquiries_user_created_idx on inquiries (user_id, created_at desc);
+
+-- 문의 게시판: 공개글은 누구나 읽고, 비밀글(is_private)은 작성자와 관리자만 읽는다.
+-- 이미 있던 문의는 비공개로 보냈던 것이니 기본값을 true로 두어 그대로 비밀글이 된다. (새 글은 API가 항상 값을 정해서 넣는다)
+alter table inquiries add column if not exists is_private boolean not null default true;
+create index if not exists inquiries_created_idx on inquiries (created_at desc);
 
 -- 다른 테이블과 같이 정책 없이 RLS만 켠다: 클라이언트 직접 접근은 전부 막히고 서버(service_role)만 읽고 쓴다.
 alter table inquiries enable row level security;

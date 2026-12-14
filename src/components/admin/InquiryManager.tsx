@@ -20,13 +20,13 @@ const STATUS_STYLE: Record<InquiryStatus, string> = {
   closed: "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400",
 };
 
-/** 문의 하나: 내용 + 답변 작성 + 상태 바꾸기 (저장 중에는 잠금) */
+/** 문의 하나: 내용 + 답변 작성 + 상태 바꾸기 + 공개글을 비밀글로 돌리기 (저장 중에는 잠금) */
 function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: AdminInquiry) => void }) {
   const [reply, setReply] = useState(item.reply ?? "");
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useSubmitLock();
 
-  const save = (patch: { reply?: string; status?: InquiryStatus }) =>
+  const save = (patch: { reply?: string; status?: InquiryStatus; isPrivate?: true }) =>
     run(async () => {
       setError(null);
       try {
@@ -43,6 +43,11 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={`rounded-full px-2.5 py-0.5 font-bold ${STATUS_STYLE[item.status]}`}>{INQUIRY_STATUS_LABEL[item.status]}</span>
         <span className="rounded-full bg-ink-100 px-2.5 py-0.5 font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300">{INQUIRY_CATEGORY_LABEL[item.category]}</span>
+        {item.is_private ? (
+          <span className="rounded-full bg-mustard-100 px-2.5 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200">🔒 비밀글</span>
+        ) : (
+          <span className="rounded-full px-2.5 py-0.5 font-semibold text-ink-500 ring-1 ring-ink-200 dark:text-ink-400 dark:ring-ink-700">공개글</span>
+        )}
         <span className="font-semibold text-ink-700 dark:text-ink-200">{item.nickname ?? "이름 없음"}</span>
         {item.email && (
           <a href={`mailto:${item.email}`} className="text-sage-700 hover:underline dark:text-sage-300">
@@ -57,11 +62,22 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
         onChange={(e) => setReply(e.target.value)}
         maxLength={INQUIRY_REPLY_MAX_LENGTH}
         rows={3}
-        placeholder="답변 (문의한 사람의 문의 내역에 보여요)"
+        placeholder={item.is_private ? "답변 (작성자에게만 보여요)" : "답변 (공개글이라 게시판에서 누구나 볼 수 있어요)"}
         className="w-full rounded-2xl border border-ink-200 bg-paper p-3 text-sm focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
       />
       {error && <p className="text-sm text-clay-600">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
+        {!item.is_private && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => save({ isPrivate: true })}
+            title="개인정보가 적힌 공개글을 게시판에서 가립니다. 작성자는 계속 볼 수 있어요."
+            className="mr-auto h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800"
+          >
+            🔒 비밀글로 돌리기
+          </button>
+        )}
         {item.status !== "closed" ? (
           <button type="button" disabled={pending} onClick={() => save({ status: "closed" })} className="h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800">
             닫기

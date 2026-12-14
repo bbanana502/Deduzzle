@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const status = request.nextUrl.searchParams.get("status");
   let query = createAdminClient()
     .from("inquiries")
-    .select("id, nickname, email, category, message, status, reply, replied_at, created_at, updated_at")
+    .select("id, nickname, email, category, message, status, reply, replied_at, is_private, created_at, updated_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status === "open" || status === "answered" || status === "closed") query = query.eq("status", status);

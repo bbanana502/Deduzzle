@@ -50,6 +50,6 @@ export function fetchAdminInquiries(status: InquiryStatus | "all") {
   return request<{ inquiries: AdminInquiry[] }>(`/api/admin/inquiries?status=${status}`, { cache: "no-store" }).then((r) => r.inquiries);
 }
 
-export function updateInquiry(id: string, patch: { status?: InquiryStatus; reply?: string }) {
+export function updateInquiry(id: string, patch: { status?: InquiryStatus; reply?: string; isPrivate?: true }) {
   return request<{ inquiry: AdminInquiry }>(`/api/admin/inquiries/${id}`, { method: "PATCH", json: patch }).then((r) => r.inquiry);
 }

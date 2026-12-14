@@ -4,13 +4,14 @@ import { useState } from "react";
 import { sendInquiry } from "@/lib/api";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
-import { INQUIRY_CATEGORIES, INQUIRY_MAX_LENGTH, validateInquiry, type Inquiry, type InquiryCategory } from "@/lib/inquiry";
+import { INQUIRY_CATEGORIES, INQUIRY_MAX_LENGTH, validateInquiry, type BoardInquiry, type InquiryCategory } from "@/lib/inquiry";
 
-/** 문의 보내기. 보내는 중에는 버튼을 잠가서 여러 번 눌러도 한 건만 접수된다 */
-export function ContactForm({ onSent }: { onSent: (inquiry: Inquiry) => void }) {
+/** 문의 올리기 (공개글 / 비밀글). 보내는 중에는 버튼을 잠가서 여러 번 눌러도 한 건만 접수된다 */
+export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => void }) {
   const [category, setCategory] = useState<InquiryCategory>("bug");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const { pending, run } = useSubmitLock();
@@ -22,7 +23,7 @@ export function ContactForm({ onSent }: { onSent: (inquiry: Inquiry) => void }) 
       setError(null);
       try {
         await ensureSession();
-        const inquiry = await sendInquiry({ category, message: message.trim(), email: email.trim() || undefined });
+        const inquiry = await sendInquiry({ category, message: message.trim(), email: email.trim() || undefined, isPrivate });
         setMessage("");
         setSent(true);
         onSent(inquiry);
@@ -86,13 +87,30 @@ export function ContactForm({ onSent }: { onSent: (inquiry: Inquiry) => void }) 
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           maxLength={200}
-          placeholder="비워 두면 아래 문의 내역에서 답변을 확인할 수 있어요"
+          placeholder="공개되지 않아요. 비워 두면 아래 게시판에서 답변을 확인할 수 있어요"
           className="h-12 w-full rounded-2xl border-2 border-ink-200 bg-paper px-4 focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
         />
       </label>
 
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-ink-50 p-4 dark:bg-ink-800/60">
+        <input
+          type="checkbox"
+          checked={isPrivate}
+          onChange={(e) => setIsPrivate(e.target.checked)}
+          className="mt-0.5 size-5 shrink-0 accent-sage-600"
+        />
+        <span className="flex flex-col gap-0.5">
+          <span className="text-[15px] font-bold text-ink-800 dark:text-ink-100">🔒 비밀글로 올리기</span>
+          <span className="text-sm text-ink-500 dark:text-ink-400">
+            {isPrivate
+              ? "나와 관리자만 내용과 답변을 볼 수 있어요. 다른 사람에게는 \"비밀글\"로만 보여요."
+              : "공개글은 문의 게시판에서 누구나 볼 수 있어요. 개인정보가 들어 있다면 비밀글로 올려 주세요."}
+          </span>
+        </span>
+      </label>
+
       {error && <p className="whitespace-pre-line text-sm text-clay-600">{error}</p>}
-      {sent && <p role="status" className="text-sm font-semibold text-sage-700 dark:text-sage-300">문의를 보냈어요. 답변이 오면 아래 문의 내역에 보여요.</p>}
+      {sent && <p role="status" className="text-sm font-semibold text-sage-700 dark:text-sage-300">문의를 올렸어요. 답변이 오면 아래 게시판의 내 글에 보여요.</p>}
 
       <button
         type="submit"
@@ -100,7 +118,7 @@ export function ContactForm({ onSent }: { onSent: (inquiry: Inquiry) => void }) 
         aria-busy={pending}
         className="h-14 rounded-2xl bg-sage-600 text-lg font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60"
       >
-        {pending ? "보내는 중..." : "문의 보내기"}
+        {pending ? "올리는 중..." : isPrivate ? "비밀글로 문의 올리기" : "문의 올리기"}
       </button>
     </form>
   );

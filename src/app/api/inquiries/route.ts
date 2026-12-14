@@ -1,29 +1,46 @@
+import type { NextRequest } from "next/server";
 import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isInquiryCategory, validateInquiry, type Inquiry } from "@/lib/inquiry";
+import { INQUIRY_BOARD_PAGE_SIZE, isInquiryCategory, toBoardInquiry, validateInquiry, type InquiryRow } from "@/lib/inquiry";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
 
-const COLUMNS = "id, category, message, status, reply, replied_at, created_at";
+/** 게시판으로 내보낼 때도 이 컬럼만 읽는다 (email은 아예 읽지 않는다) */
+const COLUMNS = "id, user_id, nickname, category, message, status, reply, replied_at, is_private, created_at";
 /** 10분에 3건까지 */
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 3;
 
-/** 내가 보낸 문의와 답변 (최근 20건) */
-export async function GET() {
+/**
+ * 문의 게시판 (최신순 20건씩, ?before=<created_at>로 다음 쪽, ?mine=1이면 내 글만).
+ * 남의 비밀글은 toBoardInquiry가 닉네임·내용·답변을 지운 뒤에 내보낸다.
+ */
+export async function GET(request: NextRequest) {
   const auth = await getAuthInfo();
-  if (!auth) return jsonNoStore({ inquiries: [] });
-  const { data, error } = await createAdminClient()
+  const viewerId = auth?.userId ?? null;
+  const params = request.nextUrl.searchParams;
+  const mine = params.get("mine") === "1";
+  if (mine && !viewerId) return jsonNoStore({ inquiries: [], nextCursor: null });
+
+  let query = createAdminClient()
     .from("inquiries")
     .select(COLUMNS)
-    .eq("user_id", auth.userId)
     .order("created_at", { ascending: false })
-    .limit(20)
-    .returns<Inquiry[]>();
-  if (error) return jsonError("문의 내역을 불러오지 못했어요.", 500);
-  return jsonNoStore({ inquiries: data ?? [] });
+    .limit(INQUIRY_BOARD_PAGE_SIZE + 1);
+  if (mine && viewerId) query = query.eq("user_id", viewerId);
+  const before = params.get("before");
+  if (before && !Number.isNaN(Date.parse(before))) query = query.lt("created_at", before);
+
+  const { data, error } = await query.returns<InquiryRow[]>();
+  if (error) return jsonError("문의 게시판을 불러오지 못했어요.", 500);
+  const rows = data ?? [];
+  const page = rows.slice(0, INQUIRY_BOARD_PAGE_SIZE);
+  return jsonNoStore({
+    inquiries: page.map((row) => toBoardInquiry(row, viewerId)),
+    nextCursor: rows.length > INQUIRY_BOARD_PAGE_SIZE ? page[page.length - 1].created_at : null,
+  });
 }
 
-/** 문의 보내기 (게스트도 가능, 답변은 이 브라우저의 문의 내역 또는 이메일로) */
+/** 문의 올리기 ({ category, message, email?, isPrivate }). 게스트도 가능 */
 export async function POST(request: Request) {
   const [auth, body] = await Promise.all([getAuthInfo(), request.json().catch(() => null)]);
   if (!auth) return jsonError("로그인이 필요합니다.", 401);
@@ -31,6 +48,7 @@ export async function POST(request: Request) {
   const message = typeof body?.message === "string" ? body.message : "";
   const email = typeof body?.email === "string" ? body.email : "";
   const category = isInquiryCategory(body?.category) ? body.category : "other";
+  const isPrivate = body?.isPrivate === true;
   const invalid = validateInquiry({ message, email });
   if (invalid) return jsonError(invalid, 400);
 
@@ -50,9 +68,10 @@ export async function POST(request: Request) {
       email: email.trim() || null,
       category,
       message: message.trim(),
+      is_private: isPrivate,
     })
     .select(COLUMNS)
-    .single<Inquiry>();
+    .single<InquiryRow>();
   if (error || !data) return jsonError("문의를 보내지 못했어요.", 500);
-  return jsonNoStore({ inquiry: data }, { status: 201 });
+  return jsonNoStore({ inquiry: toBoardInquiry(data, auth.userId) }, { status: 201 });
 }

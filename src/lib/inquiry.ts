@@ -15,18 +15,59 @@ export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { open: "답�
 export const INQUIRY_MAX_LENGTH = 2000;
 export const INQUIRY_REPLY_MAX_LENGTH = 2000;
 
-export type Inquiry = {
+/** DB의 문의 한 줄 (서버 안에서만 쓴다: user_id·email은 게시판으로 내보내지 않는다) */
+export type InquiryRow = {
   id: string;
+  user_id: string;
+  nickname: string | null;
   category: InquiryCategory;
   message: string;
   status: InquiryStatus;
   reply: string | null;
   replied_at: string | null;
+  is_private: boolean;
   created_at: string;
 };
 
-/** 관리자 화면에서는 보낸 사람 정보까지 */
-export type AdminInquiry = Inquiry & { nickname: string | null; email: string | null; updated_at: string };
+/**
+ * 문의 게시판에 보이는 글.
+ * 남의 비밀글은 서버에서 닉네임·내용·답변을 비워서 보낸다 (message === null 이면 "비밀글").
+ */
+export type BoardInquiry = {
+  id: string;
+  category: InquiryCategory;
+  status: InquiryStatus;
+  is_private: boolean;
+  mine: boolean;
+  nickname: string | null;
+  message: string | null;
+  reply: string | null;
+  replied_at: string | null;
+  created_at: string;
+};
+
+export const INQUIRY_BOARD_PAGE_SIZE = 20;
+
+/** 보는 사람(viewerId)에 따라 게시판에 내보낼 모양으로 바꾼다. 비밀글은 작성자 본인에게만 내용이 보인다 */
+export function toBoardInquiry(row: InquiryRow, viewerId: string | null): BoardInquiry {
+  const mine = viewerId !== null && row.user_id === viewerId;
+  const visible = !row.is_private || mine;
+  return {
+    id: row.id,
+    category: row.category,
+    status: row.status,
+    is_private: row.is_private,
+    mine,
+    nickname: visible ? row.nickname : null,
+    message: visible ? row.message : null,
+    reply: visible ? row.reply : null,
+    replied_at: row.replied_at,
+    created_at: row.created_at,
+  };
+}
+
+/** 관리자 화면에서는 보낸 사람 정보까지 전부 */
+export type AdminInquiry = Omit<InquiryRow, "user_id"> & { email: string | null; updated_at: string };
 
 export function isInquiryCategory(v: unknown): v is InquiryCategory {
   return INQUIRY_CATEGORIES.some((c) => c.value === v);
