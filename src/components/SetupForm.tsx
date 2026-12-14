@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuthUser } from "@/lib/supabase/auth";
-import { useGameStore } from "@/store/gameStore";
 import { useWarm } from "@/lib/useWarm";
-import { ensureSession } from "@/lib/supabase/ensureSession";
-import { startGame, type HintAmount } from "@/lib/api";
-import { writeLastSetup } from "@/lib/entry";
+import type { HintAmount } from "@/lib/api";
+import { useStartGame } from "@/lib/hooks/useStartGame";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
 
 const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
@@ -24,11 +22,11 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
   const [hintAmount, setHintAmount] = useState<HintAmount | null>(null);
   const [digitCount, setDigitCount] = useState<number | null>(null);
   const [nickname, setNickname] = useState("");
-  const [loading, setLoading] = useState(false);
+  // 더블 클릭·Enter 연타에도 시작 요청은 한 번만 (useStartGame 참고)
+  const { pending: loading, start } = useStartGame();
   const [error, setError] = useState<string | null>(null);
   // 게임 만드는 서버 예열 (첫 "게임 시작"이 느려지지 않게)
   useWarm("/api/games");
-  const storeStart = useGameStore((s) => s.startGame);
   const user = useAuthUser();
 
   // Google로 로그인했으면 닉네임 칸을 Google 이름으로 채워둔다 (직접 고친 값은 덮어쓰지 않음)
@@ -56,18 +54,11 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
       document.getElementById("nickname")?.focus();
       return;
     }
-    setLoading(true);
     setError(null);
     try {
-      await ensureSession();
-      // 힌트는 최소 조합을 기본으로, 고른 양만큼 서버가 더 얹어 준다
-      const res = await startGame({ digitCount, hintCount: 1, difficulty: "hard", nickname: trimmed, hintAmount });
-      writeLastSetup({ digitCount, hintAmount });
-      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hintLevel: res.hintLevel ?? hintAmount, hints: res.hints, nickname: trimmed });
+      await start({ digitCount, hintAmount, nickname: trimmed });
     } catch (e) {
       setError(e instanceof Error ? e.message : "게임을 시작하지 못했습니다.");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -165,6 +156,7 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
         onClick={handleStart}
         disabled={loading}
         aria-disabled={missing}
+        aria-busy={loading}
         className="h-16 rounded-2xl bg-sage-600 text-xl font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60 aria-disabled:opacity-60"
       >
         {loading ? "퍼즐 만드는 중..." : "게임 시작"}

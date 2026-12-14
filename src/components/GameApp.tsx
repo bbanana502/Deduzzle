@@ -16,6 +16,8 @@ import { signOut, useAuthUser } from "@/lib/supabase/auth";
 import { readEntryChoice, readLastSetup, writeEntryChoice, type EntryChoice, type LastSetup } from "@/lib/entry";
 import { useAccount } from "@/lib/useAccount";
 import { CreateAccountCard } from "./account/CreateAccountCard";
+import { useRestoreAfterReload } from "@/lib/hooks/useRestoreAfterReload";
+import { PlaySkeleton, SetupSkeleton } from "./feedback/skeletons";
 
 export function GameApp() {
   const phase = useGameStore((s) => s.phase);
@@ -25,6 +27,8 @@ export function GameApp() {
   const router = useRouter();
   const user = useAuthUser();
   const { me, setMe } = useAccount(user);
+  // 새로고침했으면 풀던 판으로 바로 복원
+  const restoring = useRestoreAfterReload();
   // undefined = 아직 localStorage를 못 읽음 (서버 렌더 / 첫 렌더)
   const [choice, setChoice] = useState<EntryChoice | undefined>(undefined);
 
@@ -56,6 +60,7 @@ export function GameApp() {
     setChoice("anon");
   };
 
+  if (restoring) return <PlaySkeleton />;
   if (entry !== "app" && phase === "setup") return <div className="min-h-dvh" />;
 
   return (
@@ -82,7 +87,7 @@ export function GameApp() {
       {/* Google로 처음 로그인했으면 계정 이름부터 정한다 */}
       {phase === "setup" && loggedIn && me === undefined ? (
         // 계정 확인 전에는 설정 화면을 먼저 보여주지 않는다 (계정 만들기가 늦게 튀어나오지 않게)
-        <div className="mx-auto h-96 w-full max-w-md animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />
+        <SetupSkeleton />
       ) : phase === "setup" && loggedIn && me && me.accountsReady && !me.username ? (
         <CreateAccountCard user={user!} onCreated={(username) => setMe({ ...me, username })} />
       ) : (
@@ -105,6 +110,18 @@ export function GameApp() {
           <Link href="/privacy" className="underline-offset-2 hover:underline">
             개인정보처리방침
           </Link>
+          <span className="mx-2">·</span>
+          <Link href="/contact" className="underline-offset-2 hover:underline">
+            문의하기
+          </Link>
+          {me?.isAdmin && (
+            <>
+              <span className="mx-2">·</span>
+              <Link href="/admin" className="underline-offset-2 hover:underline">
+                관리자
+              </Link>
+            </>
+          )}
         </footer>
       )}
     </div>

@@ -7,6 +7,7 @@ import { useAccount } from "@/lib/useAccount";
 import { CreateAccountCard } from "./CreateAccountCard";
 import { GoogleMark } from "../auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "../auth/useLoginFlow";
+import { ProfileSkeleton } from "../feedback/skeletons";
 
 /** /me: 계정이 있으면 내 프로필로, 이름이 없으면 계정 만들기, 게스트면 로그인 안내 */
 export function MyAccount() {
@@ -27,7 +28,7 @@ export function MyAccount() {
   }, [me?.username]);
 
   if (user === undefined || me === undefined || me?.username) {
-    return <div className="h-64 animate-pulse rounded-3xl bg-ink-100 dark:bg-ink-800" />;
+    return <ProfileSkeleton />;
   }
   if (user && !user.isAnonymous) {
     return <CreateAccountCard user={user} onCreated={goNext} />;
