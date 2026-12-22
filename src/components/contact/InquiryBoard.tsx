@@ -185,6 +185,7 @@ function BoardItem({ it, q, onChange }: { it: BoardInquiry; q?: string; onChange
 export function InquiryBoard({
   tab,
   onTab,
+  unread = 0,
   search,
   onSearch,
   filters,
@@ -201,6 +202,8 @@ export function InquiryBoard({
 }: {
   tab: BoardTab;
   onTab: (tab: BoardTab) => void;
+  /** 내 문의에 새로 달린 답변 수 */
+  unread?: number;
   search: string;
   onSearch: (q: string) => void;
   filters: Omit<BoardFilters, "mine">;
@@ -232,6 +235,11 @@ export function InquiryBoard({
               }`}
             >
               {t.label}
+              {t.value === "mine" && unread > 0 && (
+                <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-clay-500 px-1.5 text-[11px] font-bold text-white" aria-label={`새 답변 ${unread}개`}>
+                  {unread}
+                </span>
+              )}
             </button>
           ))}
         </div>

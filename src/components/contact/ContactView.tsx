@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchInquiryBoard, type BoardFilters } from "@/lib/api";
 import type { BoardInquiry } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
+import { markRepliesSeen, useUnreadReplies } from "@/lib/useUnreadReplies";
 import { ContactForm } from "./ContactForm";
 import { InquiryBoard, type BoardTab } from "./InquiryBoard";
 
@@ -30,6 +31,12 @@ export function ContactView() {
     const id = setTimeout(() => setFilters((f) => (f.q === search.trim() ? f : { ...f, q: search.trim() })), 300);
     return () => clearTimeout(id);
   }, [search]);
+
+  const unread = useUnreadReplies();
+  // 내 문의를 열면 새 답변 알림을 지운다
+  useEffect(() => {
+    if (tab === "mine") markRepliesSeen();
+  }, [tab]);
 
   const query: BoardFilters = { ...filters, mine: tab === "mine" };
 
@@ -71,6 +78,7 @@ export function ContactView() {
       <InquiryBoard
         tab={tab}
         onTab={setTab}
+        unread={tab === "mine" ? 0 : unread}
         search={search}
         onSearch={setSearch}
         filters={filters}

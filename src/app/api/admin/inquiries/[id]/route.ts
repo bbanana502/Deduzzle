@@ -1,7 +1,10 @@
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyUser } from "@/lib/server/notify";
+import { replyMail } from "@/lib/inquiryMail";
 import { requireAdminApi } from "@/lib/server/admin";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
-import { INQUIRY_REPLY_MAX_LENGTH, type AdminInquiry } from "@/lib/inquiry";
+import { INQUIRY_REPLY_MAX_LENGTH, inquiryTitle, type AdminInquiry } from "@/lib/inquiry";
 
 /**
  * 답변 달기 / 상태 바꾸기 / 비밀글로 돌리기 ({ reply?, status?, isPrivate: true }).
@@ -31,9 +34,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .from("inquiries")
     .update(patch)
     .eq("id", id)
-    .select("id, nickname, email, category, message, status, reply, replied_at, is_private, created_at, updated_at")
+    .select("id, nickname, email, category, title, message, status, reply, replied_at, is_private, created_at, updated_at")
     .maybeSingle<AdminInquiry>();
   if (error) return jsonError("저장하지 못했어요.", 500);
   if (!data) return jsonError("없는 문의예요.", 404);
+
+  // 새 답변이면 문의한 사람에게 메일 (답장 받을 메일을 적었고, 발송 도메인이 설정돼 있을 때만)
+  const newReply = typeof patch.reply === "string" && patch.reply;
+  if (newReply && data.email) {
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    after(() => notifyUser(data.email!, replyMail({ title: inquiryTitle(data), reply: newReply, boardUrl: `${origin}/contact?tab=mine` })));
+  }
   return jsonNoStore({ inquiry: data });
 }
