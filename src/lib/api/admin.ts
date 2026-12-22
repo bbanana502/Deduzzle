@@ -97,7 +97,8 @@ export type AdminAccount = {
   username: string | null;
   nickname: string | null;
   email: string | null;
-  isAdmin: boolean;
+  /** 지금 관리자로 로그인해 있는 계정 */
+  isMe: boolean;
   createdAt: string;
   lastSignInAt: string | null;
   played: number;

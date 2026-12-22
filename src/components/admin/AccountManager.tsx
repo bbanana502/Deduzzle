@@ -187,7 +187,7 @@ export function AccountManager() {
                             ) : (
                               a.nickname ?? (a.kind === "guest" ? "게스트" : "이름 없음")
                             )}
-                            {a.isAdmin && <span className="rounded bg-clay-100 px-1.5 text-[10px] font-bold text-clay-700">관리자</span>}
+                            {a.isMe && <span className="rounded bg-clay-100 px-1.5 text-[10px] font-bold text-clay-700">지금 관리자 로그인</span>}
                           </span>
                           <span className="block truncate text-xs text-ink-400">{a.email ?? (a.kind === "guest" ? "로그인 안 한 임시 계정" : "")}</span>
                         </span>
@@ -199,7 +199,7 @@ export function AccountManager() {
                     <td className="px-2 py-3 text-xs text-ink-500">{ago(a.lastPlayed)}</td>
                     <td className="px-2 py-3 text-xs text-ink-500">{new Date(a.createdAt).toLocaleDateString("ko-KR")}</td>
                     <td className="px-5 py-3 text-right">
-                      {!a.isAdmin && (
+                      {!a.isMe && (
                         <button
                           type="button"
                           onClick={() => setToDelete(a)}
