@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -50,7 +51,7 @@ export function SessionTimer() {
       }`}
       title="관리자 로그인은 1시간 동안 유지돼요"
     >
-      <span aria-hidden>⏳</span>
+      <Icon name="hourglass" className="h-3.5 w-3.5" />
       <span className="tabular-nums" aria-label={`자동 로그아웃까지 ${mmss(left)}`}>
         {mmss(left)}
       </span>

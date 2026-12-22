@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useGameStore } from "@/store/gameStore";
 import { withLetters } from "@/lib/puzzle/letters";
 
@@ -44,7 +45,7 @@ export function HintList() {
                   className={`mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold no-underline
                     ${done ? "bg-sage-600 text-white" : "bg-paper text-sage-600 shadow-sm dark:bg-ink-700 dark:text-sage-300"}`}
                 >
-                  {done ? "✓" : i + 1}
+                  {done ? <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                 </span>
                 <span>
                   {i >= base && (

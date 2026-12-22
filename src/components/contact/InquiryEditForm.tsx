@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import {
@@ -92,7 +93,7 @@ export function InquiryEditForm({
       </label>
       <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-600 dark:text-ink-300">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="h-4 w-4 accent-sage-600" />
-        🔒 비밀글 (나와 관리자만 보기)
+        <Icon name="lock" className="h-3.5 w-3.5" />비밀글 (나와 관리자만 보기)
       </label>
       {error && <p className="text-xs text-clay-600">{error}</p>}
       <div className="flex justify-end gap-2">
