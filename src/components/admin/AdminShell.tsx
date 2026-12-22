@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "../Logo";
+import { AdminLogout } from "./AdminLogout";
 
 const TABS = [
   { href: "/admin", label: "요약" },
@@ -17,7 +18,10 @@ export function AdminShell({ active, email, children }: { active: (typeof TABS)[
           Deduzzle
           <span className="rounded-full bg-clay-100 px-2.5 py-0.5 text-xs font-bold text-clay-700 dark:bg-clay-950 dark:text-clay-300">관리자</span>
         </Link>
-        {email && <span className="text-sm text-ink-500 dark:text-ink-400">{email}</span>}
+        <div className="flex items-center gap-3">
+          {email && <span className="text-sm text-ink-500 dark:text-ink-400">{email}</span>}
+          <AdminLogout />
+        </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto rounded-2xl bg-ink-100 p-1 dark:bg-ink-800">
         {TABS.map((t) => (

@@ -164,6 +164,7 @@ export function LeaderboardView() {
                   <th className="px-2 py-2 text-right">시도</th>
                   <th className="px-2 py-2 pr-4 text-right">추가 힌트</th>
                 </tr>
+                
               </thead>
               <tbody>
                 {data.entries.map((e) => (

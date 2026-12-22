@@ -1,15 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { jsonError } from "./http";
+import { adminFromCookie, adminPasswordEnabled } from "./adminPassword";
 
 export type AdminUser = { userId: string; email: string | null };
 
 /**
- * 요청자가 관리자인지 서버에서 확인한다. 두 단계:
+ * 요청자가 관리자인지 서버에서 확인한다.
+ * 이메일·비밀번호 로그인 쿠키(adminPassword.ts)가 유효하면 관리자다. 아니면 Google 계정 권한을 두 단계로 본다:
  * 1. 로그인 토큰(JWT)의 서명을 검증하고(getClaims) 토큰 안의 app_metadata.role 이 "admin" 인지 본다.
  *    app_metadata는 사용자가 스스로 바꿀 수 없어서(service_role 전용) 토큰만으로 위조할 수 없다.
  * 2. 토큰은 최대 1시간 유효하므로, 권한을 뺏었을 때 바로 막히도록 DB(auth.users)의 최신 값과 한 번 더 맞춘다.
@@ -17,6 +19,10 @@ export type AdminUser = { userId: string; email: string | null };
  */
 // cache: 한 요청 안에서 페이지·메타데이터가 함께 불러도 확인은 한 번만
 export const getAdmin = cache(async (): Promise<AdminUser | null> => {
+  // 0. 이메일·비밀번호로 로그인한 관리자 (/admin/login)
+  const passwordAdmin = await adminFromCookie();
+  if (passwordAdmin) return { userId: "password-admin", email: passwordAdmin };
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
@@ -37,7 +43,7 @@ export async function requireAdminApi(): Promise<{ admin: AdminUser; denied?: ne
   if (admin) return { admin };
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  return { denied: data?.claims?.sub ? jsonError("권한이 없습니다.", 403) : jsonError("로그인이 필요합니다.", 401) };
+  return { denied: data?.claims?.sub ? jsonError("권한이 없습니다.", 403) : jsonError("관리자 로그인이 필요합니다.", 401) };
 }
 
 /**
@@ -46,7 +52,11 @@ export async function requireAdminApi(): Promise<{ admin: AdminUser; denied?: ne
  */
 export async function requireAdminPage(): Promise<AdminUser> {
   const admin = await getAdmin();
-  if (!admin) notFound();
+  // 관리자 아니면 로그인 화면으로 (비밀번호 로그인을 쓰지 않으면 예전처럼 404)
+  if (!admin) {
+    if (adminPasswordEnabled()) redirect("/admin/login");
+    notFound();
+  }
   return admin;
 }
 

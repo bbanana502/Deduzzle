@@ -312,6 +312,9 @@ export function WelcomeScreen() {
           <Link href="/contact" className="underline-offset-2 hover:text-ink-600 hover:underline">
             문의하기
           </Link>
+          <Link href="/admin/login" className="underline-offset-2 hover:text-ink-600 hover:underline">
+            관리자
+          </Link>
         </div>
       </section>
     </div>
