@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStartGame } from "@/lib/hooks/useStartGame";
 import Link from "next/link";
 import { useGameStore } from "@/store/gameStore";
@@ -10,6 +10,13 @@ import { ReportCard } from "./ReportCard";
 
 /** 정답 화면: 성적표 + 복기. 아래쪽에 항상 보이는 [같은 설정으로 새 게임] [설정 바꾸기] 막대 */
 export function ReviewBoard() {
+  // 아래 고정 막대가 있는 동안 떠 있는 문의하기 버튼을 그 위로 올린다 (globals.css)
+  useEffect(() => {
+    document.body.dataset.bottomBar = "1";
+    return () => {
+      delete document.body.dataset.bottomBar;
+    };
+  }, []);
   const review = useGameStore((s) => s.review);
   const reset = useGameStore((s) => s.reset);
   const digitCount = useGameStore((s) => s.digitCount);

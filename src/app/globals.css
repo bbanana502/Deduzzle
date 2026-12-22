@@ -303,3 +303,8 @@ summary,
 label[for] {
   cursor: pointer;
 }
+
+/* 떠 있는 문의하기 버튼: 화면 아래 고정 막대(정답 화면)가 있으면 그 위로 */
+body[data-bottom-bar] .contact-fab {
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+}
