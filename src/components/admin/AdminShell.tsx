@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "../Logo";
 import { AdminLogout } from "./AdminLogout";
+import { SessionTimer } from "./SessionTimer";
 import { InquiryBadge } from "./InquiryAlert";
 
 const TABS = [
@@ -15,12 +16,12 @@ export function AdminShell({ active, email, children }: { active: (typeof TABS)[
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/admin" className="inline-flex items-center gap-3 text-2xl font-bold tracking-tight text-ink-900 dark:text-white">
-          <Logo size={36} className="rounded-xl" />
-          Deduzzle
-          <span className="rounded-full bg-clay-100 px-2.5 py-0.5 text-xs font-bold text-clay-700 dark:bg-clay-950 dark:text-clay-300">관리자</span>
+          <Logo size={36} letter="A" className="rounded-xl" />
+          Admin
         </Link>
         <div className="flex items-center gap-3">
-          {email && <span className="text-sm text-ink-500 dark:text-ink-400">{email}</span>}
+          {email && <span className="hidden text-sm text-ink-500 sm:inline dark:text-ink-400">{email}</span>}
+          <SessionTimer />
           <AdminLogout />
         </div>
       </div>
