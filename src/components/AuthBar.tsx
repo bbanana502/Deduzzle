@@ -6,6 +6,7 @@ import type { AuthUser } from "@/lib/supabase/auth";
 import { GoogleMark } from "./auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
 import { useIsAdmin } from "@/lib/useIsAdmin";
+import { useUnreadReplies } from "@/lib/useUnreadReplies";
 
 /**
  * 시작 화면 맨 위 줄.
@@ -114,6 +115,7 @@ function AccountMenu({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const isAdmin = useIsAdmin([user.id]);
+  const unread = useUnreadReplies();
 
   useEffect(() => {
     if (!open) return;
@@ -188,6 +190,7 @@ function AccountMenu({
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
             </svg>
             내 문의
+            {unread > 0 && <span className="ml-auto rounded-full bg-clay-500 px-1.5 text-[11px] font-bold text-white">{unread}</span>}
           </Link>
           {isAdmin && (
             <Link href="/admin" target="_blank" rel="noopener" role="menuitem" className={item} onClick={() => setOpen(false)}>

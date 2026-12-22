@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchAdminInquiries, updateInquiry, type InquiryCounts } from "@/lib/api";
-import { INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle } from "@/lib/inquiry";
+import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
@@ -123,6 +123,65 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
   );
 }
 
+function Seg<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: { value: T; label: string }[] }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="text-xs font-bold text-ink-500">{label}</span>
+      <span className="inline-flex rounded-full bg-ink-100 p-0.5 dark:bg-ink-800">
+        {items.map((it) => (
+          <button
+            key={it.value}
+            type="button"
+            onClick={() => onChange(it.value)}
+            aria-pressed={value === it.value}
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${value === it.value ? "bg-paper text-ink-900 shadow-sm dark:bg-ink-900 dark:text-ink-50" : "text-ink-500 hover:text-ink-800"}`}
+          >
+            {it.label}
+          </button>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** 시간순 목록 또는 항목(분류)별 묶음 */
+function InquiryList({
+  items,
+  sort,
+  groupBy,
+  openId,
+  onToggle,
+  onChange,
+}: {
+  items: AdminInquiry[];
+  sort: "new" | "old";
+  groupBy: "none" | "category";
+  openId: string | null;
+  onToggle: (id: string) => void;
+  onChange: (next: AdminInquiry) => void;
+}) {
+  const sorted = [...items].sort((x, y) => (sort === "new" ? y.created_at.localeCompare(x.created_at) : x.created_at.localeCompare(y.created_at)));
+  const row = (it: AdminInquiry) => <InquiryRow key={it.id} item={it} open={openId === it.id} onToggle={() => onToggle(it.id)} onChange={onChange} />;
+  if (groupBy === "none") return <ul>{sorted.map(row)}</ul>;
+  return (
+    <>
+      {INQUIRY_CATEGORIES.map((c) => {
+        const group = sorted.filter((it) => it.category === c.value);
+        if (!group.length) return null;
+        return (
+          <section key={c.value} className="border-t border-ink-100 first:border-t-0 dark:border-ink-800">
+            <h2 className="flex items-center gap-2 bg-ink-50 px-5 py-2 text-xs font-bold text-ink-600 dark:bg-ink-950/50 dark:text-ink-300">
+              {c.label}
+              <span className="rounded-full bg-ink-200 px-1.5 tabular-nums dark:bg-ink-700">{group.length}</span>
+            </h2>
+            <ul>{group.map(row)}</ul>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
@@ -169,6 +228,8 @@ export function InquiryManager() {
   const [items, setItems] = useState<AdminInquiry[] | null>(null);
   const [counts, setCounts] = useState<InquiryCounts | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [sort, setSort] = useState<"new" | "old">("new");
+  const [groupBy, setGroupBy] = useState<"none" | "category">("none");
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -200,7 +261,7 @@ export function InquiryManager() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-50">문의 목록</h1>
+        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-50">문의 관리</h1>
         <p className="text-xs text-ink-400">줄을 누르면 내용과 답변 칸이 열려요</p>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist">
@@ -227,6 +288,10 @@ export function InquiryManager() {
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <Seg label="정렬" value={sort} onChange={setSort} items={[{ value: "new", label: "최신순" }, { value: "old", label: "오래된순" }]} />
+        <Seg label="묶기" value={groupBy} onChange={setGroupBy} items={[{ value: "none", label: "시간순 목록" }, { value: "category", label: "항목별" }]} />
+      </div>
       <div className="overflow-hidden rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900">
         {error ? (
           <ErrorPanel message={error} onRetry={() => setTick((t) => t + 1)} />
@@ -239,11 +304,7 @@ export function InquiryManager() {
         ) : items.length === 0 ? (
           <p className="p-8 text-center text-sm text-ink-400">{status === "open" ? "답변을 기다리는 문의가 없어요 🎉" : "문의가 없어요."}</p>
         ) : (
-          <ul>
-            {items.map((it) => (
-              <InquiryRow key={it.id} item={it} open={openId === it.id} onToggle={() => setOpenId((id) => (id === it.id ? null : it.id))} onChange={onChange} />
-            ))}
-          </ul>
+          <InquiryList items={items} sort={sort} groupBy={groupBy} openId={openId} onToggle={(id) => setOpenId((cur) => (cur === id ? null : id))} onChange={onChange} />
         )}
       </div>
     </div>

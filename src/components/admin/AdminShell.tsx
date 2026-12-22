@@ -5,9 +5,9 @@ import { SessionTimer } from "./SessionTimer";
 import { InquiryBadge } from "./InquiryAlert";
 
 const TABS = [
-  { href: "/admin", label: "요약" },
+  { href: "/admin", label: "대시보드" },
   { href: "/admin/leaderboard", label: "리더보드 관리" },
-  { href: "/admin/inquiries", label: "문의" },
+  { href: "/admin/inquiries", label: "문의 관리" },
 ] as const;
 
 /** 관리자 화면 공통 틀: 상단 탭 + 지금 로그인한 관리자. 게임과 분리된 관리 전용 화면이라 플레이로 가는 링크는 두지 않는다 */

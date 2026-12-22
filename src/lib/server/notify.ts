@@ -28,3 +28,26 @@ export async function notifyAdmin(mail: { subject: string; html: string; text: s
     console.error("[notify] 메일 전송 오류", e);
   }
 }
+
+/**
+ * 문의한 사람에게 답변 메일 보내기.
+ * Resend 기본 주소(onboarding@resend.dev)로는 가입한 메일에만 보낼 수 있으므로,
+ * 인증한 도메인 주소(ADMIN_NOTIFY_FROM, 예: "Deduzzle <noreply@내도메인>")가 있을 때만 보낸다. 없으면 조용히 건너뛴다.
+ */
+export async function notifyUser(to: string, mail: { subject: string; html: string; text: string }) {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.ADMIN_NOTIFY_FROM;
+  if (!key || !from || from.includes("resend.dev")) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], ...mail }),
+    });
+    if (!res.ok) console.error("[notify] 답변 메일 실패", res.status, await res.text().catch(() => ""));
+    return res.ok;
+  } catch (e) {
+    console.error("[notify] 답변 메일 오류", e);
+    return false;
+  }
+}

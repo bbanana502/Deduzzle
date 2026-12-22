@@ -33,3 +33,17 @@ export function inquiryMail(input: {
   const text = `${subject}\n\n보낸 사람: ${input.nickname ?? "(이름 없음)"}${input.replyTo ? ` · 답장 메일 ${input.replyTo}` : ""}\n\n${input.message}${input.gameUrl ? `\n\n게임 기록: ${input.gameUrl}` : ""}${input.photoCount ? `\n사진 ${input.photoCount}장` : ""}\n\n답변하기: ${input.adminUrl}`;
   return { subject, html, text };
 }
+
+/** 문의한 사람에게 보내는 답변 알림 메일 */
+export function replyMail(input: { title: string; reply: string; boardUrl: string }) {
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const subject = `💬 [Deduzzle] 문의에 답변이 달렸어요 — ${input.title.slice(0, 30)}`;
+  const html = `
+<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e3ddcd;border-radius:16px;background:#fffcf3">
+  <p style="margin:0 0 4px;color:#465d3f;font-weight:700;font-size:13px">💬 문의에 답변이 달렸어요</p>
+  <h2 style="margin:0 0 16px;color:#26251f">${esc(input.title)}</h2>
+  <div style="white-space:pre-wrap;padding:16px;border-radius:12px;border-left:4px solid #57734d;background:#f3f6f0;color:#26251f;line-height:1.6">${esc(input.reply)}</div>
+  <p style="margin:20px 0 0"><a href="${esc(input.boardUrl)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#57734d;color:#fff;font-weight:700;text-decoration:none">내 문의에서 보기 →</a></p>
+</div>`;
+  return { subject, html, text: `${subject}\n\n${input.reply}\n\n내 문의에서 보기: ${input.boardUrl}` };
+}
