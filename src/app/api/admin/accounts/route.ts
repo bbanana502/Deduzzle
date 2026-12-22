@@ -51,7 +51,12 @@ export async function GET(request: NextRequest) {
       stats.set(g.user_id, s);
     }
 
-    const all = users.map((u) => {
+    // 관리자 Google 계정(ADMIN_EMAIL)은 고정: 일반 계정 목록·개수에서 빼고 따로 돌려준다
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const isFixedAdmin = (u: AuthUser) => !u.is_anonymous && !!adminEmail && u.email?.toLowerCase() === adminEmail;
+    const adminUser = users.find(isFixedAdmin);
+
+    const all = users.filter((u) => !isFixedAdmin(u)).map((u) => {
       const p = prof.get(u.id);
       const s = stats.get(u.id) ?? { played: 0, won: 0, best: null, lastPlayed: null };
       return {
@@ -80,7 +85,12 @@ export async function GET(request: NextRequest) {
       .filter((a) => (kind === "google" || kind === "guest" ? a.kind === kind : true))
       .filter((a) => !q || [a.username, a.nickname, a.email].some((v) => v?.toLowerCase().includes(q)))
       .sort((a, b) => (b.lastPlayed ?? b.createdAt).localeCompare(a.lastPlayed ?? a.createdAt));
-    return jsonNoStore({ accounts: list, counts, guestCleanupDays: GUEST_CLEANUP_DAYS });
+    return jsonNoStore({
+      accounts: list,
+      counts,
+      guestCleanupDays: GUEST_CLEANUP_DAYS,
+      admin: adminUser ? { email: adminUser.email ?? null, lastSignInAt: adminUser.last_sign_in_at ?? null } : null,
+    });
   } catch {
     return jsonError("계정 목록을 불러오지 못했어요.", 500);
   }

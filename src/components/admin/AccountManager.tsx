@@ -96,6 +96,19 @@ export function AccountManager() {
         </p>
       </header>
 
+      {data?.admin && (
+        <div className="flex items-center gap-3 rounded-2xl border border-clay-200 bg-clay-50 px-4 py-3 dark:border-clay-800 dark:bg-clay-950/40">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-clay-500 text-white">
+            <Icon name="lock" className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-ink-800 dark:text-ink-100">관리자 계정 (고정)</span>
+            <span className="block truncate text-xs text-ink-500">{data.admin.email} · 마지막 로그인 {ago(data.admin.lastSignInAt)}</span>
+          </span>
+          <span className="shrink-0 text-xs text-ink-400">목록·개수에서 빠지고 지울 수 없어요</span>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {TABS.map((t) => (

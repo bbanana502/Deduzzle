@@ -16,6 +16,8 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   const admin = createAdminClient();
   const { data } = await admin.auth.admin.getUserById(id);
   if (!data.user) return jsonError("없는 계정이에요.", 404);
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!data.user.is_anonymous && adminEmail && data.user.email?.toLowerCase() === adminEmail) return jsonError("관리자 계정은 고정이라 지울 수 없어요.", 400);
   if (!(await removeAccount(admin, id))) return jsonError("계정을 지우지 못했어요.", 500);
   return jsonNoStore({ removed: true });
 }

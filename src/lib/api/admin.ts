@@ -111,7 +111,13 @@ export function fetchAdminAccounts(params: { kind?: "all" | "google" | "guest"; 
   const qs = new URLSearchParams();
   if (params.kind && params.kind !== "all") qs.set("kind", params.kind);
   if (params.q) qs.set("q", params.q);
-  return request<{ accounts: AdminAccount[]; counts: { all: number; google: number; guest: number; emptyGuests: number }; guestCleanupDays: number }>(
+  return request<{
+    accounts: AdminAccount[];
+    counts: { all: number; google: number; guest: number; emptyGuests: number };
+    guestCleanupDays: number;
+    /** 고정된 관리자 Google 계정 (목록에는 없음) */
+    admin: { email: string | null; lastSignInAt: string | null } | null;
+  }>(
     `/api/admin/accounts?${qs}`,
     { cache: "no-store" }
   );
