@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchAdminInquiries, updateInquiry } from "@/lib/api";
-import { INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus } from "@/lib/inquiry";
+import { INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
@@ -58,6 +58,7 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
         )}
         <span className="ml-auto text-ink-400">{new Date(item.created_at).toLocaleString("ko-KR")}</span>
       </div>
+      <p className="text-base font-bold text-ink-900 dark:text-ink-50">{inquiryTitle(item)}</p>
       <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink-800 dark:text-ink-100">{item.message}</p>
       {(item.game_id || item.attachment_urls.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">

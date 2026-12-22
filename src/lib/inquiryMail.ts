@@ -5,6 +5,8 @@ export function inquiryMail(input: {
   category: InquiryCategory;
   nickname: string | null;
   message: string;
+  /** 제목이 있으면 제목 앞부분을, 없으면 본문 앞부분을 메일 제목에 */
+  title?: string;
   isPrivate: boolean;
   replyTo: string | null;
   adminUrl: string;
@@ -14,13 +16,14 @@ export function inquiryMail(input: {
 }) {
   const label = INQUIRY_CATEGORY_LABEL[input.category] ?? "기타";
   const urgent = input.category === "bug" ? "🚨" : "🔔";
-  const preview = input.message.replace(/\s+/g, " ").trim().slice(0, 30);
-  const subject = `${urgent} [Deduzzle 새 문의] ${label}${input.isPrivate ? " · 🔒비밀글" : ""} — ${preview}${input.message.length > 30 ? "…" : ""}`;
+  const source = (input.title?.trim() || input.message).replace(/\s+/g, " ").trim();
+  const preview = source.slice(0, 30);
+  const subject = `${urgent} [Deduzzle 새 문의] ${label}${input.isPrivate ? " · 🔒비밀글" : ""} — ${preview}${source.length > 30 ? "…" : ""}`;
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   const html = `
 <div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e3ddcd;border-radius:16px;background:#fffcf3">
   <p style="margin:0 0 4px;color:#a3543e;font-weight:700;font-size:13px">${urgent} 새 문의가 왔어요</p>
-  <h2 style="margin:0 0 16px;color:#26251f">${esc(label)}${input.isPrivate ? " · 🔒 비밀글" : ""}</h2>
+  <h2 style="margin:0 0 16px;color:#26251f">${input.title ? `${esc(input.title)} <span style="color:#7b7665;font-size:14px">· ${esc(label)}</span>` : esc(label)}${input.isPrivate ? " · 🔒 비밀글" : ""}</h2>
   <p style="margin:0 0 8px;color:#7b7665;font-size:13px">보낸 사람: ${esc(input.nickname ?? "(이름 없음)")}${input.replyTo ? ` · 답장 받을 메일 ${esc(input.replyTo)}` : ""}</p>
   <div style="white-space:pre-wrap;padding:16px;border-radius:12px;background:#fbf9f3;color:#26251f;line-height:1.6">${esc(input.message)}</div>
   ${input.gameUrl ? `<p style="margin:12px 0 0">🎮 게임 기록: <a href="${esc(input.gameUrl)}">${esc(input.gameUrl)}</a></p>` : ""}
