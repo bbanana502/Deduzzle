@@ -40,6 +40,13 @@ if (again !== password) {
   process.exit(1);
 }
 
+// 힌트: 로그인 화면에서 누구나 볼 수 있으므로 나만 알아보게
+const hint = (await ask("비밀번호 힌트 (나만 알아보게, 없으면 엔터): ")).trim();
+if (hint && hint.toLowerCase().includes(password.toLowerCase())) {
+  console.error("힌트에 비밀번호가 그대로 들어 있어요.");
+  process.exit(1);
+}
+
 const salt = randomBytes(16);
 const hash = `scrypt:${salt.toString("base64url")}:${scryptSync(password, salt, 64).toString("base64url")}`;
 const secret = randomBytes(48).toString("base64url");
@@ -54,7 +61,10 @@ const put = (key, value) => {
 put("ADMIN_EMAIL", email);
 put("ADMIN_PASSWORD_HASH", hash);
 put("ADMIN_SESSION_SECRET", secret);
+// 힌트는 따옴표로 감싸서 공백·# 이 있어도 그대로 읽히게 (없으면 지움)
+if (hint) put("ADMIN_PASSWORD_HINT", JSON.stringify(hint));
+else env = env.replace(/^ADMIN_PASSWORD_HINT=.*\n?/m, "");
 writeFileSync(path, env);
 
-console.log("\n.env.local 에 ADMIN_EMAIL · ADMIN_PASSWORD_HASH · ADMIN_SESSION_SECRET 를 저장했어요.");
-console.log("배포 사이트에서도 쓰려면 Vercel → 프로젝트 → Settings → Environment Variables 에 이 세 값을 그대로 추가하고 다시 배포하세요.");
+console.log(`\n.env.local 에 ADMIN_EMAIL · ADMIN_PASSWORD_HASH · ADMIN_SESSION_SECRET${hint ? " · ADMIN_PASSWORD_HINT" : ""} 를 저장했어요.`);
+console.log("배포 사이트에서도 쓰려면 Vercel → 프로젝트 → Settings → Environment Variables 에 이 값들을 그대로 추가하고 다시 배포하세요.");

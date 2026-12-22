@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 //   ADMIN_EMAIL           관리자 이메일
 //   ADMIN_PASSWORD_HASH   scrypt:<salt>:<hash> (base64url. $ 를 쓰지 않는 건 .env 에서 변수로 풀리기 때문)  (scripts/set-admin-password.mjs 가 만든다)
 //   ADMIN_SESSION_SECRET  로그인 쿠키 서명 키 (무작위 문자열)
+//   ADMIN_PASSWORD_HINT   (선택) 로그인 화면의 비밀번호 힌트 — 누구나 볼 수 있으니 나만 알아보게
 
 export const ADMIN_COOKIE = "dz_admin";
 const SESSION_HOURS = 12;
@@ -16,6 +17,10 @@ function config() {
   const hash = process.env.ADMIN_PASSWORD_HASH;
   const secret = process.env.ADMIN_SESSION_SECRET;
   return email && hash && secret && secret.length >= 32 ? { email, hash, secret } : null;
+}
+
+export function adminPasswordHint(): string | null {
+  return process.env.ADMIN_PASSWORD_HINT?.trim() || null;
 }
 
 export function adminPasswordEnabled() {

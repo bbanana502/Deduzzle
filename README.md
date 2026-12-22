@@ -57,7 +57,8 @@ DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트�
 
 1. `node scripts/set-admin-password.mjs` 실행 → 이메일·비밀번호 입력 (화면에 안 보임)
    → `.env.local`에 `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`이 저장됨
-2. 배포 사이트: Vercel → Settings → Environment Variables에 위 세 값을 그대로 추가하고 다시 배포
+   (비밀번호 힌트를 적으면 `ADMIN_PASSWORD_HINT`도 저장. 로그인 화면에서 누구나 볼 수 있으니 나만 알아보게)
+2. 배포 사이트: Vercel → Settings → Environment Variables에 위 값들을 그대로 추가하고 다시 배포
 
 로그인하면 서명된 httpOnly 쿠키로 12시간 유지됩니다. 비밀번호를 바꾸면(스크립트 다시 실행) 기존 로그인은 모두 끊깁니다. 세 값이 없으면 비밀번호 로그인은 꺼지고 아래 Google 계정 방식만 동작합니다.
 
