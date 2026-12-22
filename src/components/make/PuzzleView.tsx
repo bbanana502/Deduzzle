@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchPuzzle, type PuzzleInfo } from "@/lib/api";
+import { fetchPuzzle, likePuzzle, reportPuzzle, setPuzzlePublic, type PuzzleInfo } from "@/lib/api";
+import { ensureSession } from "@/lib/supabase/ensureSession";
+import { Heart } from "../board/PuzzleBoard";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { fmtDuration } from "@/lib/account";
 import { fmtScore } from "@/lib/puzzle/score";
@@ -21,6 +23,45 @@ export function PuzzleView({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [fresh, setFresh] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+
+  const toggleLike = async () => {
+    if (!p) return;
+    const next = !p.liked;
+    setP({ ...p, liked: next, likes: p.likes + (next ? 1 : -1) });
+    try {
+      await ensureSession();
+      const r = await likePuzzle(p.id, next);
+      setP((x) => (x ? { ...x, liked: r.liked, likes: r.likes } : x));
+    } catch (e) {
+      setP((x) => (x ? { ...x, liked: !next, likes: x.likes + (next ? -1 : 1) } : x));
+      setNote(e instanceof Error ? e.message : "반영하지 못했어요.");
+    }
+  };
+  const sendReport = async () => {
+    if (!p) return;
+    try {
+      await ensureSession();
+      await reportPuzzle(p.id, reason.trim() || undefined);
+      setNote("신고했어요. 관리자가 확인할게요.");
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "신고하지 못했어요.");
+    }
+    setReportOpen(false);
+    setReason("");
+  };
+  const togglePublic = async () => {
+    if (!p) return;
+    try {
+      const r = await setPuzzlePublic(p.id, !p.isPublic);
+      setP({ ...p, isPublic: r.isPublic });
+      setNote(r.isPublic ? "문제 게시판에 올렸어요." : "게시판에서 내렸어요. 링크로는 계속 풀 수 있어요.");
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "바꾸지 못했어요.");
+    }
+  };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -66,6 +107,46 @@ export function PuzzleView({ id }: { id: string }) {
             {p.digitCount}자리 · {HINT_LEVEL_LABEL[p.hintLevel]} · 힌트 {p.hintCount}개 · 도전 {p.players}명 · 성공 {p.solved}명
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {p.isCreator ? (
+            <>
+              <span className="inline-flex items-center gap-1 text-sm text-ink-500">
+                <Heart filled className="h-4 w-4 text-clay-500" /> {p.likes}
+              </span>
+              <button type="button" onClick={togglePublic} className="ml-auto rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800">
+                {p.isPublic ? "게시판에서 내리기" : "게시판에 올리기"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={toggleLike}
+                aria-pressed={p.liked}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${p.liked ? "bg-clay-50 text-clay-600 ring-clay-200 dark:bg-clay-950 dark:text-clay-300 dark:ring-clay-800" : "text-ink-600 ring-ink-200 hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"}`}
+              >
+                <Heart filled={p.liked} /> 좋아요 {p.likes}
+              </button>
+              <button type="button" onClick={() => setReportOpen((v) => !v)} className="ml-auto text-xs text-ink-400 hover:text-ink-600 hover:underline">
+                신고
+              </button>
+            </>
+          )}
+        </div>
+        {reportOpen && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-ink-50 p-3 dark:bg-ink-800/60">
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="신고 이유 (예: 욕설, 개인정보)" className="h-10 rounded-xl border border-ink-200 bg-paper px-3 text-sm dark:border-ink-700 dark:bg-ink-950" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setReportOpen(false)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-ink-500">
+                취소
+              </button>
+              <button type="button" onClick={sendReport} className="rounded-full bg-clay-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-clay-500">
+                신고하기
+              </button>
+            </div>
+          </div>
+        )}
+        {note && <p role="status" className="text-sm text-ink-500">{note}</p>}
         {p.message && <p className="whitespace-pre-wrap rounded-2xl bg-ink-50 px-4 py-3 text-[15px] leading-relaxed text-ink-700 dark:bg-ink-800/60 dark:text-ink-200">“{p.message}”</p>}
 
         {p.isCreator ? (

@@ -188,16 +188,22 @@ export function WelcomeScreen() {
         </h2>
 
         <DailyCard />
-        <Link
-          href="/make"
-          className="-mt-1 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
-        >
-          <span className="flex items-center gap-2">
+        <div className="-mt-1 grid grid-cols-2 gap-2">
+          <Link
+            href="/puzzles"
+            className="flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
+          >
+            <Icon name="puzzle" className="h-4 w-4 text-sage-600" />
+            문제 게시판
+          </Link>
+          <Link
+            href="/make"
+            className="flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
+          >
             <Icon name="sparkle" className="h-4 w-4 text-clay-500" />
-            문제 만들어서 친구에게 내기
-          </span>
-          <Icon name="arrowRight" className="h-4 w-4" />
-        </Link>
+            문제 만들기
+          </Link>
+        </div>
 
         {/* 게임 중에 뒤로 가기 등으로 나왔으면: 상태가 메모리에 남아 있으니 이어서 풀기 */}
         {playing && (

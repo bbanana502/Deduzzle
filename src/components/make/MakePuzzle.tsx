@@ -29,6 +29,7 @@ export function MakePuzzle() {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [nick, setNick] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [errors, setErrors] = useState<{ secret?: string; title?: string; form?: string }>({});
   const [mine, setMine] = useState<MyPuzzle[] | null>(null);
   const { pending, run } = useSubmitLock();
@@ -59,7 +60,7 @@ export function MakePuzzle() {
       try {
         await ensureSession();
         if (!username && nick.trim()) localStorage.setItem(NICK_KEY, nick.trim());
-        const r = await createPuzzle({ secret, hintLevel: level, title: title.trim(), message: message.trim() || undefined, nickname: username ?? (nick.trim() || undefined) });
+        const r = await createPuzzle({ secret, hintLevel: level, title: title.trim(), message: message.trim() || undefined, nickname: username ?? (nick.trim() || undefined), isPublic });
         router.push(`/p/${r.id}?new=1`);
       } catch (e) {
         setErrors({ form: e instanceof Error ? e.message : "만들지 못했어요." });
@@ -160,6 +161,14 @@ export function MakePuzzle() {
           </label>
         )}
 
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-ink-50 p-4 dark:bg-ink-800/60">
+          <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="mt-0.5 h-5 w-5 accent-sage-600" />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold text-ink-800 dark:text-ink-100">문제 게시판에 올리기</span>
+            <span className="text-xs text-ink-500">끄면 링크를 받은 사람만 풀 수 있어요. 나중에 바꿀 수 있어요.</span>
+          </span>
+        </label>
+
         {errors.form && <p className="text-sm text-clay-600">{errors.form}</p>}
         <button type="submit" disabled={pending} className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-lg font-bold text-white shadow-sm transition hover:bg-sage-500 disabled:opacity-60">
           {pending ? "힌트 만드는 중..." : "문제 만들기"}
@@ -176,6 +185,7 @@ export function MakePuzzle() {
                 <Link href={`/p/${p.id}`} className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-ink-800 hover:underline dark:text-ink-100">{p.title}</span>
                   <span className="text-xs text-ink-400">
+                    {p.hidden ? "숨겨짐 · " : p.is_public ? "게시판 공개 · " : "링크만 · "}
                     {p.digit_count}자리 · {HINT_LEVEL_LABEL[p.hint_level]} · 도전 {p.players}명 · 성공 {p.solved}명
                   </span>
                 </Link>

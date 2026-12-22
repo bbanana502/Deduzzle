@@ -8,6 +8,7 @@ const TABS = [
   { href: "/admin", label: "대시보드" },
   { href: "/admin/leaderboard", label: "리더보드 관리" },
   { href: "/admin/inquiries", label: "문의 관리" },
+  { href: "/admin/puzzles", label: "문제 관리" },
   { href: "/admin/accounts", label: "계정 관리" },
 ] as const;
 

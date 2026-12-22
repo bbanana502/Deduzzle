@@ -131,3 +131,30 @@ export function deleteAccount(id: string) {
 export function cleanupGuests() {
   return request<{ removed: number }>("/api/admin/accounts", { method: "DELETE" });
 }
+
+// ── 문제 관리 ──
+
+export type AdminPuzzle = {
+  id: string;
+  title: string;
+  message: string | null;
+  creator_name: string;
+  digit_count: number;
+  hint_level: string;
+  is_public: boolean;
+  hidden: boolean;
+  created_at: string;
+  players: number;
+  solved: number;
+  likes: number;
+  reports: number;
+  reasons: string[];
+};
+
+export function fetchAdminPuzzles() {
+  return request<{ items: AdminPuzzle[] }>("/api/admin/puzzles", { cache: "no-store" }).then((r) => r.items);
+}
+
+export function setPuzzleHidden(id: string, hidden: boolean) {
+  return request<{ hidden: boolean }>(`/api/admin/puzzles/${id}`, { method: "PATCH", json: { hidden } });
+}

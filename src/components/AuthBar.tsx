@@ -189,6 +189,12 @@ function AccountMenu({
             </svg>
             내 프로필 · 게임 기록
           </Link>
+          <Link href="/puzzles" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <svg viewBox="0 0 24 24" className={icon}>
+              <path d="M9.5 4h3v1.5a1.75 1.75 0 0 0 3.5 0V4H20v5.5h-1.5a1.75 1.75 0 0 0 0 3.5H20V20h-5.5v-1.5a1.75 1.75 0 0 0-3.5 0V20H4v-5.5h1.5a1.75 1.75 0 0 0 0-3.5H4V4Z" />
+            </svg>
+            문제 게시판
+          </Link>
           <Link href="/make" role="menuitem" className={item} onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" className={icon}>
               <path d="M12 3c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7Z" />
