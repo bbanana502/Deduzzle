@@ -5,7 +5,7 @@ import { jsonError, jsonNoStore } from "@/lib/server/http";
 import { puzzleStats } from "@/lib/server/puzzleStats";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-type P = { is_public?: boolean; id: string; creator_id: string; creator_name: string; title: string; message: string | null; digit_count: number; hint_level: string; hidden: boolean; created_at: string; hints: unknown[] };
+type P = { is_public?: boolean; id: string; creator_id: string; creator_name: string; title: string; message: string | null; digit_count: number; hint_level: string; hidden: boolean; created_at: string; hints: unknown[] | null; kind?: string; puzzle?: { hints?: unknown[] } | null };
 type G = { id: string; user_id: string; nickname: string; status: string; score: number | null; wrong_guesses: number; created_at: string; finished_at: string | null };
 
 /** 만든 문제 정보 + 푼 사람 순위 (정답·힌트 내용은 내보내지 않는다) */
@@ -16,19 +16,18 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const admin = createAdminClient();
   const load = (cols: string) => admin.from("custom_puzzles").select(cols).eq("id", id).maybeSingle<P>();
   const base = "id, creator_id, creator_name, title, message, digit_count, hint_level, hidden, created_at, hints";
-  let { data: p, error } = await load(`${base}, is_public`);
+  let { data: p, error } = await load(`${base}, is_public, kind, puzzle`);
+  if (error?.code === "42703") ({ data: p, error } = await load(`${base}, is_public`));
   if (error?.code === "42703") ({ data: p, error } = await load(base));
+  const kind = p?.kind ?? "number";
   if (error) return jsonError("문제 만들기를 준비 중이에요.", 503);
   if (!p || p.hidden) return jsonError("없는 문제예요.", 404);
 
-  const { data: games } = await admin
-    .from("games")
-    .select("id, user_id, nickname, status, score, wrong_guesses, created_at, finished_at")
-    .eq("custom_id", id)
-    .neq("status", "abandoned")
-    .limit(1000)
-    .returns<G[]>();
-  const rows = games ?? [];
+  // 숫자 추리는 games, 새 퍼즐 종류는 variant_games (오답 수 = wrongs 길이)
+  const rows: G[] =
+    kind === "number"
+      ? ((await admin.from("games").select("id, user_id, nickname, status, score, wrong_guesses, created_at, finished_at").eq("custom_id", id).neq("status", "abandoned").limit(1000).returns<G[]>()).data ?? [])
+      : ((await admin.from("variant_games").select("id, user_id, nickname, status, score, wrongs, created_at, finished_at").eq("custom_id", id).neq("status", "abandoned").limit(1000).returns<(Omit<G, "wrong_guesses"> & { wrongs: unknown[] })[]>()).data ?? []).map(({ wrongs, ...g }) => ({ ...g, wrong_guesses: wrongs.length }));
   const won = rows
     .filter((g) => g.status === "won" && g.finished_at)
     .map((g) => ({ gameId: g.id, nickname: g.nickname, score: Number(g.score), timeMs: Date.parse(g.finished_at!) - Date.parse(g.created_at), attempts: g.wrong_guesses + 1, isMe: !!auth && g.user_id === auth.userId }))
@@ -43,7 +42,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     creatorName: p.creator_name,
     digitCount: p.digit_count,
     hintLevel: p.hint_level,
-    hintCount: p.hints.length,
+    kind,
+    hintCount: p.hints?.length ?? p.puzzle?.hints?.length ?? 0,
     createdAt: p.created_at,
     isCreator: !!auth && auth.userId === p.creator_id,
     isPublic: !!p.is_public,

@@ -10,7 +10,17 @@ import { useAccount } from "@/lib/useAccount";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { CUSTOM_MESSAGE_MAX, CUSTOM_TITLE_MAX, parseSecret, validateCustom } from "@/lib/customPuzzle";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
-import { Icon } from "../icons/Icon";
+import { Icon, type IconName } from "../icons/Icon";
+import { KIND_META, LEVEL_NAME, NUMBER_META } from "@/lib/variants/meta";
+import { VARIANT_KINDS, type VariantKind, type VariantLevel } from "@/lib/variants/common";
+import { KindAnswerEditor, draftAnswer, emptyDraft, type KindDraft } from "./KindAnswerEditor";
+
+type MakeKind = VariantKind | "number";
+const MAKE_KINDS: { key: MakeKind; title: string; icon: IconName }[] = [
+  { key: "number", title: NUMBER_META.title, icon: "game" },
+  ...VARIANT_KINDS.map((k) => ({ key: k, title: KIND_META[k].title, icon: KIND_META[k].icon as IconName })),
+];
+const kindTitle = (k: string) => (k === "number" ? NUMBER_META.title : KIND_META[k as VariantKind]?.title ?? k);
 
 const card = "rounded-3xl border border-ink-200 bg-paper p-6 shadow-sm sm:p-8 dark:border-ink-800 dark:bg-ink-900";
 const field = (bad?: boolean) =>
@@ -23,6 +33,8 @@ export function MakePuzzle() {
   const router = useRouter();
   const user = useAuthUser();
   const { me } = useAccount(user);
+  const [kind, setKind] = useState<MakeKind>("number");
+  const [draft, setDraft] = useState<KindDraft>(() => emptyDraft());
   const [secret, setSecret] = useState("");
   const [show, setShow] = useState(false);
   const [level, setLevel] = useState<HintAmount>("normal");
@@ -52,15 +64,20 @@ export function MakePuzzle() {
 
   const submit = () =>
     run(async () => {
-      const s = parseSecret(secret);
+      const s = kind === "number" ? parseSecret(secret) : null;
+      const a = kind === "number" ? null : draftAnswer(kind, draft);
       const t = validateCustom({ title, message });
-      const next = { secret: "error" in s ? s.error : undefined, title: t ?? undefined };
+      const next = { secret: s && "error" in s ? s.error : a && "error" in a ? a.error : undefined, title: t ?? undefined };
       setErrors(next);
       if (next.secret || next.title) return;
       try {
         await ensureSession();
         if (!username && nick.trim()) localStorage.setItem(NICK_KEY, nick.trim());
-        const r = await createPuzzle({ secret, hintLevel: level, title: title.trim(), message: message.trim() || undefined, nickname: username ?? (nick.trim() || undefined), isPublic });
+        const common = { title: title.trim(), message: message.trim() || undefined, nickname: username ?? (nick.trim() || undefined), isPublic };
+        const r =
+          kind === "number"
+            ? await createPuzzle({ ...common, secret, hintLevel: level })
+            : await createPuzzle({ ...common, kind, answer: (a as { answer: unknown }).answer });
         router.push(`/p/${r.id}?new=1`);
       } catch (e) {
         setErrors({ form: e instanceof Error ? e.message : "만들지 못했어요." });
@@ -77,9 +94,42 @@ export function MakePuzzle() {
         }}
         className={`${card} flex flex-col gap-5`}
       >
+        <div className="flex flex-col gap-2">
+          <span className="text-base font-bold text-ink-800 dark:text-ink-100">퍼즐 종류</span>
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+            {MAKE_KINDS.map((k) => (
+              <button
+                key={k.key}
+                type="button"
+                onClick={() => {
+                  setKind(k.key);
+                  setErrors({});
+                }}
+                aria-pressed={kind === k.key}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${kind === k.key ? "bg-sage-600 text-white shadow-sm" : "bg-ink-100 text-ink-600 hover:bg-ink-200 dark:bg-ink-800 dark:text-ink-300"}`}
+              >
+                <Icon name={k.icon} className="h-4 w-4" />
+                {k.title}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="text-sm leading-relaxed text-ink-500">
-          비밀 숫자를 정하면, 그 숫자 하나로만 답이 정해지는 힌트를 만들어 드려요. 링크를 받은 친구는 힌트만 보고 추리해요.
+          {kind === "number" ? "비밀 숫자를 정하면" : "정답을 정하면"}, 그 답 하나로만 풀리는 힌트를 만들어 드려요. 링크를 받은 친구는 힌트만 보고 추리해요.
         </p>
+
+        {kind !== "number" && (
+          <div key={kind} className="fade-up flex flex-col gap-2">
+            <KindAnswerEditor kind={kind} draft={draft} onChange={(d) => {
+              setDraft(d);
+              setErrors((x) => ({ ...x, secret: undefined }));
+            }} />
+            {errors.secret && <span className="text-sm text-clay-600">{errors.secret}</span>}
+          </div>
+        )}
+
+        {kind === "number" && (
+        <>
 
         <label className="flex flex-col gap-2">
           <span className="text-base font-bold text-ink-800 dark:text-ink-100">비밀 숫자</span>
@@ -123,6 +173,8 @@ export function MakePuzzle() {
           </div>
           <span className="text-xs text-ink-400">적을수록 어려워요. 힌트 적음은 꼭 필요한 힌트만 줘요.</span>
         </fieldset>
+        </>
+        )}
 
         <label className="flex flex-col gap-2">
           <span className="text-base font-bold text-ink-800 dark:text-ink-100">문제 제목</span>
@@ -186,7 +238,7 @@ export function MakePuzzle() {
                   <span className="block truncate font-semibold text-ink-800 hover:underline dark:text-ink-100">{p.title}</span>
                   <span className="text-xs text-ink-400">
                     {p.hidden ? "숨겨짐 · " : p.is_public ? "게시판 공개 · " : "링크만 · "}
-                    {p.digit_count}자리 · {HINT_LEVEL_LABEL[p.hint_level]} · 도전 {p.players}명 · 성공 {p.solved}명
+                    {kindTitle(p.kind)} · {p.kind === "number" ? `${p.digit_count}자리 · ${HINT_LEVEL_LABEL[p.hint_level]}` : LEVEL_NAME[p.hint_level as VariantLevel] ?? ""} · 도전 {p.players}명 · 성공 {p.solved}명
                   </span>
                 </Link>
                 <button

@@ -13,6 +13,9 @@ import { Icon } from "../icons/Icon";
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
 import { SameProblemStart } from "../daily/SameProblemStart";
+import { VariantStart } from "./VariantStart";
+import { KIND_META, LEVEL_NAME } from "@/lib/variants/meta";
+import type { VariantKind, VariantLevel } from "@/lib/variants/common";
 import { ShareButtons } from "../daily/ShareButtons";
 
 const card = "rounded-3xl border border-ink-200 bg-paper p-6 shadow-sm sm:p-8 dark:border-ink-800 dark:bg-ink-900";
@@ -86,7 +89,10 @@ export function PuzzleView({ id }: { id: string }) {
     );
 
   const solved = p.me?.status === "won";
-  const shareText = `Deduzzle 문제: ${p.title}\n${p.creatorName}님이 낸 ${p.digitCount}자리 숫자 추리 퍼즐, 풀 수 있을까?`;
+  const variant = p.kind && p.kind !== "number" ? KIND_META[p.kind as VariantKind] : null;
+  const kindLine = variant ? `${variant.title} · ${LEVEL_NAME[p.hintLevel as unknown as VariantLevel] ?? ""}` : `${p.digitCount}자리 · ${HINT_LEVEL_LABEL[p.hintLevel]}`;
+  const shareText = `Deduzzle 문제: ${p.title}\n${p.creatorName}님이 낸 ${variant ? variant.title : `${p.digitCount}자리 숫자 추리`} 퍼즐, 풀 수 있을까?`;
+  const myGameHref = p.me ? (variant ? `/play/${p.kind}?game=${p.me.gameId}` : `/g/${p.me.gameId}`) : "";
 
   return (
     <div className="flex flex-col gap-5">
@@ -104,7 +110,7 @@ export function PuzzleView({ id }: { id: string }) {
           </p>
           <h1 className="mt-1 text-2xl font-bold leading-snug text-ink-900 sm:text-3xl dark:text-ink-50">{p.title}</h1>
           <p className="mt-1 text-sm text-ink-500">
-            {p.digitCount}자리 · {HINT_LEVEL_LABEL[p.hintLevel]} · 힌트 {p.hintCount}개 · 도전 {p.players}명 · 성공 {p.solved}명
+            {kindLine} · 힌트 {p.hintCount}개 · 도전 {p.players}명 · 성공 {p.solved}명
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -158,7 +164,7 @@ export function PuzzleView({ id }: { id: string }) {
               풀었어요 · {fmtScore(p.me!.score)}점
             </p>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/g/${p.me!.gameId}`} className="rounded-full px-4 py-2 text-sm font-semibold text-sage-700 ring-1 ring-sage-300 hover:bg-white dark:text-sage-200 dark:ring-sage-700">
+              <Link href={myGameHref} className="rounded-full px-4 py-2 text-sm font-semibold text-sage-700 ring-1 ring-sage-300 hover:bg-white dark:text-sage-200 dark:ring-sage-700">
                 내 풀이 보기
               </Link>
               <Link href="/make" className="rounded-full bg-sage-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sage-500">
@@ -167,11 +173,11 @@ export function PuzzleView({ id }: { id: string }) {
             </div>
           </div>
         ) : p.me ? (
-          <Link href="/play" className="inline-flex h-14 items-center justify-center rounded-2xl bg-sage-600 font-bold text-white hover:bg-sage-500">
+          <Link href={variant ? myGameHref : "/play"} className="inline-flex h-14 items-center justify-center rounded-2xl bg-sage-600 font-bold text-white hover:bg-sage-500">
             이어서 풀기
           </Link>
         ) : (
-          <SameProblemStart source={{ customId: p.id }} label="이 문제 풀기" />
+          variant ? <VariantStart customId={p.id} kind={p.kind} label="이 문제 풀기" /> : <SameProblemStart source={{ customId: p.id }} label="이 문제 풀기" />
         )}
       </section>
 

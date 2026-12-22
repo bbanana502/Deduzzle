@@ -81,13 +81,20 @@ function text(h: H): string {
 export type ColorsPuzzle = { slots: number; palette: { name: string; hex: string }[]; hints: string[] };
 export type ColorsSecret = { order: number[] };
 
-export const colorsEngine: VariantEngine<ColorsPuzzle, ColorsSecret, number[]> = {
+export const COLORS_SIZE = SIZE;
+
+export const colorsEngine: VariantEngine<ColorsPuzzle, ColorsSecret, number[]> & {
+  fromAnswer(level: VariantLevel, order: number[]): { puzzle: ColorsPuzzle; secret: ColorsSecret };
+} = {
   generate(level) {
+    return this.fromAnswer(level, []);
+  },
+  fromAnswer(level, fixed) {
     const { slots, colors } = SIZE[level];
     const all = permutations(colors, slots);
     const directMax = level === "easy" ? 2 : level === "normal" ? 1 : 0;
     for (let attempt = 0; attempt < 30; attempt++) {
-      const order = shuffle([...Array(colors).keys()]).slice(0, slots);
+      const order = fixed.length ? fixed : shuffle([...Array(colors).keys()]).slice(0, slots);
       const present = order;
       const absent = [...Array(colors).keys()].filter((c) => !order.includes(c));
       let direct = 0;

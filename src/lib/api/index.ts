@@ -12,3 +12,4 @@ export * from "./leaderboard";
 export * from "./account";
 export * from "./inquiries";
 export * from "./admin";
+export * from "./variants";
