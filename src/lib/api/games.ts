@@ -18,6 +18,8 @@ export function startGame(payload: {
   daily?: boolean;
   /** 친구 도전: 친구가 푼 판 id */
   challengeOf?: string;
+  /** 문제 만들기로 만든 문제 id */
+  customId?: string;
 }) {
   return request<{
     gameId: string;
@@ -29,6 +31,7 @@ export function startGame(payload: {
     adjustedToMinimum: boolean;
     dailyDay?: string | null;
     challengeOf?: string | null;
+    customId?: string | null;
   }>("/api/games", { method: "POST", json: payload });
 }
 
@@ -125,4 +128,40 @@ export type ChallengeInfo = {
 /** 친구 도전장 정보 */
 export function fetchChallenge(gameId: string) {
   return request<ChallengeInfo>(`/api/challenge/${gameId}`, { cache: "no-store" });
+}
+
+// ── 문제 만들기 ──
+
+export function createPuzzle(payload: { secret: string; hintLevel: HintAmount; title: string; message?: string; nickname?: string }) {
+  return request<{ id: string; hintCount: number }>("/api/puzzles", { method: "POST", json: payload });
+}
+
+export type PuzzleInfo = {
+  id: string;
+  title: string;
+  message: string | null;
+  creatorName: string;
+  digitCount: number;
+  hintLevel: HintAmount;
+  hintCount: number;
+  createdAt: string;
+  isCreator: boolean;
+  players: number;
+  solved: number;
+  top: { rank: number; gameId: string; nickname: string; score: number; timeMs: number; attempts: number; isMe: boolean }[];
+  me: { gameId: string; status: string; score: number | null } | null;
+};
+
+export function fetchPuzzle(id: string) {
+  return request<PuzzleInfo>(`/api/puzzles/${id}`, { cache: "no-store" });
+}
+
+export type MyPuzzle = { id: string; title: string; digit_count: number; hint_level: HintAmount; created_at: string; players: number; solved: number };
+
+export function fetchMyPuzzles() {
+  return request<{ puzzles: MyPuzzle[] }>("/api/puzzles/mine", { cache: "no-store" }).then((r) => r.puzzles);
+}
+
+export function deletePuzzle(id: string) {
+  return request<{ removed: boolean }>(`/api/puzzles/${id}`, { method: "DELETE" });
 }

@@ -10,11 +10,12 @@ import { Icon } from "../icons/Icon";
  * - 링크 복사: 친구 도전 링크 /c/<gameId>
  * - 인스타 스토리: 9:16 결과 이미지를 공유창으로 (인스타그램 선택) 또는 저장
  */
-export function ShareButtons({ gameId, text, story }: { gameId: string; text: string; story?: Omit<StoryData, "link"> }) {
+export function ShareButtons({ gameId, text, story, path }: { gameId: string; text: string; story?: Omit<StoryData, "link">; /** 공유 주소 (기본: 친구 도전 /c/<gameId>) */ path?: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const link = () => `${window.location.origin}/c/${gameId}`;
+  const sharePath = path ?? `/c/${gameId}`;
+  const link = () => `${window.location.origin}${sharePath}`;
   const flash = (msg: string) => {
     setNote(msg);
     setTimeout(() => setNote(null), 2200);
@@ -45,7 +46,7 @@ export function ShareButtons({ gameId, text, story }: { gameId: string; text: st
     if (!story || !canvasRef.current) return;
     setBusy(true);
     try {
-      await drawStoryCard(canvasRef.current, { ...story, link: `${window.location.host}/c/${gameId}` });
+      await drawStoryCard(canvasRef.current, { ...story, link: `${window.location.host}${sharePath}` });
       const blob = await new Promise<Blob | null>((r) => canvasRef.current!.toBlob(r, "image/png"));
       if (!blob) return;
       const file = new File([blob], `deduzzle-${gameId.slice(0, 8)}.png`, { type: "image/png" });

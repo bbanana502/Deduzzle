@@ -3,7 +3,7 @@ import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generatePuzzle, MIN_DIGITS, MAX_DIGITS, type HintLevel } from "@/lib/puzzle/engine";
 import { gameConfig } from "@/lib/env";
-import { getChallengeSource, getDailyPuzzle, type SourcePuzzle } from "@/lib/server/sourcePuzzle";
+import { getChallengeSource, getCustomSource, getDailyPuzzle, type SourcePuzzle } from "@/lib/server/sourcePuzzle";
 import { todayKey } from "@/lib/daily";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,6 +48,8 @@ export async function POST(request: NextRequest) {
   // 같은 문제 풀기: 오늘의 퍼즐(daily) 또는 친구 도전(challengeOf = 친구가 푼 판)
   const wantsDaily = body?.daily === true;
   const challengeOf = typeof body?.challengeOf === "string" && UUID.test(body.challengeOf) ? body.challengeOf : null;
+  // 문제 만들기로 만든 문제
+  const customId = typeof body?.customId === "string" && UUID.test(body.customId) ? body.customId : null;
   let digitCount = Number(body?.digitCount);
   let requestedHintCount = Number(body?.hintCount);
   let nickname = typeof body?.nickname === "string" && body.nickname.trim()
@@ -69,8 +71,12 @@ export async function POST(request: NextRequest) {
 
   let source: SourcePuzzle | null = null;
   let dailyDay: string | null = null;
-  if (wantsDaily || challengeOf) {
-    if (wantsDaily) {
+  if (wantsDaily || challengeOf || customId) {
+    if (customId) {
+      const c = await getCustomSource(admin, customId);
+      if (c && c.creatorId === userId) return NextResponse.json({ error: "내가 만든 문제는 풀 수 없어요. 친구에게 링크를 보내 보세요." }, { status: 403 });
+      source = c;
+    } else if (wantsDaily) {
       dailyDay = todayKey();
       source = await getDailyPuzzle(admin, dailyDay);
     } else {
@@ -79,14 +85,14 @@ export async function POST(request: NextRequest) {
       // 오늘의 퍼즐을 친구에게서 받았으면 그것도 오늘의 퍼즐로 센다 (당일만)
       if (c?.dailyDay && c.dailyDay === todayKey()) dailyDay = c.dailyDay;
     }
-    if (!source) return NextResponse.json({ error: wantsDaily ? "오늘의 퍼즐을 준비하지 못했어요." : "도전할 기록을 찾을 수 없어요." }, { status: 404 });
+    if (!source) return NextResponse.json({ error: customId ? "없는 문제예요." : wantsDaily ? "오늘의 퍼즐을 준비하지 못했어요." : "도전할 기록을 찾을 수 없어요." }, { status: 404 });
     digitCount = source.digitCount;
     requestedHintCount = 1;
     hintAmount = source.hintLevel;
 
     // 같은 문제는 한 사람이 한 판만: 이미 있으면 그 판을 알려준다 (진행 중이면 이어서, 끝났으면 결과)
     let prev = admin.from("games").select("id, status, score").eq("user_id", userId).neq("status", "abandoned").limit(1);
-    prev = dailyDay ? prev.eq("daily_day", dailyDay) : prev.eq("challenge_of", challengeOf!);
+    prev = customId ? prev.eq("custom_id", customId) : dailyDay ? prev.eq("daily_day", dailyDay) : prev.eq("challenge_of", challengeOf!);
     const { data: had } = await prev;
     if (had?.length) {
       return NextResponse.json(
@@ -170,6 +176,7 @@ export async function POST(request: NextRequest) {
     request_id: requestId,
     ...(dailyDay ? { daily_day: dailyDay } : {}),
     ...(challengeOf ? { challenge_of: challengeOf } : {}),
+    ...(customId ? { custom_id: customId } : {}),
   };
   const { data: game, error } = await admin.from("games").insert(row).select("id").single();
   // 같은 request_id가 동시에 들어와 먼저 만들어진 판이 있으면 그 판을 돌려준다
@@ -179,7 +186,7 @@ export async function POST(request: NextRequest) {
   }
 
   // 오늘의 퍼즐을 동시에 두 번 시작한 경우 (한 사람 하루 한 판)
-  if (error?.code === "23505" && dailyDay) {
+  if (error?.code === "23505" && (dailyDay || customId)) {
     return NextResponse.json({ error: "풀던 판이 있어요." }, { status: 409 });
   }
   if (error || !game) {
@@ -196,5 +203,6 @@ export async function POST(request: NextRequest) {
     adjustedToMinimum: requestedHintCount < minimumRequired,
     dailyDay,
     challengeOf,
+    customId,
   });
 }
