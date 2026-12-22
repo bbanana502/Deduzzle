@@ -114,7 +114,7 @@ export function GameApp() {
             개인정보처리방침
           </Link>
           <span className="mx-2">·</span>
-          <Link href="/contact" className="underline-offset-2 hover:underline">
+          <Link href="/contact/new" className="underline-offset-2 hover:underline">
             문의하기
           </Link>
           {me?.isAdmin && (

@@ -77,7 +77,7 @@ export function ContactFab() {
   const [faq, setFaq] = useState(false);
   const unread = useUnreadReplies();
   if (pathname.startsWith("/admin")) return null;
-  const onContact = pathname === "/contact";
+  const onContact = pathname.startsWith("/contact");
 
   return (
     <div className="contact-fab fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2.5">
@@ -94,7 +94,7 @@ export function ContactFab() {
           <Icon name={faq ? "close" : "question"} className="h-5 w-5" />
         </button>
         {!onContact && (
-          <Link href={unread ? "/contact?tab=mine" : "/contact"} aria-label={unread ? `문의하기 (새 답변 ${unread}개)` : "문의하기"} className={`${fab} relative w-12 sm:w-auto sm:px-4`}>
+          <Link href={unread ? "/contact?tab=mine" : "/contact/new"} aria-label={unread ? `문의하기 (새 답변 ${unread}개)` : "문의하기"} className={`${fab} relative w-12 sm:w-auto sm:px-4`}>
             <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
               <path d="M9 10h6M9 14h4" />

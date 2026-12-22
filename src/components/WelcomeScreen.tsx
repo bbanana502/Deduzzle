@@ -334,7 +334,7 @@ export function WelcomeScreen() {
           <Link href="/privacy" className="underline-offset-2 hover:text-ink-600 hover:underline">
             개인정보처리방침
           </Link>
-          <Link href="/contact" className="underline-offset-2 hover:text-ink-600 hover:underline">
+          <Link href="/contact/new" className="underline-offset-2 hover:text-ink-600 hover:underline">
             문의하기
           </Link>
         </div>

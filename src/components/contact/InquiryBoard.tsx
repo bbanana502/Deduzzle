@@ -82,11 +82,11 @@ function formatDate(iso: string) {
 }
 
 /** 게시판 한 줄: 누르면 문의 상세(내용·답변·댓글)로 */
-function BoardItem({ it, q }: { it: BoardInquiry; q?: string }) {
+function BoardItem({ it, q, i = 0 }: { it: BoardInquiry; q?: string; i?: number }) {
   const hidden = it.message === null;
   const answered = it.status === "answered";
   return (
-    <li className="border-t border-ink-100 first:border-t-0 dark:border-ink-800">
+    <li className="fade-up border-t border-ink-100 first:border-t-0 dark:border-ink-800" style={{ "--d": `${Math.min(i, 12) * 35}ms` } as React.CSSProperties}>
       <Link
         href={`/contact/${it.id}`}
         className={`flex flex-col gap-1.5 px-5 py-4 transition hover:bg-ink-50 sm:px-6 dark:hover:bg-ink-800/50 ${it.mine ? "bg-mustard-50/40 dark:bg-mustard-950/10" : ""}`}
@@ -252,8 +252,8 @@ export function InquiryBoard({
           </p>
         ) : (
           <ul>
-            {items.map((it) => (
-              <BoardItem key={it.id} it={it} q={filters.q} />
+            {items.map((it, i) => (
+              <BoardItem key={it.id} it={it} q={filters.q} i={i} />
             ))}
           </ul>
         )}
