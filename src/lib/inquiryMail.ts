@@ -8,6 +8,9 @@ export function inquiryMail(input: {
   isPrivate: boolean;
   replyTo: string | null;
   adminUrl: string;
+  /** 함께 보낸 게임 기록 링크 */
+  gameUrl?: string | null;
+  photoCount?: number;
 }) {
   const label = INQUIRY_CATEGORY_LABEL[input.category] ?? "기타";
   const urgent = input.category === "bug" ? "🚨" : "🔔";
@@ -20,8 +23,10 @@ export function inquiryMail(input: {
   <h2 style="margin:0 0 16px;color:#26251f">${esc(label)}${input.isPrivate ? " · 🔒 비밀글" : ""}</h2>
   <p style="margin:0 0 8px;color:#7b7665;font-size:13px">보낸 사람: ${esc(input.nickname ?? "(이름 없음)")}${input.replyTo ? ` · 답장 받을 메일 ${esc(input.replyTo)}` : ""}</p>
   <div style="white-space:pre-wrap;padding:16px;border-radius:12px;background:#fbf9f3;color:#26251f;line-height:1.6">${esc(input.message)}</div>
+  ${input.gameUrl ? `<p style="margin:12px 0 0">🎮 게임 기록: <a href="${esc(input.gameUrl)}">${esc(input.gameUrl)}</a></p>` : ""}
+  ${input.photoCount ? `<p style="margin:8px 0 0;color:#7b7665">📷 사진 ${input.photoCount}장 (관리자 화면에서 볼 수 있어요)</p>` : ""}
   <p style="margin:20px 0 0"><a href="${esc(input.adminUrl)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#57734d;color:#fff;font-weight:700;text-decoration:none">관리자 화면에서 답변하기 →</a></p>
 </div>`;
-  const text = `${subject}\n\n보낸 사람: ${input.nickname ?? "(이름 없음)"}${input.replyTo ? ` · 답장 메일 ${input.replyTo}` : ""}\n\n${input.message}\n\n답변하기: ${input.adminUrl}`;
+  const text = `${subject}\n\n보낸 사람: ${input.nickname ?? "(이름 없음)"}${input.replyTo ? ` · 답장 메일 ${input.replyTo}` : ""}\n\n${input.message}${input.gameUrl ? `\n\n게임 기록: ${input.gameUrl}` : ""}${input.photoCount ? `\n사진 ${input.photoCount}장` : ""}\n\n답변하기: ${input.adminUrl}`;
   return { subject, html, text };
 }

@@ -2,6 +2,7 @@
 
 import { fmtScore } from "@/lib/puzzle/score";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchProfile, type ProfileResponse } from "@/lib/api";
 import { fmtDuration, type GameRecord } from "@/lib/account";
@@ -27,7 +28,8 @@ function GameRow({ g }: { g: GameRecord }) {
   const date = new Date(g.created_at);
   const won = g.status === "won";
   return (
-    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-3 border-t border-ink-100 px-4 py-3 first:border-t-0 sm:px-5 dark:border-ink-800">
+    <li className="border-t border-ink-100 first:border-t-0 dark:border-ink-800">
+      <Link href={`/g/${g.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3 transition hover:bg-ink-50 sm:px-5 dark:hover:bg-ink-800/60">
       <span
         className={`flex h-11 w-11 flex-col items-center justify-center rounded-xl text-xs font-bold leading-tight ${
           won ? "bg-sage-600 text-white" : "bg-ink-100 text-ink-400 dark:bg-ink-800"
@@ -49,6 +51,7 @@ function GameRow({ g }: { g: GameRecord }) {
       <span className={`text-right text-lg font-bold tabular-nums ${won ? "text-sage-700 dark:text-sage-300" : "text-ink-300 dark:text-ink-600"}`}>
         {won ? `${fmtScore(g.score)}점` : "—"}
       </span>
+      </Link>
     </li>
   );
 }
