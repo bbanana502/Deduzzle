@@ -1,5 +1,6 @@
 "use client";
 
+import { markAdminTab } from "@/lib/adminTab";
 import { toQwerty } from "@/lib/qwerty";
 import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
@@ -76,6 +77,7 @@ export function AdminLoginForm({ googleEmail, isAdminAccount }: { googleEmail: s
         body: JSON.stringify({ password }),
       }).catch(() => null);
       if (res?.ok) {
+        markAdminTab();
         router.replace("/admin");
         router.refresh();
         return;

@@ -144,6 +144,13 @@ const PATHS = {
   external: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   circle: <circle cx="12" cy="12" r="8" />,
+  /** 새로 만들기·올리기: 둥근 네모 안의 + */
+  addBox: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4.5" />
+      <path d="M12 8.5v7M8.5 12h7" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

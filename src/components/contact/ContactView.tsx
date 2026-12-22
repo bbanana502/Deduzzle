@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { fetchInquiryBoard, type BoardFilters } from "@/lib/api";
 import type { BoardInquiry } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { markRepliesSeen, rememberAsked, useUnreadReplies } from "@/lib/useUnreadReplies";
-import { Icon } from "../icons/Icon";
+import { ContactTabs } from "./ContactTabs";
 import { InquiryBoard, type BoardTab } from "./InquiryBoard";
 
 const EMPTY: Omit<BoardFilters, "mine"> = { q: "", visibility: "all", category: "all", status: "all", sort: "new" };
@@ -76,20 +75,8 @@ export function ContactView() {
   const filtered = !!filters.q || filters.visibility !== "all" || filters.category !== "all" || filters.status !== "all";
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/contact/new"
-        className="fade-up group flex items-center gap-4 rounded-3xl bg-sage-600 p-5 text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-sage-500 hover:shadow-lg sm:p-6"
-      >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 transition duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]">
-          <Icon name="edit" className="h-6 w-6" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-lg font-bold">문의하기</span>
-          <span className="block text-sm text-white/80">오류 신고, 퍼즐·계정 문의, 제안을 남겨 주세요</span>
-        </span>
-        <Icon name="arrowRight" className="h-5 w-5 shrink-0 transition duration-300 group-hover:translate-x-1" />
-      </Link>
+    <div className="flex flex-col gap-5">
+      <ContactTabs />
       <InquiryBoard
         tab={tab}
         onTab={setTab}

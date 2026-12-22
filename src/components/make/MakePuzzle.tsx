@@ -95,7 +95,7 @@ export function MakePuzzle() {
               }}
               placeholder="예: 7044 (3~8자리)"
               aria-invalid={!!errors.secret}
-              className={`h-14 font-mono text-2xl tracking-[0.4em] ${field(!!errors.secret)}`}
+              className={`h-14 font-mono text-2xl tracking-[0.4em] placeholder:font-sans placeholder:text-base placeholder:tracking-normal ${field(!!errors.secret)}`}
             />
             <button type="button" onClick={() => setShow((v) => !v)} className="shrink-0 rounded-2xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 dark:ring-ink-700 dark:hover:bg-ink-800">
               {show ? "가리기" : "보기"}
@@ -172,7 +172,7 @@ export function MakePuzzle() {
         {errors.form && <p className="text-sm text-clay-600">{errors.form}</p>}
         <button type="submit" disabled={pending} className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-lg font-bold text-white shadow-sm transition hover:bg-sage-500 disabled:opacity-60">
           {pending ? "힌트 만드는 중..." : "문제 만들기"}
-          {!pending && <Icon name="sparkle" className="h-5 w-5" />}
+          {!pending && <Icon name="addBox" className="h-5 w-5" strokeWidth={2.25} />}
         </button>
       </form>
 

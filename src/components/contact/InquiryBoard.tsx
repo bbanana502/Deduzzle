@@ -171,7 +171,7 @@ export function InquiryBoard({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-ink-800 dark:text-ink-100">문의 게시판</h2>
+        <h2 className="sr-only">문의 목록</h2>
         <div className="flex gap-1 rounded-full bg-ink-100 p-1 dark:bg-ink-800">
           {TABS.map((t) => (
             <button

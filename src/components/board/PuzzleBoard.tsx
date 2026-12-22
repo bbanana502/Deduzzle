@@ -62,7 +62,7 @@ export function PuzzleBoard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-500">사람들이 낸 문제예요. 힌트만으로 비밀 숫자를 맞혀 보세요.</p>
         <Link href="/make" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-sage-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-sage-500">
-          <Icon name="sparkle" className="h-4 w-4" />
+          <Icon name="addBox" className="h-4 w-4" strokeWidth={2.25} />
           문제 올리기
         </Link>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { clearAdminTab } from "@/lib/adminTab";
 
 /** 비밀번호 로그인 세션 끝내기 */
 export function AdminLogout() {
@@ -9,6 +10,7 @@ export function AdminLogout() {
     <button
       type="button"
       onClick={async () => {
+        clearAdminTab();
         await fetch("/api/admin/login", { method: "DELETE" }).catch(() => null);
         router.replace("/admin/login");
         router.refresh();

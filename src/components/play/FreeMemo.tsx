@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useGameStore } from "@/store/gameStore";
-import { CandidateTable } from "./CandidateTable";
+import { CandidateTable, clearCandidateRows } from "./CandidateTable";
 /** 칸 이름: 왼쪽부터 a, b, c… (게임 시작 때 칸마다 자동으로 붙는다) */
 export const LETTERS = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
@@ -16,7 +16,7 @@ const SYMBOLS = ["+", "−", "×", "÷", "%", "=", "≠", "<", ">", "≤", "≥"
 export function FreeMemo({ className = "" }: { className?: string }) {
   const freeNotes = useGameStore((s) => s.freeNotes);
   const setFreeNotes = useGameStore((s) => s.setFreeNotes);
-  const clearPencil = useGameStore((s) => s.clearPencil);
+  const gameId = useGameStore((s) => s.gameId);
   const digitCount = useGameStore((s) => s.digitCount);
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -44,13 +44,13 @@ export function FreeMemo({ className = "" }: { className?: string }) {
         <h2 className="text-base font-bold text-ink-800 dark:text-ink-100">후보 표</h2>
         <button
           type="button"
-          onClick={clearPencil}
+          onClick={() => clearCandidateRows(gameId)}
           className="rounded-full px-3 py-1.5 text-sm font-medium text-sage-600 hover:bg-sage-50 dark:text-sage-300 dark:hover:bg-ink-800"
         >
-          표 지우기
+          후보 지우기
         </button>
       </div>
-      <p className="mb-2 text-xs text-ink-400">칸마다 올 수 있는 숫자를 눌러 두세요. 칸 위 연필 메모와 같이 바뀌어요.</p>
+      <p className="mb-3 text-xs text-ink-400">가능한 답을 한 줄에 하나씩 적어 두세요. 아니라고 밝혀지면 &lsquo;아님&rsquo;, 답 칸에 바로 넣으려면 &lsquo;넣기&rsquo;.</p>
       <CandidateTable />
 
       <h2 className="mb-2 mt-4 text-base font-bold text-ink-800 dark:text-ink-100">자유 메모</h2>

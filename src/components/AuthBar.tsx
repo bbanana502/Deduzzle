@@ -102,7 +102,7 @@ function Avatar({ user, size }: { user: AuthUser; size: string }) {
 }
 
 /** 프로필 버튼 + 계정 메뉴 (바깥을 누르거나 Esc로 닫힘) */
-function AccountMenu({
+export function AccountMenu({
   user,
   username,
   busy,
@@ -211,7 +211,8 @@ function AccountMenu({
           </Link>
           <Link href="/make" role="menuitem" className={item} onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" className={icon}>
-              <path d="M12 3c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7Z" />
+              <rect x="4" y="4" width="16" height="16" rx="4.5" />
+              <path d="M12 8.5v7M8.5 12h7" />
             </svg>
             문제 만들기
           </Link>
