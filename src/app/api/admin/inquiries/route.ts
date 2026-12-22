@@ -19,7 +19,9 @@ export async function GET(request: NextRequest) {
     if (status === "open" || status === "answered" || status === "closed") query = query.eq("status", status);
     return query.returns<(Omit<AdminInquiry, "attachment_urls"> & { attachments?: string[] })[]>();
   };
-  let { data, error } = await load(`${base}, game_id, attachments`);
+  // title(0008)·game_id·attachments(0007) 칸이 없으면 빼고 다시 읽는다
+  let { data, error } = await load(`${base}, game_id, attachments, title`);
+  if (error?.code === "42703") ({ data, error } = await load(`${base}, game_id, attachments`));
   if (error?.code === "42703") ({ data, error } = await load(base));
   if (error) return jsonError("문의를 불러오지 못했어요.", 500);
 

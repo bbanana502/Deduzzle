@@ -1,19 +1,33 @@
-import type { BoardInquiry, InquiryCategory } from "@/lib/inquiry";
+import type { BoardInquiry, BoardSort, BoardVisibility, InquiryCategory, InquiryStatus } from "@/lib/inquiry";
 import { request } from "./http";
 
-export type InquiryBoardPage = { inquiries: BoardInquiry[]; nextCursor: string | null };
+export type InquiryBoardPage = { inquiries: BoardInquiry[]; nextOffset: number | null };
+export type BoardFilters = {
+  mine?: boolean;
+  q?: string;
+  visibility?: BoardVisibility;
+  category?: InquiryCategory | "all";
+  status?: InquiryStatus | "all";
+  sort?: BoardSort;
+};
 
-/** 문의 게시판 한 쪽. mine이면 내 글만, before는 앞 쪽의 nextCursor */
-export function fetchInquiryBoard({ mine = false, before }: { mine?: boolean; before?: string | null } = {}) {
+/** 문의 게시판 한 쪽 (검색·필터·정렬, offset은 앞 쪽의 nextOffset) */
+export function fetchInquiryBoard(f: BoardFilters = {}, offset = 0) {
   const q = new URLSearchParams();
-  if (mine) q.set("mine", "1");
-  if (before) q.set("before", before);
+  if (f.mine) q.set("mine", "1");
+  if (f.q?.trim()) q.set("q", f.q.trim());
+  if (f.visibility && f.visibility !== "all") q.set("visibility", f.visibility);
+  if (f.category && f.category !== "all") q.set("category", f.category);
+  if (f.status && f.status !== "all") q.set("status", f.status);
+  if (f.sort === "old") q.set("sort", "old");
+  if (offset) q.set("offset", String(offset));
   const qs = q.toString();
   return request<InquiryBoardPage>(`/api/inquiries${qs ? `?${qs}` : ""}`, { cache: "no-store" });
 }
 
 export function sendInquiry(payload: {
   category: InquiryCategory;
+  title: string;
   message: string;
   email?: string;
   isPrivate: boolean;

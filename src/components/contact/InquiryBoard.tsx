@@ -1,6 +1,7 @@
 "use client";
 
-import { INQUIRY_CATEGORY_LABEL, INQUIRY_STATUS_LABEL, type BoardInquiry } from "@/lib/inquiry";
+import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_STATUS_LABEL, type BoardInquiry, type BoardSort, type BoardVisibility, type InquiryCategory, type InquiryStatus } from "@/lib/inquiry";
+import type { BoardFilters } from "@/lib/api";
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
 
@@ -11,11 +12,74 @@ const TABS: { value: BoardTab; label: string }[] = [
   { value: "mine", label: "내 문의" },
 ];
 
+const VISIBILITY: { value: BoardVisibility; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "public", label: "공개글" },
+  { value: "private", label: "🔒 비밀글" },
+];
+const STATUS: { value: InquiryStatus | "all"; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "open", label: "답변 대기" },
+  { value: "answered", label: "답변 완료" },
+];
+const SORT: { value: BoardSort; label: string }[] = [
+  { value: "new", label: "최신순" },
+  { value: "old", label: "오래된순" },
+];
+
+function Chips<T extends string>({ items, value, onChange }: { items: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((it) => (
+        <button
+          key={it.value}
+          type="button"
+          onClick={() => onChange(it.value)}
+          aria-pressed={value === it.value}
+          className={`h-8 rounded-full px-3 text-xs font-semibold transition active:scale-95 ${
+            value === it.value ? "bg-sage-600 text-white shadow-sm" : "bg-ink-100 text-ink-600 hover:bg-ink-200 dark:bg-ink-800 dark:text-ink-300"
+          }`}
+        >
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <span className="w-12 shrink-0 text-xs font-bold text-ink-500 dark:text-ink-400">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** 검색어와 같은 부분을 강조 */
+function Highlight({ text, q }: { text: string; q?: string }) {
+  if (!q) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.toLowerCase() === q.toLowerCase() ? (
+          <mark key={i} className="rounded bg-mustard-200 px-0.5 text-inherit dark:bg-mustard-800/60">
+            {p}
+          </mark>
+        ) : (
+          p
+        )
+      )}
+    </>
+  );
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function BoardItem({ it }: { it: BoardInquiry }) {
+function BoardItem({ it, q }: { it: BoardInquiry; q?: string }) {
   const hidden = it.message === null;
   return (
     <li className="flex flex-col gap-2 border-t border-ink-100 p-5 first:border-t-0 dark:border-ink-800">
@@ -37,7 +101,14 @@ function BoardItem({ it }: { it: BoardInquiry }) {
         <p className="text-sm text-ink-400">비밀글이에요. 작성자와 관리자만 볼 수 있어요.</p>
       ) : (
         <>
-          <p className="whitespace-pre-wrap break-words text-sm text-ink-700 dark:text-ink-200">{it.message}</p>
+          {it.title && (
+            <p className="font-bold text-ink-900 dark:text-ink-50">
+              <Highlight text={it.title} q={q} />
+            </p>
+          )}
+          <p className="whitespace-pre-wrap break-words text-sm text-ink-700 dark:text-ink-200">
+            <Highlight text={it.message ?? ""} q={q} />
+          </p>
           {(it.game_id || it.attachment_count > 0) && (
             <div className="flex flex-wrap gap-2 text-xs">
               {it.game_id && (
@@ -64,6 +135,12 @@ function BoardItem({ it }: { it: BoardInquiry }) {
 export function InquiryBoard({
   tab,
   onTab,
+  search,
+  onSearch,
+  filters,
+  onFilters,
+  onReset,
+  filtered,
   items,
   error,
   onRetry,
@@ -73,6 +150,12 @@ export function InquiryBoard({
 }: {
   tab: BoardTab;
   onTab: (tab: BoardTab) => void;
+  search: string;
+  onSearch: (q: string) => void;
+  filters: Omit<BoardFilters, "mine">;
+  onFilters: (patch: Partial<BoardFilters>) => void;
+  onReset: () => void;
+  filtered: boolean;
   items: BoardInquiry[] | null;
   error: string | null;
   onRetry: () => void;
@@ -100,6 +183,47 @@ export function InquiryBoard({
           ))}
         </div>
       </div>
+      {/* 검색 · 필터 · 정렬 */}
+      <div className="flex flex-col gap-3 rounded-3xl border border-ink-200 bg-paper p-4 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+        <div className="relative">
+          <svg viewBox="0 0 24 24" aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-ink-400 stroke-2 [stroke-linecap:round]">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            maxLength={40}
+            placeholder="제목·내용으로 검색"
+            aria-label="문의 검색"
+            className="h-11 w-full rounded-2xl border border-ink-200 bg-paper pl-10 pr-4 text-sm focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
+          />
+        </div>
+        <Row label="공개">
+          <Chips items={VISIBILITY} value={filters.visibility ?? "all"} onChange={(v) => onFilters({ visibility: v })} />
+        </Row>
+        <Row label="분류">
+          <Chips
+            items={[{ value: "all" as InquiryCategory | "all", label: "전체" }, ...INQUIRY_CATEGORIES.map((c) => ({ value: c.value as InquiryCategory | "all", label: c.label }))]}
+            value={filters.category ?? "all"}
+            onChange={(v) => onFilters({ category: v })}
+          />
+        </Row>
+        <Row label="상태">
+          <Chips items={STATUS} value={filters.status ?? "all"} onChange={(v) => onFilters({ status: v })} />
+        </Row>
+        <Row label="정렬">
+          <Chips items={SORT} value={filters.sort ?? "new"} onChange={(v) => onFilters({ sort: v })} />
+        </Row>
+        {filtered && (
+          <button type="button" onClick={onReset} className="self-start text-xs font-semibold text-sage-700 hover:underline dark:text-sage-300">
+            조건 모두 지우기
+          </button>
+        )}
+        {filters.q && <p className="text-xs text-ink-400">남의 비밀글은 내용으로 검색되지 않아요.</p>}
+      </div>
+
       <div className="overflow-hidden rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900">
         {error ? (
           <ErrorPanel message={error} onRetry={onRetry} />
@@ -113,11 +237,13 @@ export function InquiryBoard({
             ))}
           </div>
         ) : items.length === 0 ? (
-          <p className="p-6 text-center text-sm text-ink-400">{tab === "mine" ? "올린 문의가 없어요." : "아직 문의가 없어요."}</p>
+          <p className="p-6 text-center text-sm text-ink-400">
+            {filtered ? "조건에 맞는 문의가 없어요." : tab === "mine" ? "올린 문의가 없어요." : "아직 문의가 없어요."}
+          </p>
         ) : (
           <ul>
             {items.map((it) => (
-              <BoardItem key={it.id} it={it} />
+              <BoardItem key={it.id} it={it} q={filters.q} />
             ))}
           </ul>
         )}

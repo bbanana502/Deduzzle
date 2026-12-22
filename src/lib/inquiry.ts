@@ -13,6 +13,7 @@ export type InquiryStatus = "open" | "answered" | "closed";
 export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { open: "답변 대기", answered: "답변 완료", closed: "닫힘" };
 
 export const INQUIRY_MAX_LENGTH = 2000;
+export const INQUIRY_TITLE_MAX_LENGTH = 60;
 export const INQUIRY_REPLY_MAX_LENGTH = 2000;
 
 /** DB의 문의 한 줄 (서버 안에서만 쓴다: user_id·email은 게시판으로 내보내지 않는다) */
@@ -21,6 +22,8 @@ export type InquiryRow = {
   user_id: string;
   nickname: string | null;
   category: InquiryCategory;
+  /** 제목 (0008 마이그레이션 전·예전 글은 없음 → 본문 첫 줄로 대신) */
+  title?: string | null;
   message: string;
   status: InquiryStatus;
   reply: string | null;
@@ -44,6 +47,8 @@ export type BoardInquiry = {
   is_private: boolean;
   mine: boolean;
   nickname: string | null;
+  /** 제목 (남의 비밀글이면 null) */
+  title: string | null;
   message: string | null;
   reply: string | null;
   replied_at: string | null;
@@ -67,6 +72,7 @@ export function toBoardInquiry(row: InquiryRow, viewerId: string | null): BoardI
     is_private: row.is_private,
     mine,
     nickname: visible ? row.nickname : null,
+    title: visible ? inquiryTitle(row) : null,
     message: visible ? row.message : null,
     reply: visible ? row.reply : null,
     replied_at: row.replied_at,
@@ -88,8 +94,30 @@ export function isInquiryCategory(v: unknown): v is InquiryCategory {
   return INQUIRY_CATEGORIES.some((c) => c.value === v);
 }
 
+/** 제목: 있으면 그대로, 없으면(예전 글) 본문 첫 줄 앞부분 */
+export function inquiryTitle(row: { title?: string | null; message: string }): string {
+  const t = row.title?.trim();
+  if (t) return t;
+  const first = row.message.trim().split("\n")[0] ?? "";
+  return first.length > 40 ? `${first.slice(0, 40)}…` : first;
+}
+
+/** 게시판 보기 조건 */
+export type BoardVisibility = "all" | "public" | "private";
+export type BoardSort = "new" | "old";
+
+/** 검색어를 PostgREST 필터에 안전하게 넣을 수 있게 정리 (특수 문자는 빼고 공백 정리, 40자까지) */
+export function cleanSearch(q: string | null | undefined): string {
+  return (q ?? "").replace(/[%_*,()"'\\.:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
 /** 문의 입력 검사. 문제가 없으면 null */
-export function validateInquiry(input: { message: string; email: string }): string | null {
+export function validateInquiry(input: { title?: string; message: string; email: string }): string | null {
+  if (input.title !== undefined) {
+    const title = input.title.trim();
+    if (title.length < 2) return "제목을 2자 이상 적어 주세요.";
+    if (title.length > INQUIRY_TITLE_MAX_LENGTH) return `제목은 ${INQUIRY_TITLE_MAX_LENGTH}자까지 적을 수 있어요.`;
+  }
   const message = input.message.trim();
   if (message.length < 5) return "내용을 5자 이상 적어 주세요.";
   if (message.length > INQUIRY_MAX_LENGTH) return `내용은 ${INQUIRY_MAX_LENGTH}자까지 적을 수 있어요.`;

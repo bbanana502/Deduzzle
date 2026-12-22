@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INQUIRY_MAX_LENGTH, isInquiryCategory, toBoardInquiry, validateInquiry, type InquiryRow } from "./inquiry";
+import { INQUIRY_MAX_LENGTH, cleanSearch, inquiryTitle, isInquiryCategory, toBoardInquiry, validateInquiry, type InquiryRow } from "./inquiry";
 
 describe("validateInquiry", () => {
   it("짧은 내용은 거절", () => {
@@ -50,5 +50,22 @@ describe("toBoardInquiry", () => {
   });
   it("작성자 id는 내보내지 않는다", () => {
     expect(Object.keys(toBoardInquiry(row, "author"))).not.toContain("user_id");
+  });
+});
+
+
+describe("inquiryTitle", () => {
+  it("제목이 있으면 제목, 없으면 본문 첫 줄", () => {
+    expect(inquiryTitle({ title: "리더보드 오류", message: "본문" })).toBe("리더보드 오류");
+    expect(inquiryTitle({ title: null, message: "첫 줄\n둘째 줄" })).toBe("첫 줄");
+    expect(inquiryTitle({ message: "가".repeat(50) })).toBe(`${"가".repeat(40)}…`);
+  });
+});
+
+describe("cleanSearch", () => {
+  it("필터 문법을 깨는 문자를 뺀다", () => {
+    expect(cleanSearch("a,b)or(is_private.eq.true")).toBe("a b or is private eq true");
+    expect(cleanSearch("  100% 버그 ")).toBe("100 버그");
+    expect(cleanSearch(null)).toBe("");
   });
 });

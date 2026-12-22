@@ -5,11 +5,12 @@ import { sendInquiry } from "@/lib/api";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { AttachPicker, type Attached } from "./AttachPicker";
-import { INQUIRY_CATEGORIES, INQUIRY_MAX_LENGTH, validateInquiry, type BoardInquiry, type InquiryCategory } from "@/lib/inquiry";
+import { INQUIRY_CATEGORIES, INQUIRY_MAX_LENGTH, INQUIRY_TITLE_MAX_LENGTH, validateInquiry, type BoardInquiry, type InquiryCategory } from "@/lib/inquiry";
 
 /** 문의 올리기 (공개글 / 비밀글). 보내는 중에는 버튼을 잠가서 여러 번 눌러도 한 건만 접수된다 */
 export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => void }) {
   const [category, setCategory] = useState<InquiryCategory>("bug");
+  const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
@@ -20,19 +21,21 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
 
   const submit = () =>
     run(async () => {
-      const invalid = validateInquiry({ message, email });
+      const invalid = validateInquiry({ title, message, email });
       if (invalid) return setError(invalid);
       setError(null);
       try {
         await ensureSession();
         const inquiry = await sendInquiry({
           category,
+          title: title.trim(),
           message: message.trim(),
           email: email.trim() || undefined,
           isPrivate,
           gameId: attached.gameId ?? undefined,
           attachments: attached.photos.map((p) => p.path),
         });
+        setTitle("");
         setMessage("");
         setAttached({ gameId: null, photos: [] });
         setSent(true);
@@ -68,6 +71,21 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
           ))}
         </div>
       </fieldset>
+
+      <label className="flex flex-col gap-2">
+        <span className="text-base font-bold text-ink-800 dark:text-ink-100">제목</span>
+        <input
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setSent(false);
+          }}
+          maxLength={INQUIRY_TITLE_MAX_LENGTH}
+          required
+          placeholder="한 줄로 요약해 주세요 (예: 5자리 정답을 맞혔는데 점수가 안 나와요)"
+          className="h-12 w-full rounded-2xl border-2 border-ink-200 bg-paper px-4 text-[15px] focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
+        />
+      </label>
 
       <label className="flex flex-col gap-2">
         <span className="text-base font-bold text-ink-800 dark:text-ink-100">내용</span>
