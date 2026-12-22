@@ -132,7 +132,7 @@ export function fetchChallenge(gameId: string) {
 
 // ── 문제 만들기 ──
 
-export function createPuzzle(payload: { secret: string; hintLevel: HintAmount; title: string; message?: string; nickname?: string; isPublic?: boolean }) {
+export function createPuzzle(payload: { kind?: string; secret?: string; answer?: unknown; hintLevel?: HintAmount; title: string; message?: string; nickname?: string; isPublic?: boolean }) {
   return request<{ id: string; hintCount: number }>("/api/puzzles", { method: "POST", json: payload });
 }
 
@@ -147,6 +147,7 @@ export type PuzzleInfo = {
   createdAt: string;
   isCreator: boolean;
   isPublic: boolean;
+  kind: string;
   likes: number;
   liked: boolean;
   players: number;
@@ -159,7 +160,7 @@ export function fetchPuzzle(id: string) {
   return request<PuzzleInfo>(`/api/puzzles/${id}`, { cache: "no-store" });
 }
 
-export type MyPuzzle = { id: string; title: string; digit_count: number; hint_level: HintAmount; created_at: string; players: number; solved: number; is_public: boolean; hidden: boolean };
+export type MyPuzzle = { kind: string; id: string; title: string; digit_count: number; hint_level: HintAmount; created_at: string; players: number; solved: number; is_public: boolean; hidden: boolean };
 
 export function fetchMyPuzzles() {
   return request<{ puzzles: MyPuzzle[] }>("/api/puzzles/mine", { cache: "no-store" }).then((r) => r.puzzles);
@@ -174,6 +175,7 @@ export function deletePuzzle(id: string) {
 export type BoardSort = "popular" | "new" | "hard" | "easy";
 export type BoardItem = {
   id: string;
+  kind: string;
   title: string;
   creatorName: string;
   digitCount: number;
@@ -188,8 +190,9 @@ export type BoardItem = {
   solveRate: number | null;
 };
 
-export function fetchBoard(params: { sort: BoardSort; digits?: number; q?: string; page?: number }) {
+export function fetchBoard(params: { sort: BoardSort; kind?: string; digits?: number; q?: string; page?: number }) {
   const sp = new URLSearchParams({ sort: params.sort });
+  if (params.kind && params.kind !== "all") sp.set("kind", params.kind);
   if (params.digits) sp.set("digits", String(params.digits));
   if (params.q) sp.set("q", params.q);
   if (params.page && params.page > 1) sp.set("page", String(params.page));

@@ -4,9 +4,11 @@ import { jsonError, jsonNoStore } from "@/lib/server/http";
 import { generatePuzzle, type HintLevel } from "@/lib/puzzle/engine";
 import { parseSecret, validateCustom } from "@/lib/customPuzzle";
 import { puzzleStats } from "@/lib/server/puzzleStats";
+import { buildCustomVariant } from "@/lib/server/customVariant";
+import { isKind } from "@/lib/server/variantGames";
 import type { NextRequest } from "next/server";
 
-type Row = { id: string; title: string; creator_name: string; digit_count: number; hint_level: string; hints: unknown[]; created_at: string };
+type Row = { id: string; title: string; creator_name: string; digit_count: number; hint_level: string; hints: unknown[] | null; created_at: string; kind?: string; puzzle?: { hints?: unknown[] } | null };
 const SORTS = ["popular", "new", "hard", "easy"] as const;
 
 /**
@@ -22,16 +24,18 @@ export async function GET(request: NextRequest) {
   const auth = await getAuthInfo();
   const admin = createAdminClient();
 
-  let query = admin
-    .from("custom_puzzles")
-    .select("id, title, creator_name, digit_count, hint_level, hints, created_at")
-    .eq("is_public", true)
-    .eq("hidden", false)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (digits >= 3 && digits <= 8) query = query.eq("digit_count", digits);
-  if (q) query = query.ilike("title", `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
-  const { data, error } = await query.returns<Row[]>();
+  const kindFilter = sp.get("kind");
+  const run = (cols: string, withKind: boolean) => {
+    let query = admin.from("custom_puzzles").select(cols).eq("is_public", true).eq("hidden", false).order("created_at", { ascending: false }).limit(500);
+    if (withKind && kindFilter && kindFilter !== "all") query = query.eq("kind", kindFilter);
+    if (digits >= 3 && digits <= 8) query = query.eq("digit_count", digits);
+    if (q) query = query.ilike("title", `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    return query.returns<Row[]>();
+  };
+  const base = "id, title, creator_name, digit_count, hint_level, hints, created_at";
+  let { data, error } = await run(`${base}, kind, puzzle`, true);
+  // 0016 전: 숫자 추리만
+  if (error?.code === "42703") ({ data, error } = kindFilter && kindFilter !== "all" && kindFilter !== "number" ? { data: [] as Row[], error: null } : await run(base, false));
   if (error) return jsonError(error.code === "42703" ? "문제 게시판을 준비 중이에요." : "불러오지 못했어요.", 503);
 
   const stats = await puzzleStats(admin, (data ?? []).map((p) => p.id), auth?.userId);
@@ -43,7 +47,8 @@ export async function GET(request: NextRequest) {
       creatorName: p.creator_name,
       digitCount: p.digit_count,
       hintLevel: p.hint_level,
-      hintCount: p.hints.length,
+      kind: p.kind ?? "number",
+      hintCount: p.hints?.length ?? p.puzzle?.hints?.length ?? 0,
       createdAt: p.created_at,
       players: s.players,
       solved: s.solved,
@@ -73,7 +78,9 @@ export async function POST(request: Request) {
   const [auth, body] = await Promise.all([getAuthInfo(), request.json().catch(() => null)]);
   if (!auth) return jsonError("로그인이 필요합니다.", 401);
 
-  const secret = parseSecret(typeof body?.secret === "string" ? body.secret : "");
+  const kind = body?.kind === undefined || body?.kind === "number" ? "number" : body.kind;
+  if (kind !== "number" && !isKind(kind)) return jsonError("없는 퍼즐 종류예요.", 400);
+  const secret = kind === "number" ? parseSecret(typeof body?.secret === "string" ? body.secret : "") : { digits: [] as number[] };
   if ("error" in secret) return jsonError(secret.error, 400);
   const title = typeof body?.title === "string" ? body.title : "";
   const message = typeof body?.message === "string" ? body.message : "";
@@ -91,6 +98,30 @@ export async function POST(request: Request) {
   if (countError) return jsonError("문제 만들기를 준비 중이에요.", 503);
   if ((count ?? 0) >= MAX_PER_WINDOW) return jsonError("문제를 너무 많이 만들었어요. 잠시 후 다시 해 주세요.", 429);
   const name = profile?.username ?? (typeof body?.nickname === "string" && body.nickname.trim() ? body.nickname.trim().slice(0, 20) : profile?.nickname ?? "익명");
+
+  if (kind !== "number") {
+    const built = buildCustomVariant(kind, (body?.answer ?? {}) as Record<string, unknown>);
+    if ("error" in built) return jsonError(built.error, 422);
+    const { data, error } = await admin
+      .from("custom_puzzles")
+      .insert({
+        creator_id: auth.userId,
+        creator_name: name,
+        title: title.trim(),
+        message: message.trim() || null,
+        kind,
+        digit_count: built.size,
+        hint_level: built.level,
+        puzzle: built.puzzle,
+        secret: built.secret,
+        ...(isPublic ? { is_public: true } : {}),
+      })
+      .select("id")
+      .single<{ id: string }>();
+    if (error?.code === "42703") return jsonError("새 퍼즐 문제 만들기를 준비 중이에요.", 503);
+    if (error || !data) return jsonError("문제를 저장하지 못했어요.", 500);
+    return jsonNoStore({ id: data.id, hintCount: built.puzzle.hints.length }, { status: 201 });
+  }
 
   let p;
   try {

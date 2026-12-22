@@ -5,6 +5,10 @@ import { useEffect, useState } from "react";
 import { fetchBoard, type BoardItem, type BoardSort } from "@/lib/api";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { Icon } from "../icons/Icon";
+import { KIND_META, LEVEL_NAME, NUMBER_META } from "@/lib/variants/meta";
+import { VARIANT_KINDS, type VariantKind, type VariantLevel } from "@/lib/variants/common";
+
+const KINDS: { key: string; label: string }[] = [{ key: "all", label: "전체" }, { key: "number", label: NUMBER_META.title }, ...VARIANT_KINDS.map((k) => ({ key: k, label: KIND_META[k].title }))];
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
 
@@ -29,6 +33,7 @@ function ago(iso: string) {
 /** 문제 게시판: 공개로 올린 문제 목록 (정렬 · 자릿수 · 제목 검색 · 쪽 넘기기) */
 export function PuzzleBoard() {
   const [sort, setSort] = useState<BoardSort>("popular");
+  const [kind, setKind] = useState("all");
   const [digits, setDigits] = useState(0);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
@@ -49,13 +54,13 @@ export function PuzzleBoard() {
     let alive = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setError(null);
-    fetchBoard({ sort, digits: digits || undefined, q: query || undefined, page })
+    fetchBoard({ sort, kind, digits: kind === "number" ? digits || undefined : undefined, q: query || undefined, page })
       .then((r) => alive && setData(r))
       .catch((e) => alive && setError(e instanceof Error ? e.message : "불러오지 못했어요."));
     return () => {
       alive = false;
     };
-  }, [sort, digits, query, page, tick]);
+  }, [sort, kind, digits, query, page, tick]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,6 +91,24 @@ export function PuzzleBoard() {
           ))}
         </div>
         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {KINDS.map((k) => (
+            <button
+              key={k.key}
+              type="button"
+              aria-pressed={kind === k.key}
+              onClick={() => {
+                setKind(k.key);
+                setDigits(0);
+                setPage(1);
+              }}
+              className={pill(kind === k.key)}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+        {kind === "number" && (
+        <div className="fade-up flex gap-1.5 overflow-x-auto pb-0.5">
           {DIGITS.map((d) => (
             <button
               key={d}
@@ -97,10 +120,11 @@ export function PuzzleBoard() {
               }}
               className={pill(digits === d)}
             >
-              {d ? `${d}자리` : "전체"}
+              {d ? `${d}자리` : "모든 자릿수"}
             </button>
           ))}
         </div>
+        )}
         <input
           type="search"
           value={q}
@@ -125,7 +149,7 @@ export function PuzzleBoard() {
       ) : data.items.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-ink-300 p-10 text-center dark:border-ink-700">
           <Icon name="puzzle" className="h-8 w-8 text-ink-300" />
-          <p className="text-sm text-ink-500">{query || digits ? "조건에 맞는 문제가 없어요." : "아직 올라온 문제가 없어요. 첫 문제를 올려 보세요!"}</p>
+          <p className="text-sm text-ink-500">{query || digits || kind !== "all" ? "조건에 맞는 문제가 없어요." : "아직 올라온 문제가 없어요. 첫 문제를 올려 보세요!"}</p>
         </div>
       ) : (
         <>
@@ -150,8 +174,15 @@ export function PuzzleBoard() {
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-                    <span className="rounded-lg bg-ink-100 px-2 py-1 text-ink-600 dark:bg-ink-800 dark:text-ink-300">{p.digitCount}자리</span>
-                    <span className="rounded-lg bg-ink-100 px-2 py-1 text-ink-600 dark:bg-ink-800 dark:text-ink-300">{HINT_LEVEL_LABEL[p.hintLevel]}</span>
+                    <span className="rounded-lg bg-sage-50 px-2 py-1 text-sage-800 dark:bg-sage-950 dark:text-sage-200">{p.kind === "number" ? NUMBER_META.title : KIND_META[p.kind as VariantKind]?.title}</span>
+                    {p.kind === "number" ? (
+                      <>
+                        <span className="rounded-lg bg-ink-100 px-2 py-1 text-ink-600 dark:bg-ink-800 dark:text-ink-300">{p.digitCount}자리</span>
+                        <span className="rounded-lg bg-ink-100 px-2 py-1 text-ink-600 dark:bg-ink-800 dark:text-ink-300">{HINT_LEVEL_LABEL[p.hintLevel]}</span>
+                      </>
+                    ) : (
+                      <span className="rounded-lg bg-ink-100 px-2 py-1 text-ink-600 dark:bg-ink-800 dark:text-ink-300">{LEVEL_NAME[p.hintLevel as unknown as VariantLevel]}</span>
+                    )}
                   </div>
                   <div className="mt-auto flex items-center gap-4 text-sm text-ink-500 tabular-nums">
                     <span className="inline-flex items-center gap-1">

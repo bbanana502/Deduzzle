@@ -1,5 +1,6 @@
 "use client";
 
+import { KindPicker } from "./variants/KindPicker";
 import { useGameStore } from "@/store/gameStore";
 import { SetupForm } from "./SetupForm";
 import { PlayScreen } from "./PlayScreen";
@@ -95,6 +96,12 @@ export function GameApp() {
         <CreateAccountCard user={user!} onCreated={(username) => setMe({ ...me, username })} />
       ) : (
         <>
+          {phase === "setup" && (
+            <div className="mx-auto w-full max-w-3xl">
+              <p className="mb-2 text-sm font-bold text-ink-600 dark:text-ink-300">퍼즐 종류</p>
+              <KindPicker active="number" />
+            </div>
+          )}
           {phase === "setup" && <ResumeCard />}
           {phase === "setup" && <SetupForm accountName={loggedIn ? me?.username ?? null : null} />}
         </>
