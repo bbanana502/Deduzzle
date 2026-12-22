@@ -36,7 +36,8 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
     return () => clearInterval(id);
   }, []);
 
-  // 시간이 점수에 들어가므로 1초마다 다시 계산된다
+  // 시간이 점수에 들어가므로 1초마다 다시 계산된다.
+  // 오답이 정답에 얼마나 가까웠는지는 알려주지 않으므로(힌트가 되므로) 가장 큰 감점으로 보여주고, 정답을 맞히면 서버가 실제 값으로 계산한다
   const score = calculateScore({
     digitCount,
     timeMs: startedAt ? now - startedAt : 0,
@@ -68,12 +69,12 @@ export function ScoreRules() {
     <>
       {/* 모바일은 한 줄 요약, 넓은 화면은 풀어서 */}
       <p className="text-center text-[11px] text-ink-500 sm:hidden dark:text-ink-400">
-        기본 {rules.base}{ratio} × 시간 · 오답 <b className="text-clay-500">−{rules.wrongPct}%</b> · 힌트{" "}
+        기본 {rules.base}{ratio} × 시간 · 오답 <b className="text-clay-500">−{rules.wrongMinPct}~{rules.wrongPct}%</b> · 힌트{" "}
         <b className="text-clay-500">−{rules.hintPct}%</b> · 원인 <b className="text-clay-500">−{rules.causePct}%</b>
       </p>
       <p className="hidden rounded-xl bg-ink-50 px-3 py-2 text-center text-xs leading-relaxed text-ink-500 sm:block dark:bg-ink-800/60 dark:text-ink-400">
         기본 <b className="text-ink-700 dark:text-ink-200">{rules.base}점</b>{ratio} × 시간 배율(빠를수록 최대 1.5배, {minutes}분이면
-        1배) · 틀린 제출 <b className="text-clay-500">−{rules.wrongPct}%</b> · 추가 힌트{" "}
+        1배) · 틀린 제출 <b className="text-clay-500">−{rules.wrongMinPct}~{rules.wrongPct}%</b>(정답에 가까울수록 덜, 정답을 맞히면 반영) · 추가 힌트{" "}
         <b className="text-clay-500">−{rules.hintPct}%</b> · 원인 보기 <b className="text-clay-500">−{rules.causePct}%</b>
       </p>
     </>

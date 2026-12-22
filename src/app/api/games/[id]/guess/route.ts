@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserId } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildReview } from "@/lib/puzzle/engine";
-import { calculateScore } from "@/lib/puzzle/score";
+import { calculateScore, closeness } from "@/lib/puzzle/score";
 import type { GameRow, AttemptRow } from "@/lib/supabase/types";
 import { DUPLICATE_REQUEST, jsonError } from "@/lib/server/http";
 
@@ -90,44 +90,37 @@ export async function POST(
     return NextResponse.json({ correct: false, attemptId: saved?.id });
   }
 
+  // 틀린 답들을 먼저 읽는다: 정답에 가까웠던 오답일수록 덜 깎인다
+  const { data: previous } = await admin
+    .from("attempts")
+    .select("guess, is_correct, created_at")
+    .eq("game_id", id)
+    .eq("is_correct", false)
+    .order("created_at", { ascending: true })
+    .returns<Pick<AttemptRow, "guess" | "is_correct" | "created_at">[]>();
+
   const finishedAt = new Date();
   const score = calculateScore({
     digitCount: game.digit_count,
     timeMs: finishedAt.getTime() - new Date(game.created_at).getTime(),
     extraHintsUsed: game.extra_hints_used,
     wrongGuesses: game.wrong_guesses,
+    wrongCloseness: (previous ?? []).map((a) => closeness(a.guess, game.answer)),
     causeReveals: game.cause_reveals ?? 0,
     level: game.hint_level ?? "few",
   });
 
   // 아직 진행 중일 때만 끝낸다: 정답이 두 번 제출돼도 점수·기록은 한 번만 남는다
   // (원인 보기가 동시에 들어와 감점이 바뀌었으면 이 제출은 무효 → 다시 제출)
-  const finish = (value: number) => {
-    let q = admin
-      .from("games")
-      .update({ status: "won", score: value, finished_at: finishedAt.toISOString(), board: null })
-      .eq("id", id)
-      .eq("status", "playing")
-      .eq("wrong_guesses", game.wrong_guesses)
-      .eq("extra_hints_used", game.extra_hints_used);
-    if (game.cause_reveals !== undefined) q = q.eq("cause_reveals", game.cause_reveals);
-    return q.select("id");
-  };
-  const finishSafely = async () => {
-    const res = await finish(score);
-    // score 칸이 아직 정수(0006 마이그레이션 전)면 반올림해서 저장
-    return res.error?.code === "22P02" ? finish(Math.round(score)) : res;
-  };
-  const [{ data: finished }, { data: previous }] = await Promise.all([
-    finishSafely(),
-    admin
-      .from("attempts")
-      .select("guess, is_correct, created_at")
-      .eq("game_id", id)
-      .eq("is_correct", false)
-      .order("created_at", { ascending: true })
-      .returns<Pick<AttemptRow, "guess" | "is_correct" | "created_at">[]>(),
-  ]);
+  let finishQuery = admin
+    .from("games")
+    .update({ status: "won", score, finished_at: finishedAt.toISOString(), board: null })
+    .eq("id", id)
+    .eq("status", "playing")
+    .eq("wrong_guesses", game.wrong_guesses)
+    .eq("extra_hints_used", game.extra_hints_used);
+  if (game.cause_reveals !== undefined) finishQuery = finishQuery.eq("cause_reveals", game.cause_reveals);
+  const { data: finished } = await finishQuery.select("id");
   if (!finished?.length) return jsonError(DUPLICATE_REQUEST, 409);
   const { data: winning } = await recordAttempt();
 
