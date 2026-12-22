@@ -9,20 +9,12 @@ import { fmtDuration, type GameRecord } from "@/lib/account";
 import { UsernameForm } from "./UsernameForm";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { ProfileSkeleton } from "../feedback/skeletons";
+import { ProfileCharts, ProfileDashboard, TrophyCase } from "./ProfileDashboard";
 import { ErrorPanel } from "../feedback/ErrorPanel";
 import { ApiError } from "@/lib/api";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 
 const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
-
-function Stat({ label, value, accent, className = "" }: { label: string; value: string; accent?: boolean; className?: string }) {
-  return (
-    <div className={`flex flex-col gap-1 rounded-2xl bg-ink-50 px-4 py-3 dark:bg-ink-800/60 ${className}`}>
-      <span className="text-xs font-semibold text-ink-500 dark:text-ink-400">{label}</span>
-      <span className={`text-xl font-bold tabular-nums ${accent ? "text-sage-700 dark:text-sage-300" : "text-ink-800 dark:text-ink-100"}`}>{value}</span>
-    </div>
-  );
-}
 
 function GameRow({ g }: { g: GameRecord }) {
   const date = new Date(g.created_at);
@@ -56,7 +48,7 @@ function GameRow({ g }: { g: GameRecord }) {
   );
 }
 
-/** 프로필: 계정 이름 · 가입일 · 통계 · 자릿수별 최고 기록 · 게임 기록 */
+/** 프로필: 계정 이름 · 가입일 · 대시보드(숫자·그래프·트로피) · 자릿수별 최고 기록 · 게임 기록 */
 export function ProfileView({ username }: { username: string }) {
   const router = useRouter();
   const [data, setData] = useState<ProfileResponse | null>(null);
@@ -162,19 +154,11 @@ export function ProfileView({ username }: { username: string }) {
           />
         )}
 
-        {s && (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {/* 총 점수는 한 줄 전체로: 2열·3열 어느 쪽에서도 나머지 6칸이 고르게 맞는다 */}
-            <Stat label="총 점수" value={`${(s.totalScore ?? 0).toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}점`} accent className="col-span-full" />
-            <Stat label="푼 퍼즐" value={`${s.solved}개`} accent />
-            <Stat label="최고 점수" value={s.best !== null ? `${fmtScore(s.best)}점` : "—"} accent />
-            <Stat label="평균 점수" value={s.average !== null ? `${fmtScore(s.average)}점` : "—"} />
-            <Stat label="최단 시간" value={s.fastestMs !== null ? fmtDuration(s.fastestMs) : "—"} />
-            <Stat label="총 플레이 시간" value={fmtDuration(s.totalMs)} />
-            <Stat label="시작한 게임" value={`${s.played}판`} />
-          </div>
-        )}
+        {s && s.trophies && <ProfileDashboard s={s} />}
       </section>
+
+      {s && s.trophies && <ProfileCharts s={s} />}
+      {s && s.trophies && <TrophyCase s={s} />}
 
       {s && s.byDigits.length > 0 && (
         <section className={`${card} p-5 sm:p-6`}>

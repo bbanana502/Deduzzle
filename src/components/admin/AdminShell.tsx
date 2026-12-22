@@ -12,7 +12,7 @@ const TABS = [
 /** 관리자 화면 공통 틀: 상단 탭 + 지금 로그인한 관리자. 게임과 분리된 관리 전용 화면이라 플레이로 가는 링크는 두지 않는다 */
 export function AdminShell({ active, email, children }: { active: (typeof TABS)[number]["href"]; email: string | null; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/admin" className="inline-flex items-center gap-3 text-2xl font-bold tracking-tight text-ink-900 dark:text-white">
           <Logo size={36} className="rounded-xl" />

@@ -1,4 +1,6 @@
 // 계정(프로필) 공통 규칙과 통계 계산. 서버 API와 화면이 같이 쓴다.
+import { dailyCounts, kstDay, lastDays, streakDays } from "./dashboard";
+import { computeTrophies, type Trophy } from "./trophies";
 
 /** 계정 이름: 한글·영문·숫자·밑줄, 2~16자 */
 export const USERNAME_RE = /^[가-힣a-zA-Z0-9_]{2,16}$/;
@@ -46,6 +48,17 @@ export type ProfileStats = {
   totalMs: number;
   /** 자릿수별 최고 점수·최단 시간 */
   byDigits: { digits: number; solved: number; best: number; fastestMs: number }[];
+  /** 최근 푼 판 점수 (오래된 순, 최대 20판) */
+  scoreTrend: { at: string; score: number; digits: number }[];
+  /** 최근 14일 날마다 시작한 판·푼 판 */
+  daily: { day: string; total: number; won: number }[];
+  /** 연속으로 푼 날 수 */
+  streak: number;
+  /** 푼 날 수 (전체) */
+  activeDays: number;
+  /** 한 번에 맞힌 판 수 */
+  oneShots: number;
+  trophies: Trophy[];
 };
 
 type Row = {
@@ -81,7 +94,7 @@ export function toRecord(r: Row): GameRecord {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function computeStats(records: GameRecord[]): ProfileStats {
+export function computeStats(records: GameRecord[], now = new Date()): ProfileStats {
   const won = records.filter((g) => g.status === "won" && g.score !== null);
   const scores = won.map((g) => g.score!);
   const times = won.map((g) => g.time_ms ?? 0);
@@ -93,6 +106,8 @@ export function computeStats(records: GameRecord[]): ProfileStats {
     d.fastestMs = Math.min(d.fastestMs, g.time_ms ?? Infinity);
     digits.set(g.digit_count, d);
   }
+  const wonDays = won.map((g) => kstDay(g.finished_at ?? g.created_at));
+  const streak = streakDays(wonDays, now);
   return {
     played: records.length,
     solved: won.length,
@@ -102,6 +117,15 @@ export function computeStats(records: GameRecord[]): ProfileStats {
     fastestMs: times.length ? Math.min(...times) : null,
     totalMs: times.reduce((a, b) => a + b, 0),
     byDigits: [...digits.entries()].sort((a, b) => a[0] - b[0]).map(([d, v]) => ({ digits: d, ...v })),
+    scoreTrend: won
+      .slice(0, 20)
+      .reverse()
+      .map((g) => ({ at: g.finished_at ?? g.created_at, score: g.score!, digits: g.digit_count })),
+    daily: dailyCounts(records, lastDays(14, now)),
+    streak,
+    activeDays: new Set(wonDays).size,
+    oneShots: won.filter((g) => g.attempts === 1).length,
+    trophies: computeTrophies(records, streak),
   };
 }
 
