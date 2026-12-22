@@ -27,6 +27,10 @@ const emptyGuess = (n: number): (number | null)[] => Array(n).fill(null);
 interface GameState {
   phase: Phase;
   gameId: string | null;
+  /** 오늘의 퍼즐이면 그 날짜 (공유·결과 화면용) */
+  dailyDay: string | null;
+  /** 친구 도전이면 도전한 원래 판 */
+  challengeOf: string | null;
   digitCount: number;
   difficulty: Difficulty;
   /** 힌트 양 (= 난이도) */
@@ -57,7 +61,7 @@ interface GameState {
   /** 정답을 맞힌 시각 (성적표의 걸린 시간) */
   finishedAt: number;
 
-  startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hintLevel: HintLevel; hints: string[]; nickname: string }) => void;
+  startGame: (payload: { gameId: string; digitCount: number; difficulty: Difficulty; hintLevel: HintLevel; hints: string[]; nickname: string; dailyDay?: string | null; challengeOf?: string | null }) => void;
   addHint: (text: string) => void;
   toggleHintChecked: (index: number) => void;
   addAttempt: (attempt: ClientAttempt) => void;
@@ -87,6 +91,8 @@ interface GameState {
 export const useGameStore = create<GameState>((set) => ({
   phase: "setup",
   gameId: null,
+  dailyDay: null,
+  challengeOf: null,
   digitCount: 5,
   difficulty: "hard",
   hintLevel: "few",
@@ -107,7 +113,7 @@ export const useGameStore = create<GameState>((set) => ({
   nickname: "",
   finishedAt: 0,
 
-  startGame: ({ gameId, digitCount, difficulty, hintLevel, hints, nickname }) => {
+  startGame: ({ gameId, digitCount, difficulty, hintLevel, hints, nickname, dailyDay = null, challengeOf = null }) => {
     const board = {
       guess: emptyGuess(digitCount),
       pencil: emptyPencil(digitCount),
@@ -120,6 +126,8 @@ export const useGameStore = create<GameState>((set) => ({
       ...board,
       phase: "playing",
       gameId,
+      dailyDay,
+      challengeOf,
       digitCount,
       difficulty,
       hintLevel,
@@ -216,6 +224,8 @@ export const useGameStore = create<GameState>((set) => ({
     set({
       phase: "playing",
       gameId: game.gameId,
+      dailyDay: game.dailyDay ?? null,
+      challengeOf: game.challengeOf ?? null,
       digitCount: n,
       difficulty: "hard",
       hintLevel: game.hintLevel,

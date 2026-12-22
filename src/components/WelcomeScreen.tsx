@@ -1,5 +1,6 @@
 "use client";
 
+import { DailyCard } from "./daily/DailyCard";
 import { AdminEntry } from "./admin/AdminEntry";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -184,6 +185,8 @@ export function WelcomeScreen() {
         <h2 className="text-xl font-bold text-ink-900 dark:text-white">
           시작하기
         </h2>
+
+        <DailyCard />
 
         {/* 게임 중에 뒤로 가기 등으로 나왔으면: 상태가 메모리에 남아 있으니 이어서 풀기 */}
         {playing && (

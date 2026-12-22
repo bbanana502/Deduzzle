@@ -16,7 +16,8 @@ function newRequestId() {
   );
 }
 
-type StartOptions = { digitCount: number; hintAmount: HintAmount; nickname: string };
+/** source: 오늘의 퍼즐 또는 친구 도전 (이때 자릿수·힌트 양은 문제에 따라 정해진다) */
+type StartOptions = { digitCount: number; hintAmount: HintAmount; nickname: string; source?: { daily: true } | { challengeOf: string } };
 
 /**
  * "게임 시작" 공용 (설정 화면 · 처음 화면 바로 시작 · 결과 화면 새 게임).
@@ -34,7 +35,7 @@ export function useStartGame() {
     async (opts: StartOptions): Promise<boolean> => {
       const result = await run(async () => {
         await ensureSession();
-        const key = `${opts.digitCount}:${opts.hintAmount}:${opts.nickname}`;
+        const key = `${opts.digitCount}:${opts.hintAmount}:${opts.nickname}:${JSON.stringify(opts.source ?? null)}`;
         if (pendingKey.current?.key !== key) pendingKey.current = { key, id: newRequestId() };
         const res = await startGame({
           digitCount: opts.digitCount,
@@ -43,9 +44,11 @@ export function useStartGame() {
           nickname: opts.nickname,
           hintAmount: opts.hintAmount,
           requestId: pendingKey.current.id,
+          ...(opts.source ?? {}),
         });
         pendingKey.current = null;
-        writeLastSetup({ digitCount: opts.digitCount, hintAmount: opts.hintAmount });
+        // 같은 문제 풀기는 내 "마지막 설정"을 바꾸지 않는다
+        if (!opts.source) writeLastSetup({ digitCount: opts.digitCount, hintAmount: opts.hintAmount });
         rememberActiveGame(res.gameId);
         useGameStore.getState().startGame({
           gameId: res.gameId,
@@ -54,6 +57,8 @@ export function useStartGame() {
           hintLevel: res.hintLevel ?? opts.hintAmount,
           hints: res.hints,
           nickname: opts.nickname,
+          dailyDay: res.dailyDay ?? null,
+          challengeOf: res.challengeOf ?? null,
         });
         return true;
       });

@@ -14,6 +14,10 @@ export function startGame(payload: {
   nickname?: string;
   hintAmount?: HintAmount;
   requestId: string;
+  /** 오늘의 퍼즐 */
+  daily?: boolean;
+  /** 친구 도전: 친구가 푼 판 id */
+  challengeOf?: string;
 }) {
   return request<{
     gameId: string;
@@ -23,6 +27,8 @@ export function startGame(payload: {
     hints: string[];
     minimumRequired: number;
     adjustedToMinimum: boolean;
+    dailyDay?: string | null;
+    challengeOf?: string | null;
   }>("/api/games", { method: "POST", json: payload });
 }
 
@@ -84,4 +90,39 @@ export type ReportResponse =
 /** 성적표에 들어갈 서버 데이터 (순위, 로그인 사용자의 누적 기록) */
 export function fetchReport(gameId: string) {
   return request<ReportResponse>(`/api/games/${gameId}/report`, { cache: "no-store" });
+}
+
+export type DailyInfo =
+  | { ready: false; day: string; number: number }
+  | {
+      ready: true;
+      day: string;
+      number: number;
+      digitCount: number;
+      hintLevel: HintAmount;
+      players: number;
+      solved: number;
+      top: { rank: number; nickname: string; username: string | null; score: number; timeMs: number; attempts: number; isMe: boolean }[];
+      me: { gameId: string; status: string; score: number | null; rank: number | null } | null;
+    };
+
+/** 오늘의 퍼즐 정보 (번호 · 순위 · 내 상태) */
+export function fetchDaily() {
+  return request<DailyInfo>("/api/daily", { cache: "no-store" });
+}
+
+export type ChallengeResult = { nickname: string; status: string; score: number | null; timeMs: number | null; attempts: number; extraHints: number; isMe: boolean; gameId: string };
+export type ChallengeInfo = {
+  owner: ChallengeResult;
+  digitCount: number;
+  hintLevel: HintAmount;
+  dailyNumber: number | null;
+  isOwner: boolean;
+  me: ChallengeResult | null;
+  challengers: ChallengeResult[];
+};
+
+/** 친구 도전장 정보 */
+export function fetchChallenge(gameId: string) {
+  return request<ChallengeInfo>(`/api/challenge/${gameId}`, { cache: "no-store" });
 }
