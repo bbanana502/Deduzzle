@@ -24,12 +24,12 @@ function ask(question, hidden = false) {
   });
 }
 
-const email = (await ask("관리자 이메일: ")).trim().toLowerCase();
+const email = (await ask("관리자 Google 계정 이메일: ")).trim().toLowerCase();
 if (!/^[^@\s]+@[^@\s]+$/.test(email)) {
   console.error("이메일 형식이 아니에요.");
   process.exit(1);
 }
-const password = await ask("비밀번호 (12자 이상, 화면에 안 보여요): ", true);
+const password = await ask("추가 인증 비밀번호 (12자 이상, 화면에 안 보여요): ", true);
 if (password.length < 12) {
   console.error("12자 이상으로 해 주세요.");
   process.exit(1);
