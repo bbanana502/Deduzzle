@@ -2,21 +2,33 @@
 import { dailyCounts, kstDay, lastDays, streakDays } from "./dashboard";
 import { computeTrophies, type Trophy } from "./trophies";
 
-/** 계정 이름: 한글·영문·숫자·밑줄, 2~16자 */
-export const USERNAME_RE = /^[가-힣a-zA-Z0-9_]{2,16}$/;
+/** 계정 이름: 한글·영문·숫자·밑줄, 단어 사이 띄어쓰기 한 칸, 2~12자 (띄어쓰기 포함) */
+export const USERNAME_MIN = 2;
+export const USERNAME_MAX = 12;
+export const USERNAME_RE = /^[가-힣a-zA-Z0-9_]+( [가-힣a-zA-Z0-9_]+)*$/;
+
+/** 입력 정리: 앞뒤 공백 제거, 여러 칸 띄어쓰기는 한 칸으로 */
+export function normalizeUsername(raw: string) {
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+/** 중복 판단용 키: 띄어쓰기를 빼고 소문자로 ("Ban Ana" = "banana"). DB의 profiles.username_key 와 같은 규칙 */
+export function usernameKey(name: string) {
+  return normalizeUsername(name).replace(/ /g, "").toLowerCase();
+}
 
 export function validateUsername(raw: string): string | null {
-  const name = raw.trim();
-  if (name.length < 2) return "2자 이상으로 지어주세요.";
-  if (name.length > 16) return "16자까지 쓸 수 있어요.";
-  if (!USERNAME_RE.test(name)) return "한글, 영문, 숫자, 밑줄(_)만 쓸 수 있어요.";
+  const name = normalizeUsername(raw);
+  if (name.length < USERNAME_MIN) return `${USERNAME_MIN}자 이상으로 지어주세요.`;
+  if (name.length > USERNAME_MAX) return `${USERNAME_MAX}자까지 쓸 수 있어요. (띄어쓰기 포함)`;
+  if (!USERNAME_RE.test(name)) return "한글, 영문, 숫자, 밑줄(_), 띄어쓰기만 쓸 수 있어요.";
   return null;
 }
 
-/** Google 이름 등에서 쓸 수 있는 글자만 남겨 계정 이름 후보를 만든다 */
+/** Google 이름 등에서 쓸 수 있는 글자만 남겨 계정 이름 후보를 만든다 (띄어쓰기는 한 칸으로 남김) */
 export function suggestUsername(source: string | null | undefined): string {
-  const cleaned = (source ?? "").replace(/[^가-힣a-zA-Z0-9_]/g, "").slice(0, 16);
-  return cleaned.length >= 2 ? cleaned : "";
+  const cleaned = normalizeUsername((source ?? "").replace(/[^가-힣a-zA-Z0-9_ ]/g, "")).slice(0, USERNAME_MAX).trim();
+  return cleaned.length >= USERNAME_MIN ? cleaned : "";
 }
 
 /** ilike 검색에서 _ 와 % 가 와일드카드로 해석되지 않게 */
