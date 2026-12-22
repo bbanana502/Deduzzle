@@ -18,7 +18,7 @@ export async function GET() {
   const head = { count: "exact" as const, head: true };
 
   const [players, games, won, hidden, open, recent, wonRows, inquiries] = await Promise.all([
-    admin.from("profiles").select("id", head),
+    admin.from("profiles").select("id", head).not("username", "is", null),
     admin.from("games").select("id", head),
     admin.from("games").select("id", head).eq("status", "won"),
     admin.from("games").select("id", head).eq("status", "won").eq("hidden", true),

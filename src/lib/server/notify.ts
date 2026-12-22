@@ -30,11 +30,26 @@ export async function notifyAdmin(mail: { subject: string; html: string; text: s
 }
 
 /**
- * 문의한 사람에게 답변 메일 보내기.
- * Resend 기본 주소(onboarding@resend.dev)로는 가입한 메일에만 보낼 수 있으므로,
- * 인증한 도메인 주소(ADMIN_NOTIFY_FROM, 예: "Deduzzle <noreply@내도메인>")가 있을 때만 보낸다. 없으면 조용히 건너뛴다.
+ * 문의한 사람에게 답변 메일 보내기. 둘 중 설정된 방법으로 보낸다:
+ * 1) Gmail (GMAIL_USER + GMAIL_APP_PASSWORD): 내 Gmail 계정으로 누구에게나. 도메인이 없어도 된다
+ * 2) Resend + 인증한 도메인 주소 (ADMIN_NOTIFY_FROM)
+ * 둘 다 없으면 조용히 건너뛴다 (사이트 안 알림 배지는 항상 동작).
  */
 export async function notifyUser(to: string, mail: { subject: string; html: string; text: string }) {
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailPass = process.env.GMAIL_APP_PASSWORD;
+  if (gmailUser && gmailPass) {
+    try {
+      const { createTransport } = await import("nodemailer");
+      const transport = createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gmailUser, pass: gmailPass.replace(/\s+/g, "") } });
+      await transport.sendMail({ from: `"Deduzzle" <${gmailUser}>`, to, replyTo: process.env.ADMIN_NOTIFY_EMAIL || gmailUser, ...mail });
+      return true;
+    } catch (e) {
+      console.error("[notify] Gmail 답변 메일 실패", e instanceof Error ? e.message : e);
+      return false;
+    }
+  }
+
   const key = process.env.RESEND_API_KEY;
   const from = process.env.ADMIN_NOTIFY_FROM;
   if (!key || !from || from.includes("resend.dev")) return false;

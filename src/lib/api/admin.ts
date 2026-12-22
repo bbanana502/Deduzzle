@@ -90,3 +90,37 @@ export function fetchAdminInquiries(status: InquiryStatus | "all") {
 export function updateInquiry(id: string, patch: { status?: InquiryStatus; reply?: string; isPrivate?: true }) {
   return request<{ inquiry: AdminInquiry }>(`/api/admin/inquiries/${id}`, { method: "PATCH", json: patch }).then((r) => r.inquiry);
 }
+
+export type AdminAccount = {
+  id: string;
+  kind: "google" | "guest";
+  username: string | null;
+  nickname: string | null;
+  email: string | null;
+  isAdmin: boolean;
+  createdAt: string;
+  lastSignInAt: string | null;
+  played: number;
+  won: number;
+  best: number | null;
+  lastPlayed: string | null;
+};
+
+export function fetchAdminAccounts(params: { kind?: "all" | "google" | "guest"; q?: string }) {
+  const qs = new URLSearchParams();
+  if (params.kind && params.kind !== "all") qs.set("kind", params.kind);
+  if (params.q) qs.set("q", params.q);
+  return request<{ accounts: AdminAccount[]; counts: { all: number; google: number; guest: number; emptyGuests: number }; guestCleanupDays: number }>(
+    `/api/admin/accounts?${qs}`,
+    { cache: "no-store" }
+  );
+}
+
+export function deleteAccount(id: string) {
+  return request<{ removed: boolean }>(`/api/admin/accounts/${id}`, { method: "DELETE" });
+}
+
+/** 기록 없는 오래된 게스트 정리 */
+export function cleanupGuests() {
+  return request<{ removed: number }>("/api/admin/accounts", { method: "DELETE" });
+}
