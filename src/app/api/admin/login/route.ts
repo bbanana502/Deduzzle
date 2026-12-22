@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminPasswordEnabled, adminPasswordHint, checkAdminPassword, endAdminSession, startAdminSession } from "@/lib/server/adminPassword";
+import { adminPasswordEnabled, adminPasswordHint, checkAdminPassword, endAdminSession, getGoogleUser, isAdminEmail, startAdminSession } from "@/lib/server/adminPassword";
 import { jsonError } from "@/lib/server/http";
 
 // 비밀번호 대입 방지: IP마다 15분에 10번까지. (서버 인스턴스마다 따로 세므로 완벽하진 않다 — 비밀번호는 길게)
@@ -18,22 +18,28 @@ function tooMany(ip: string) {
   return t.count > MAX_TRIES;
 }
 
-/** 관리자 로그인: { email, password } */
+/**
+ * 관리자 로그인 2단계: 관리자 Google 계정으로 로그인한 상태에서 { password }.
+ * 성공하면 그 Google 계정에 묶인 관리자 쿠키를 준다.
+ */
 export async function POST(request: Request) {
-  if (!adminPasswordEnabled()) return jsonError("비밀번호 로그인이 설정되지 않았어요.", 404);
+  if (!adminPasswordEnabled()) return jsonError("관리자 로그인이 설정되지 않았어요.", 404);
+  const google = await getGoogleUser();
+  if (!google) return jsonError("먼저 관리자 Google 계정으로 로그인해 주세요.", 401);
+  if (!isAdminEmail(google.email)) return jsonError("관리자 Google 계정이 아니에요.", 403);
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (tooMany(ip)) return jsonError("시도가 너무 많아요. 15분 뒤에 다시 해 주세요.", 429);
+  if (tooMany(`${ip}|${google.id}`)) return jsonError("시도가 너무 많아요. 15분 뒤에 다시 해 주세요.", 429);
 
   const body = await request.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email : "";
   const password = typeof body?.password === "string" ? body.password : "";
   // 틀렸을 때 바로 답하지 않는다 (대입 속도 늦추기)
   await new Promise((r) => setTimeout(r, 400));
-  if (!email || !password || password.length > 200 || !checkAdminPassword(email, password)) {
-    return jsonError("이메일 또는 비밀번호가 맞지 않아요.", 401);
+  if (!password || password.length > 200 || !checkAdminPassword(password)) {
+    return jsonError("인증 비밀번호가 맞지 않아요.", 401);
   }
-  tries.delete(ip);
-  await startAdminSession();
+  tries.delete(`${ip}|${google.id}`);
+  await startAdminSession(google.id);
   return NextResponse.json({ ok: true });
 }
 

@@ -51,16 +51,16 @@ cp .env.example .env.local
 
 DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트의 SQL Editor에서 순서대로 실행하거나 `supabase db push`로 적용합니다.
 
-### 관리자 로그인 (이메일 + 비밀번호)
+### 관리자 로그인 (Google 계정 + 추가 인증 비밀번호)
 
-처음 화면 맨 아래 **관리자** 링크(`/admin/login`)에서 이메일과 비밀번호로 들어갈 수 있습니다. 비밀번호 원문은 어디에도 저장하지 않고, scrypt 해시만 환경변수에 둡니다(`.env*`는 `.gitignore`에 있어서 git에 올라가지 않음).
+처음 화면 맨 아래 **관리자 로그인 ↗**(`/admin/login`, 새 탭)에서 2단계로 들어갑니다.
 
-1. `node scripts/set-admin-password.mjs` 실행 → 이메일·비밀번호 입력 (화면에 안 보임)
-   → `.env.local`에 `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`이 저장됨
-   (비밀번호 힌트를 적으면 `ADMIN_PASSWORD_HINT`도 저장. 로그인 화면 오른쪽 아래 구석의 점을 2초 안에 세 번 누르면 가운데에 뜸. 아는 사람은 볼 수 있으니 나만 알아보게)
-2. 배포 사이트: Vercel → Settings → Environment Variables에 위 값들을 그대로 추가하고 다시 배포
+1. **관리자 Google 계정**(`ADMIN_EMAIL`)으로 로그인 — 다른 계정이면 막힙니다.
+2. **추가 인증 비밀번호** 입력 — 원문은 어디에도 저장하지 않고 scrypt 해시만 환경변수에 둡니다(`.env*`는 git에 올라가지 않음).
 
-로그인하면 서명된 httpOnly 쿠키로 12시간 유지됩니다. 비밀번호를 바꾸면(스크립트 다시 실행) 기존 로그인은 모두 끊깁니다. 세 값이 없으면 비밀번호 로그인은 꺼지고 아래 Google 계정 방식만 동작합니다.
+통과하면 그 Google 계정에 묶인 서명 쿠키(httpOnly, 12시간)를 줍니다. Google에서 로그아웃하거나 계정을 바꾸면, 또는 비밀번호를 바꾸면 관리자 권한도 바로 끊깁니다. 비밀번호가 설정돼 있으면 Google 계정의 `role=admin`만으로는 들어올 수 없습니다.
+
+설정: `node scripts/set-admin-password.mjs` → 관리자 Google 이메일 · 추가 비밀번호 · (선택) 힌트를 입력하면 `.env.local`에 `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, `ADMIN_PASSWORD_HINT`가 저장됩니다. 배포 사이트는 Vercel 환경변수에 같은 값을 넣고 다시 배포합니다. 힌트는 로그인 화면 오른쪽 아래 흐린 점을 2초 안에 세 번 누르면 가운데에 뜹니다.
 
 ### 새 문의 메일 알림
 
