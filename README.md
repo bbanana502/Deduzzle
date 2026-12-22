@@ -62,6 +62,16 @@ DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트�
 
 로그인하면 서명된 httpOnly 쿠키로 12시간 유지됩니다. 비밀번호를 바꾸면(스크립트 다시 실행) 기존 로그인은 모두 끊깁니다. 세 값이 없으면 비밀번호 로그인은 꺼지고 아래 Google 계정 방식만 동작합니다.
 
+### 새 문의 메일 알림
+
+문의가 들어오면 관리자 메일로 알림이 갑니다. 제목은 `🔔 [Deduzzle 새 문의] 제안 — 내용 앞부분…` 형식이고, 오류 신고는 🚨, 비밀글은 🔒가 붙습니다. 본문의 버튼을 누르면 관리자 문의 화면으로 갑니다. 메일 발송은 [Resend](https://resend.com)를 쓰며, 설정이 없거나 발송에 실패해도 문의 접수는 그대로 됩니다.
+
+| 변수 | 설명 |
+| --- | --- |
+| `RESEND_API_KEY` | Resend API 키 (resend.com 가입 → API Keys) |
+| `ADMIN_NOTIFY_EMAIL` | (선택) 받을 메일. 없으면 `ADMIN_EMAIL` |
+| `ADMIN_NOTIFY_FROM` | (선택) 보내는 주소. 없으면 `onboarding@resend.dev` — 이때는 **Resend에 가입한 메일로만** 받을 수 있음 |
+
 ### 관리자 지정 (Google 계정)
 
 관리자 페이지(`/admin`: 요약 · 리더보드 관리 · 문의)는 서버가 로그인 토큰(JWT)의 서명을 검증하고 `app_metadata.role = "admin"`인지 확인한 뒤, DB의 최신 값과 한 번 더 맞춰 봅니다. 관리자가 아니면 페이지는 404, 관리자 API는 401/403을 돌려줍니다.

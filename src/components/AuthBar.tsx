@@ -184,12 +184,12 @@ function AccountMenu({
             내 프로필 · 게임 기록
           </Link>
           {isAdmin && (
-            <Link href="/admin" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <Link href="/admin" target="_blank" rel="noopener" role="menuitem" className={item} onClick={() => setOpen(false)}>
               <svg viewBox="0 0 24 24" className={icon}>
                 <rect x="5" y="11" width="14" height="10" rx="2" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" />
               </svg>
-              관리자 페이지
+              관리자 페이지 ↗
             </Link>
           )}
           <button

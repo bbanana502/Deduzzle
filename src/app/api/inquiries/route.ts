@@ -1,4 +1,7 @@
 import type { NextRequest } from "next/server";
+import { after } from "next/server";
+import { inquiryMail } from "@/lib/inquiryMail";
+import { notifyAdmin } from "@/lib/server/notify";
 import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { INQUIRY_BOARD_PAGE_SIZE, isInquiryCategory, toBoardInquiry, validateInquiry, type InquiryRow } from "@/lib/inquiry";
@@ -73,5 +76,21 @@ export async function POST(request: Request) {
     .select(COLUMNS)
     .single<InquiryRow>();
   if (error || !data) return jsonError("문의를 보내지 못했어요.", 500);
+
+  // 관리자에게 메일 알림 (응답을 보낸 뒤에 보낸다: 메일이 느리거나 실패해도 문의 접수에는 영향 없음)
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+  after(() =>
+    notifyAdmin({
+      ...inquiryMail({
+        category: data.category,
+        nickname: data.nickname,
+        message: data.message,
+        isPrivate: data.is_private,
+        replyTo: email.trim() || null,
+        adminUrl: `${origin}/admin/inquiries`,
+      }),
+      replyTo: email.trim() || null,
+    })
+  );
   return jsonNoStore({ inquiry: toBoardInquiry(data, auth.userId) }, { status: 201 });
 }
