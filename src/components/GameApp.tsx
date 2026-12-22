@@ -63,6 +63,9 @@ export function GameApp() {
   if (restoring) return <PlaySkeleton />;
   if (entry !== "app" && phase === "setup") return <div className="min-h-dvh" />;
 
+  // 계정 이름을 정하는 중: 이름 입력만 보여준다
+  const naming = phase === "setup" && loggedIn && !!me && me.accountsReady && !me.username;
+
   return (
     <div className={`flex flex-col px-4 ${phase === "won" ? "pb-40" : "pb-16"} ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
       {phase !== "playing" && (
@@ -84,11 +87,11 @@ export function GameApp() {
         {phase === "playing" && <GameHeaderActions />}
       </header>
 
-      {/* Google로 처음 로그인했으면 계정 이름부터 정한다 */}
+      {/* Google로 처음 로그인했으면 계정 이름부터 정한다 (이 화면에서는 리더보드를 보여주지 않는다) */}
       {phase === "setup" && loggedIn && me === undefined ? (
         // 계정 확인 전에는 설정 화면을 먼저 보여주지 않는다 (계정 만들기가 늦게 튀어나오지 않게)
         <SetupSkeleton />
-      ) : phase === "setup" && loggedIn && me && me.accountsReady && !me.username ? (
+      ) : naming ? (
         <CreateAccountCard user={user!} onCreated={(username) => setMe({ ...me, username })} />
       ) : (
         <>
@@ -99,7 +102,7 @@ export function GameApp() {
       {phase === "playing" && <PlayScreen />}
       {phase === "won" && <ReviewBoard />}
 
-      {phase !== "playing" && (
+      {phase !== "playing" && !naming && (
         <div className="mx-auto w-full max-w-md">
           <Leaderboard digitCount={phase === "setup" ? lastSetup?.digitCount ?? 5 : digitCount} level={phase === "setup" ? lastSetup?.hintAmount ?? "few" : hintLevel} />
         </div>
