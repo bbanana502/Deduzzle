@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminPasswordEnabled, checkAdminPassword, endAdminSession, startAdminSession } from "@/lib/server/adminPassword";
+import { adminPasswordEnabled, adminPasswordHint, checkAdminPassword, endAdminSession, startAdminSession } from "@/lib/server/adminPassword";
 import { jsonError } from "@/lib/server/http";
 
 // 비밀번호 대입 방지: IP마다 15분에 10번까지. (서버 인스턴스마다 따로 세므로 완벽하진 않다 — 비밀번호는 길게)
@@ -35,6 +35,13 @@ export async function POST(request: Request) {
   tries.delete(ip);
   await startAdminSession();
   return NextResponse.json({ ok: true });
+}
+
+/** 비밀번호 힌트 (로그인 화면 구석의 이스터 에그가 부른다) */
+export function GET() {
+  const hint = adminPasswordEnabled() ? adminPasswordHint() : null;
+  if (!hint) return jsonError("없어요.", 404);
+  return NextResponse.json({ hint }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** 관리자 로그아웃 */

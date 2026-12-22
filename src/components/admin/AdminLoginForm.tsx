@@ -8,8 +8,7 @@ const input =
   "h-12 w-full rounded-2xl border-2 border-ink-200 bg-paper px-4 text-base focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950";
 
 /** 관리자 로그인: 이메일 + 비밀번호 */
-export function AdminLoginForm({ hint }: { hint: string | null }) {
-  const [showHint, setShowHint] = useState(false);
+export function AdminLoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,17 +61,6 @@ export function AdminLoginForm({ hint }: { hint: string | null }) {
         aria-label="비밀번호"
         className={input}
       />
-      {hint && (
-        <div className="-mt-1 text-sm">
-          {showHint ? (
-            <p className="rounded-xl bg-ink-50 px-3 py-2 text-ink-600 dark:bg-ink-800 dark:text-ink-300">힌트: {hint}</p>
-          ) : (
-            <button type="button" onClick={() => setShowHint(true)} className="font-medium text-sage-700 hover:underline dark:text-sage-300">
-              비밀번호 힌트 보기
-            </button>
-          )}
-        </div>
-      )}
       {error && <p className="text-sm text-clay-500">{error}</p>}
       <button
         type="submit"
