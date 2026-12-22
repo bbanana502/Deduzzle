@@ -91,7 +91,8 @@ export function UsernameForm({
                 <Icon name="check" className="h-4 w-4" strokeWidth={2.5} />
                 쓸 수 있는 이름이에요
               </span>
-            ) : null)}
+            ) : null) ??
+            "한글·영문·숫자·밑줄·띄어쓰기, 2~12자"}
         </p>
         <span className={`shrink-0 tabular-nums ${name.length > USERNAME_MAX ? "text-clay-500" : "text-ink-400"}`}>
           {name.length}/{USERNAME_MAX}
