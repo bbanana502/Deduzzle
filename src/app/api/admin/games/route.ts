@@ -35,7 +35,7 @@ const SCAN_LIMIT = 3000;
 
 /**
  * 리더보드 관리용 기록 목록. 공개 리더보드처럼 순위로 본다.
- * 필터: digitCount, level, q(닉네임 일부), hidden(all | only | none), sort(score|time|attempts|recent), offset
+ * 필터: digitCount, level, q(닉네임 일부), hidden(all | only | none), sort(score|time|attempts|recent), best=1(플레이어별 최고 기록만), offset
  * 순위(rank)는 숨기지 않은 기록끼리 매긴다 (숨긴 기록은 null) — 공개 리더보드의 "모든 판" 순위와 같다.
  */
 export async function GET(request: NextRequest) {
@@ -50,6 +50,7 @@ export async function GET(request: NextRequest) {
   const sortParam = sp.get("sort");
   const sort: Sort = sortParam === "time" || sortParam === "attempts" || sortParam === "recent" ? sortParam : "score";
   const offset = Math.max(0, Number(sp.get("offset")) || 0);
+  const bestOnly = sp.get("best") === "1";
 
   const admin = createAdminClient();
   let query = admin
@@ -73,9 +74,14 @@ export async function GET(request: NextRequest) {
       attempts: r.wrong_guesses + 1,
     }))
     .sort(COMPARE[sort]);
-  // 순위는 검색 전에 매긴다: 닉네임으로 찾아도 전체 중 몇 위인지 보이게
-  let rank = 0;
-  const ranked = sorted.map((r) => ({ r, rank: r.hidden || sort === "recent" ? null : ++rank }));
+  // 순위는 공개 리더보드와 똑같이: 숨기지 않은 기록끼리, bestOnly면 플레이어마다 가장 좋은 기록 하나만.
+  // 숨긴 기록은 순위 없이 맨 아래에. 검색 전에 매기므로 닉네임으로 찾아도 전체 중 몇 위인지 보인다.
+  const seen = new Set<string>();
+  const visible = sorted.filter((r) => !r.hidden && (!bestOnly || sort === "recent" || (seen.has(r.user_id) ? false : (seen.add(r.user_id), true))));
+  const ranked = [
+    ...visible.map((r, i) => ({ r, rank: sort === "recent" ? null : i + 1 })),
+    ...sorted.filter((r) => r.hidden).map((r) => ({ r, rank: null as number | null })),
+  ];
   const needle = q?.toLowerCase();
   const filtered = needle ? ranked.filter(({ r }) => r.nickname.toLowerCase().includes(needle)) : ranked;
   const rows = filtered.slice(offset, offset + PAGE);

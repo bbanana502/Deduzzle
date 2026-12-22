@@ -30,7 +30,9 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
     run(async () => {
       setError(null);
       try {
-        onChange(await updateInquiry(item.id, patch));
+        // 저장 응답에는 사진 주소·게임 기록이 없으므로 원래 것을 유지한다
+        const next = await updateInquiry(item.id, patch);
+        onChange({ ...item, ...next, attachment_urls: item.attachment_urls, game_id: item.game_id });
       } catch (e) {
         setError(e instanceof Error ? e.message : "저장하지 못했어요.");
       }
@@ -57,6 +59,26 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
         <span className="ml-auto text-ink-400">{new Date(item.created_at).toLocaleString("ko-KR")}</span>
       </div>
       <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink-800 dark:text-ink-100">{item.message}</p>
+      {(item.game_id || item.attachment_urls.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {item.game_id && (
+            <a
+              href={`/g/${item.game_id}`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sage-50 px-3 text-sm font-semibold text-sage-700 ring-1 ring-sage-200 hover:bg-sage-100 dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800"
+            >
+              🎮 게임 기록 보기 ↗
+            </a>
+          )}
+          {item.attachment_urls.map((url, i) => (
+            <a key={url} href={url} target="_blank" rel="noopener" className="block overflow-hidden rounded-xl ring-1 ring-ink-200 dark:ring-ink-700">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt={`첨부 사진 ${i + 1}`} className="h-20 w-20 object-cover transition hover:scale-105" />
+            </a>
+          ))}
+        </div>
+      )}
       <textarea
         value={reply}
         onChange={(e) => setReply(e.target.value)}

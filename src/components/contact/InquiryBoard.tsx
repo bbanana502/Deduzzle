@@ -38,6 +38,16 @@ function BoardItem({ it }: { it: BoardInquiry }) {
       ) : (
         <>
           <p className="whitespace-pre-wrap break-words text-sm text-ink-700 dark:text-ink-200">{it.message}</p>
+          {(it.game_id || it.attachment_count > 0) && (
+            <div className="flex flex-wrap gap-2 text-xs">
+              {it.game_id && (
+                <a href={`/g/${it.game_id}`} className="rounded-full bg-sage-50 px-2.5 py-1 font-semibold text-sage-700 ring-1 ring-sage-200 hover:bg-sage-100 dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800">
+                  🎮 게임 기록 보기
+                </a>
+              )}
+              {it.attachment_count > 0 && <span className="rounded-full bg-ink-100 px-2.5 py-1 font-semibold text-ink-500 dark:bg-ink-800">📷 사진 {it.attachment_count}장 (관리자만 봐요)</span>}
+            </div>
+          )}
           {it.reply && (
             <div className="rounded-2xl bg-sage-50 p-4 text-sm dark:bg-sage-950/50">
               <p className="mb-1 text-xs font-bold text-sage-700 dark:text-sage-300">답변</p>

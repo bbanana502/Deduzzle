@@ -10,20 +10,20 @@ import { TableSkeleton } from "./feedback/skeletons";
 import { SlowNotice } from "./feedback/Skeleton";
 import { ErrorPanel } from "./feedback/ErrorPanel";
 
-const DIGITS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
-const LEVELS: { value: HintAmount | "all"; label: string }[] = [
+export const DIGITS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
+export const LEVELS: { value: HintAmount | "all"; label: string }[] = [
   { value: "all", label: "전체" },
   { value: "few", label: "힌트 적음" },
   { value: "normal", label: "힌트 적당함" },
   { value: "many", label: "힌트 많음" },
 ];
-const SORTS: { value: LeaderboardSort; label: string; rule: string }[] = [
+export const SORTS: { value: LeaderboardSort; label: string; rule: string }[] = [
   { value: "score", label: "점수", rule: "점수가 높은 순 · 같으면 더 빨리 푼 사람이 위" },
   { value: "time", label: "걸린 시간", rule: "빨리 푼 순 · 같으면 점수가 높은 사람이 위" },
   { value: "attempts", label: "시도 횟수", rule: "적게 시도한 순 · 같으면 더 빨리 푼 사람이 위" },
 ];
 
-function Chips<T extends string | number>({ items, value, onChange }: { items: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+export function Chips<T extends string | number>({ items, value, onChange }: { items: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((it) => (
@@ -43,9 +43,9 @@ function Chips<T extends string | number>({ items, value, onChange }: { items: {
   );
 }
 
-const MEDAL = ["text-mustard-500", "text-ink-400", "text-clay-400"];
+export const MEDAL = ["text-mustard-500", "text-ink-400", "text-clay-400"];
 
-const LEVEL_SHORT: Record<HintAmount, string> = { few: "적음", normal: "적당함", many: "많음" };
+export const LEVEL_SHORT: Record<HintAmount, string> = { few: "적음", normal: "적당함", many: "많음" };
 
 function Row({ e, sort, gap, showCondition }: { e: LeaderboardEntry; sort: LeaderboardSort; gap?: boolean; showCondition: boolean }) {
   const hi = (k: LeaderboardSort) => (sort === k ? "font-bold text-sage-700 dark:text-sage-300" : "text-ink-600 dark:text-ink-300");

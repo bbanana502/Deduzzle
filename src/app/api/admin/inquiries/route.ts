@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminApi } from "@/lib/server/admin";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
 import type { AdminInquiry } from "@/lib/inquiry";
+import { ATTACHMENT_BUCKET } from "@/lib/attachments";
 
 /** 문의 목록 (?status=open|answered|closed|all, 최신순 100건) */
 export async function GET(request: NextRequest) {
@@ -10,14 +11,28 @@ export async function GET(request: NextRequest) {
   if (denied) return denied;
 
   const status = request.nextUrl.searchParams.get("status");
-  let query = createAdminClient()
-    .from("inquiries")
-    .select("id, nickname, email, category, message, status, reply, replied_at, is_private, created_at, updated_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-  if (status === "open" || status === "answered" || status === "closed") query = query.eq("status", status);
-
-  const { data, error } = await query.returns<AdminInquiry[]>();
+  const admin = createAdminClient();
+  const base = "id, nickname, email, category, message, status, reply, replied_at, is_private, created_at, updated_at";
+  // game_id·attachments 칸(0007 마이그레이션)이 없으면 빼고 다시 읽는다
+  const load = (cols: string) => {
+    let query = admin.from("inquiries").select(cols).order("created_at", { ascending: false }).limit(100);
+    if (status === "open" || status === "answered" || status === "closed") query = query.eq("status", status);
+    return query.returns<(Omit<AdminInquiry, "attachment_urls"> & { attachments?: string[] })[]>();
+  };
+  let { data, error } = await load(`${base}, game_id, attachments`);
+  if (error?.code === "42703") ({ data, error } = await load(base));
   if (error) return jsonError("문의를 불러오지 못했어요.", 500);
-  return jsonNoStore({ inquiries: data ?? [] });
+
+  // 사진은 비공개 보관함에 있으므로 1시간 동안만 열리는 서명 주소를 만든다
+  const paths = (data ?? []).flatMap((r) => r.attachments ?? []);
+  const signed = new Map<string, string>();
+  if (paths.length) {
+    const { data: urls } = await admin.storage.from(ATTACHMENT_BUCKET).createSignedUrls(paths, 3600);
+    for (const u of urls ?? []) if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl);
+  }
+  const inquiries: AdminInquiry[] = (data ?? []).map(({ attachments, ...r }) => ({
+    ...r,
+    attachment_urls: (attachments ?? []).map((p) => signed.get(p)).filter((u): u is string => !!u),
+  }));
+  return jsonNoStore({ inquiries });
 }
