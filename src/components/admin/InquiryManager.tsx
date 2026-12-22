@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchAdminInquiries, updateInquiry } from "@/lib/api";
+import { fetchAdminInquiries, updateInquiry, type InquiryCounts } from "@/lib/api";
 import { INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { Skeleton } from "../feedback/Skeleton";
@@ -20,8 +20,8 @@ const STATUS_STYLE: Record<InquiryStatus, string> = {
   closed: "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400",
 };
 
-/** 문의 하나: 내용 + 답변 작성 + 상태 바꾸기 + 공개글을 비밀글로 돌리기 (저장 중에는 잠금) */
-function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: AdminInquiry) => void }) {
+/** 문의 자세히 (목록에서 펼침): 내용 + 답변 작성 + 상태 바꾸기 + 공개글을 비밀글로 돌리기 (저장 중에는 잠금) */
+function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next: AdminInquiry) => void }) {
   const [reply, setReply] = useState(item.reply ?? "");
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useSubmitLock();
@@ -41,7 +41,7 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
   const dirty = reply.trim() !== (item.reply ?? "");
 
   return (
-    <li className="flex flex-col gap-3 border-t border-ink-100 p-5 first:border-t-0 dark:border-ink-800">
+    <div className="flex flex-col gap-3 border-t border-dashed border-ink-200 bg-ink-50/60 p-5 dark:border-ink-800 dark:bg-ink-950/40">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={`rounded-full px-2.5 py-0.5 font-bold ${STATUS_STYLE[item.status]}`}>{INQUIRY_STATUS_LABEL[item.status]}</span>
         <span className="rounded-full bg-ink-100 px-2.5 py-0.5 font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300">{INQUIRY_CATEGORY_LABEL[item.category]}</span>
@@ -119,13 +119,56 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
           {pending ? "저장 중..." : item.reply ? "답변 수정" : "답변 보내기"}
         </button>
       </div>
+    </div>
+  );
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+/** 문의 목록 한 줄: 누르면 펼쳐서 내용·답변 */
+function InquiryRow({ item, open, onToggle, onChange }: { item: AdminInquiry; open: boolean; onToggle: () => void; onChange: (next: AdminInquiry) => void }) {
+  return (
+    <li className="border-t border-ink-100 first:border-t-0 dark:border-ink-800">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className={`grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-3.5 text-left transition hover:bg-ink-50 dark:hover:bg-ink-800/60 ${open ? "bg-ink-50 dark:bg-ink-800/60" : ""}`}
+      >
+        <span className={`w-16 rounded-full px-2 py-0.5 text-center text-[11px] font-bold ${STATUS_STYLE[item.status]}`}>{INQUIRY_STATUS_LABEL[item.status]}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-[15px] font-semibold text-ink-900 dark:text-ink-50">
+            {item.is_private && "🔒 "}
+            {inquiryTitle(item)}
+          </span>
+          <span className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-ink-400">
+            <span>{INQUIRY_CATEGORY_LABEL[item.category]}</span>
+            <span aria-hidden>·</span>
+            <span>{item.nickname ?? "이름 없음"}</span>
+            {item.game_id && <span title="게임 기록 첨부">· 🎮</span>}
+            {item.attachment_urls.length > 0 && <span title="사진 첨부">· 📷</span>}
+          </span>
+        </span>
+        <span className="flex items-center gap-2 text-xs text-ink-400">
+          {formatDate(item.created_at)}
+          <svg viewBox="0 0 24 24" aria-hidden className={`h-4 w-4 fill-none stroke-current stroke-2 transition ${open ? "rotate-180" : ""}`}>
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </span>
+      </button>
+      {open && <InquiryDetail item={item} onChange={onChange} />}
     </li>
   );
 }
 
+/** 문의 목록: 상태별 탭(개수) + 한 줄 목록, 누르면 펼쳐서 답변. 답변해도 목록에서 사라지지 않는다 */
 export function InquiryManager() {
   const [status, setStatus] = useState<InquiryStatus | "all">("open");
   const [items, setItems] = useState<AdminInquiry[] | null>(null);
+  const [counts, setCounts] = useState<InquiryCounts | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -135,27 +178,52 @@ export function InquiryManager() {
     setItems(null);
     setError(null);
     fetchAdminInquiries(status)
-      .then((r) => alive && setItems(r))
+      .then((r) => {
+        if (!alive) return;
+        setItems(r.inquiries);
+        if (r.counts) setCounts(r.counts);
+      })
       .catch((e) => alive && setError(e instanceof Error ? e.message : "불러오지 못했어요."));
     return () => {
       alive = false;
     };
   }, [status, tick]);
 
+  // 답변·상태를 바꾸면 그 자리에서 갱신하고, 탭 개수만 다시 센다
+  const onChange = (next: AdminInquiry) => {
+    setItems((list) => list?.map((x) => (x.id === next.id ? next : x)) ?? null);
+    fetchAdminInquiries(status)
+      .then((r) => r.counts && setCounts(r.counts))
+      .catch(() => {});
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-50">문의 목록</h1>
+        <p className="text-xs text-ink-400">줄을 누르면 내용과 답변 칸이 열려요</p>
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
-            onClick={() => setStatus(f.value)}
-            aria-pressed={status === f.value}
-            className={`h-10 rounded-full px-4 text-sm font-semibold transition ${
+            role="tab"
+            onClick={() => {
+              setStatus(f.value);
+              setOpenId(null);
+            }}
+            aria-selected={status === f.value}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
               status === f.value ? "bg-sage-600 text-white shadow-sm" : "bg-ink-100 text-ink-600 hover:bg-ink-200 dark:bg-ink-800 dark:text-ink-300"
             }`}
           >
             {f.label}
+            {counts && (
+              <span className={`rounded-full px-1.5 text-xs tabular-nums ${status === f.value ? "bg-white/25" : f.value === "open" && counts.open > 0 ? "bg-clay-500 text-white" : "bg-ink-200 dark:bg-ink-700"}`}>
+                {counts[f.value]}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -163,26 +231,17 @@ export function InquiryManager() {
         {error ? (
           <ErrorPanel message={error} onRetry={() => setTick((t) => t + 1)} />
         ) : items === null ? (
-          <div role="status" aria-busy="true" aria-label="문의 불러오는 중" className="flex flex-col gap-4 p-5">
-            {Array.from({ length: 3 }, (_, i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-12" />
-                <Skeleton className="h-20 rounded-2xl" />
-              </div>
+          <div role="status" aria-busy="true" aria-label="문의 불러오는 중" className="flex flex-col gap-3 p-5">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-11 rounded-2xl" />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-ink-400">문의가 없어요.</p>
+          <p className="p-8 text-center text-sm text-ink-400">{status === "open" ? "답변을 기다리는 문의가 없어요 🎉" : "문의가 없어요."}</p>
         ) : (
           <ul>
             {items.map((it) => (
-              <InquiryItem
-                key={it.id}
-                item={it}
-                // 필터와 상태가 달라지면(예: 대기 목록에서 답변 완료) 목록에서 뺀다
-                onChange={(next) => setItems((list) => list?.flatMap((x) => (x.id !== next.id ? [x] : status === "all" || next.status === status ? [next] : [])) ?? null)}
-              />
+              <InquiryRow key={it.id} item={it} open={openId === it.id} onToggle={() => setOpenId((id) => (id === it.id ? null : it.id))} onChange={onChange} />
             ))}
           </ul>
         )}
