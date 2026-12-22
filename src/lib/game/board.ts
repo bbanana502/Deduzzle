@@ -64,4 +64,6 @@ export type ActiveGame = {
   board: BoardSnapshot | null;
   /** 마지막 저장 시각 (저장 전이면 시작 시각) */
   savedAt: string;
+  dailyDay?: string | null;
+  challengeOf?: string | null;
 };

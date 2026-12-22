@@ -7,6 +7,7 @@ import { useGameStore } from "@/store/gameStore";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { FeedbackLegend, FeedbackRow } from "./play/FeedbackRow";
 import { ReportCard } from "./ReportCard";
+import { ResultShare } from "./daily/ResultShare";
 
 /** 정답 화면: 성적표 + 복기. 아래쪽에 항상 보이는 [같은 설정으로 새 게임] [설정 바꾸기] 막대 */
 export function ReviewBoard() {
@@ -40,6 +41,8 @@ export function ReviewBoard() {
       <p className="text-center text-2xl font-bold text-ink-900 dark:text-white">정답이에요!</p>
 
       <ReportCard />
+
+      <ResultShare />
 
       <section className="rounded-3xl border border-ink-200 bg-paper p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
         <h2 className="mb-1 text-base font-bold text-ink-800 dark:text-ink-100">복기</h2>

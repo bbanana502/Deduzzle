@@ -1,6 +1,6 @@
 /** API 오류: 화면에서 상태 코드로 구분할 수 있게 (409 = 같은 요청이 이미 처리됨) */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly body?: Record<string, unknown>) {
     super(message);
     this.name = "ApiError";
   }
@@ -10,7 +10,7 @@ export class ApiError extends Error {
 export async function handle<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(body.error ?? "요청에 실패했습니다.", res.status);
+  if (!res.ok) throw new ApiError(body.error ?? "요청에 실패했습니다.", res.status, body);
   return body as T;
 }
 

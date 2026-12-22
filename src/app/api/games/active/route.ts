@@ -13,6 +13,8 @@ type Row = {
   board: BoardSnapshot | null;
   board_saved_at: string | null;
   created_at: string;
+  daily_day?: string | null;
+  challenge_of?: string | null;
 };
 
 /**
@@ -25,14 +27,18 @@ export async function GET() {
   if (!userId) return jsonNoStore({ game: null });
 
   const admin = createAdminClient();
-  const { data: row, error } = await admin
+  // daily_day·challenge_of(0012 마이그레이션)가 없으면 빼고 다시 읽는다
+  const base = "id, digit_count, hint_level, nickname, hints, extra_hints_used, board, board_saved_at, created_at";
+  const load = (cols: string) => admin
     .from("games")
-    .select("id, digit_count, hint_level, nickname, hints, extra_hints_used, board, board_saved_at, created_at")
+    .select(cols)
     .eq("user_id", userId)
     .eq("status", "playing")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle<Row>();
+  let { data: row, error } = await load(`${base}, daily_day, challenge_of`);
+  if (error?.code === "42703") ({ data: row, error } = await load(base));
   if (error) return jsonError("저장된 게임을 불러오지 못했어요.", 500);
   if (!row) return jsonNoStore({ game: null });
 
@@ -58,6 +64,8 @@ export async function GET() {
     attempts: (attempts ?? []).map((a) => ({ id: a.id, guess: a.guess, cause: a.cause ?? undefined })),
     board: row.board,
     savedAt: row.board_saved_at ?? row.created_at,
+    dailyDay: row.daily_day ?? null,
+    challengeOf: row.challenge_of ?? null,
   };
   return jsonNoStore({ game });
 }

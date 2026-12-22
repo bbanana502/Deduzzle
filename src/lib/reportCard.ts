@@ -7,6 +7,8 @@ export type ReportData = {
   /** 힌트 양 표시 (예: "힌트 적음") */
   levelLabel: string;
   answer: number[];
+  /** 같은 문제(오늘의 퍼즐·친구 도전)는 성적표에 정답을 가린다 */
+  hideAnswer?: boolean;
   score: number;
   attempts: number;
   extraHints: number;
@@ -128,7 +130,7 @@ export async function drawReportCard(canvas: HTMLCanvasElement, d: ReportData) {
   let x = (W - (size * n + gap * (n - 1))) / 2;
   for (const digit of d.answer) {
     box(x, tileY, size, size * 1.1, 20, C.sage600);
-    text(String(digit), x + size / 2, tileY + size * 0.78, font(800, size * 0.6), "#ffffff", "center");
+    text(d.hideAnswer ? "?" : String(digit), x + size / 2, tileY + size * 0.78, font(800, size * 0.6), d.hideAnswer ? "rgba(255,255,255,0.55)" : "#ffffff", "center");
     x += size + gap;
   }
 

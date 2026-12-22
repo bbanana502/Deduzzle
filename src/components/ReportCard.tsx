@@ -32,6 +32,7 @@ export function ReportCard() {
         digitCount: s.digitCount,
         levelLabel: HINT_LEVEL_LABEL[s.hintLevel] ?? "힌트",
         answer,
+        hideAnswer: !!(s.dailyDay || s.challengeOf),
         score: s.score!,
         attempts: s.review?.length ?? 0,
         extraHints: Math.max(0, s.hints.length - s.baseHintCount),
