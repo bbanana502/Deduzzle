@@ -29,7 +29,8 @@ export async function GET(request: NextRequest) {
       let dest = next;
       const { data: claims } = await supabase.auth.getClaims();
       const uid = claims?.claims?.sub;
-      if (uid && !claims.claims.is_anonymous) {
+      // 관리자 로그인(/admin...)으로 돌아가는 길이면 게임용 계정 이름 만들기를 건너뛴다
+      if (uid && !claims.claims.is_anonymous && !next.startsWith("/admin")) {
         const { data: profile, error: pErr } = await createAdminClient()
           .from("profiles")
           .select("username")

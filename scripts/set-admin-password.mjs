@@ -24,7 +24,7 @@ function ask(question, hidden = false) {
   });
 }
 
-const email = (await ask("관리자 이메일: ")).trim().toLowerCase();
+const email = (await ask("관리자 Google 계정 이메일: ")).trim().toLowerCase();
 if (!/^[^@\s]+@[^@\s]+$/.test(email)) {
   console.error("이메일 형식이 아니에요.");
   process.exit(1);

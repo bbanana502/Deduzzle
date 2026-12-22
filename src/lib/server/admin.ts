@@ -11,7 +11,7 @@ export type AdminUser = { userId: string; email: string | null };
 
 /**
  * 요청자가 관리자인지 서버에서 확인한다.
- * 비밀번호가 설정돼 있으면 adminPassword.ts 의 이메일·비밀번호 로그인만 인정한다.
+ * 비밀번호가 설정돼 있으면 adminPassword.ts 의 2단계 로그인(관리자 Google 계정 + 추가 비밀번호)만 인정한다.
  * 설정이 없으면 Google 계정 권한을 두 단계로 본다:
  * 1. 로그인 토큰(JWT)의 서명을 검증하고(getClaims) 토큰 안의 app_metadata.role 이 "admin" 인지 본다.
  *    app_metadata는 사용자가 스스로 바꿀 수 없어서(service_role 전용) 토큰만으로 위조할 수 없다.
@@ -20,11 +20,9 @@ export type AdminUser = { userId: string; email: string | null };
  */
 // cache: 한 요청 안에서 페이지·메타데이터가 함께 불러도 확인은 한 번만
 export const getAdmin = cache(async (): Promise<AdminUser | null> => {
-  // 관리자 비밀번호가 설정돼 있으면 이메일·비밀번호 로그인만 인정한다 (게임의 Google 계정 권한만으로는 못 들어옴)
-  if (adminPasswordEnabled()) {
-    const a = await adminFromCookie();
-    return a ? { userId: "admin", email: a.email } : null;
-  }
+  // 추가 인증 비밀번호가 설정돼 있으면 "관리자 Google 계정 + 비밀번호" 2단계를 모두 통과해야만 관리자다.
+  // (Google 계정 권한만으로는 들어올 수 없다)
+  if (adminPasswordEnabled()) return adminFromCookie();
 
   // 비밀번호가 설정되지 않은 환경(로컬 등)에서만: Google 계정의 app_metadata.role
 
