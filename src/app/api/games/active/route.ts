@@ -36,13 +36,17 @@ export async function GET() {
   if (error) return jsonError("저장된 게임을 불러오지 못했어요.", 500);
   if (!row) return jsonNoStore({ game: null });
 
-  const { data: attempts } = await admin
-    .from("attempts")
-    .select("guess")
-    .eq("game_id", row.id)
-    .eq("is_correct", false)
-    .order("created_at", { ascending: false })
-    .returns<{ guess: number[] }[]>();
+  // cause 칸(0006 마이그레이션)이 없으면 빼고 다시 읽는다
+  const loadAttempts = (cols: string) =>
+    admin
+      .from("attempts")
+      .select(cols)
+      .eq("game_id", row.id)
+      .eq("is_correct", false)
+      .order("created_at", { ascending: false })
+      .returns<{ id: string; guess: number[]; cause?: string | null }[]>();
+  const withCause = await loadAttempts("id, guess, cause");
+  const attempts = withCause.error?.code === "42703" ? (await loadAttempts("id, guess")).data : withCause.data;
 
   const game: ActiveGame = {
     gameId: row.id,
@@ -51,7 +55,7 @@ export async function GET() {
     nickname: row.nickname,
     hints: row.hints.map((h) => h.text),
     baseHintCount: row.hints.length - row.extra_hints_used,
-    attempts: (attempts ?? []).map((a) => a.guess),
+    attempts: (attempts ?? []).map((a) => ({ id: a.id, guess: a.guess, cause: a.cause ?? undefined })),
     board: row.board,
     savedAt: row.board_saved_at ?? row.created_at,
   };

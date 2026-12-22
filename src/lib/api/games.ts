@@ -35,10 +35,18 @@ export function requestHint(gameId: string, query?: AskQuery) {
 }
 
 export function submitGuess(gameId: string, guess: number[]) {
-  return request<{ correct: boolean; score?: number; review?: AttemptReview[]; feedback?: CellFeedback[] }>(
+  return request<{ correct: boolean; attemptId?: string; score?: number; review?: AttemptReview[]; feedback?: CellFeedback[] }>(
     `/api/games/${gameId}/guess`,
     { method: "POST", json: { guess } }
   );
+}
+
+/** 오답 원인 보기 (처음 볼 때만 감점, charged = 이번에 감점됐는지) */
+export function revealCause(gameId: string, attemptId: string) {
+  return request<{ cause: string; charged: boolean }>(`/api/games/${gameId}/cause`, {
+    method: "POST",
+    json: { attemptId },
+  });
 }
 
 // ── 서버 자동 저장 · 이어하기 ──

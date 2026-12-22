@@ -8,13 +8,15 @@ import { DUPLICATE_REQUEST, jsonError } from "@/lib/server/http";
 
 type GuessGame = Pick<
   GameRow,
-  "user_id" | "status" | "digit_count" | "difficulty" | "answer" | "wrong_guesses" | "extra_hints_used"
-> & { hint_level?: "few" | "normal" | "many" };
+  "user_id" | "status" | "digit_count" | "difficulty" | "answer" | "wrong_guesses" | "extra_hints_used" | "created_at"
+> & { hint_level?: "few" | "normal" | "many"; cause_reveals?: number };
 
-const GAME_COLUMNS = "user_id, status, digit_count, difficulty, answer, wrong_guesses, extra_hints_used";
+const GAME_COLUMNS = "user_id, status, digit_count, difficulty, answer, wrong_guesses, extra_hints_used, created_at";
 
-/** hint_level 칸(0004 마이그레이션)이 아직 없는 DB에서도 동작하도록 없으면 빼고 다시 조회 */
+/** hint_level(0004)·cause_reveals(0006) 칸이 아직 없는 DB에서도 동작하도록 없으면 빼고 다시 조회 */
 async function loadGame(admin: ReturnType<typeof createAdminClient>, id: string) {
+  const full = await admin.from("games").select(`${GAME_COLUMNS}, hint_level, cause_reveals`).eq("id", id).single<GuessGame>();
+  if (full.error?.code !== "42703") return full;
   const first = await admin.from("games").select(`${GAME_COLUMNS}, hint_level`).eq("id", id).single<GuessGame>();
   if (first.error?.code !== "42703") return first;
   return admin.from("games").select(GAME_COLUMNS).eq("id", id).single<GuessGame>();
@@ -70,8 +72,8 @@ export async function POST(
     admin
       .from("attempts")
       .insert({ game_id: id, guess, is_correct: isCorrect })
-      .select("guess, is_correct, created_at")
-      .single<Pick<AttemptRow, "guess" | "is_correct" | "created_at">>();
+      .select("id, guess, is_correct, created_at")
+      .single<Pick<AttemptRow, "id" | "guess" | "is_correct" | "created_at">>();
 
   if (!isCorrect) {
     // 읽었을 때 값 그대로일 때만 올린다: 같은 제출이 동시에 두 번 와도(더블 클릭) 오답은 한 번만 센다
@@ -83,28 +85,41 @@ export async function POST(
       .eq("wrong_guesses", game.wrong_guesses)
       .select("id");
     if (!bumped?.length) return jsonError(DUPLICATE_REQUEST, 409);
-    await recordAttempt();
-    // 풀이 중에는 어디가 틀렸는지 알려주지 않는다 (찍기 방지). 칸별 결과는 다 푼 뒤 복기로만.
-    return NextResponse.json({ correct: false });
+    const { data: saved } = await recordAttempt();
+    // 풀이 중에는 어디가 틀렸는지 알려주지 않는다 (찍기 방지). 원인은 감점을 받고 [원인 보기]로만.
+    return NextResponse.json({ correct: false, attemptId: saved?.id });
   }
 
+  const finishedAt = new Date();
   const score = calculateScore({
     digitCount: game.digit_count,
+    timeMs: finishedAt.getTime() - new Date(game.created_at).getTime(),
     extraHintsUsed: game.extra_hints_used,
     wrongGuesses: game.wrong_guesses,
+    causeReveals: game.cause_reveals ?? 0,
     level: game.hint_level ?? "few",
   });
 
   // 아직 진행 중일 때만 끝낸다: 정답이 두 번 제출돼도 점수·기록은 한 번만 남는다
-  const [{ data: finished }, { data: previous }] = await Promise.all([
-    admin
+  // (원인 보기가 동시에 들어와 감점이 바뀌었으면 이 제출은 무효 → 다시 제출)
+  const finish = (value: number) => {
+    let q = admin
       .from("games")
-      .update({ status: "won", score, finished_at: new Date().toISOString(), board: null })
+      .update({ status: "won", score: value, finished_at: finishedAt.toISOString(), board: null })
       .eq("id", id)
       .eq("status", "playing")
       .eq("wrong_guesses", game.wrong_guesses)
-      .eq("extra_hints_used", game.extra_hints_used)
-      .select("id"),
+      .eq("extra_hints_used", game.extra_hints_used);
+    if (game.cause_reveals !== undefined) q = q.eq("cause_reveals", game.cause_reveals);
+    return q.select("id");
+  };
+  const finishSafely = async () => {
+    const res = await finish(score);
+    // score 칸이 아직 정수(0006 마이그레이션 전)면 반올림해서 저장
+    return res.error?.code === "22P02" ? finish(Math.round(score)) : res;
+  };
+  const [{ data: finished }, { data: previous }] = await Promise.all([
+    finishSafely(),
     admin
       .from("attempts")
       .select("guess, is_correct, created_at")

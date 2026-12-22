@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
-import { calculateScore, scoreRules } from "@/lib/puzzle/score";
+import { calculateScore, fmtScore, scoreRules } from "@/lib/puzzle/score";
 
 function formatElapsed(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -27,6 +27,7 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
   const hintLevel = useGameStore((s) => s.hintLevel);
   const attempts = useGameStore((s) => s.attempts.length);
   const wrong = useGameStore((s) => s.attempts.filter((a) => !a.correct).length);
+  const causeReveals = useGameStore((s) => s.attempts.filter((a) => a.cause).length);
   const startedAt = useGameStore((s) => s.startedAt);
   const [now, setNow] = useState(() => Date.now());
 
@@ -35,13 +36,21 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
     return () => clearInterval(id);
   }, []);
 
-  const score = calculateScore({ digitCount, extraHintsUsed: extraHints, wrongGuesses: wrong, level: hintLevel });
+  // 시간이 점수에 들어가므로 1초마다 다시 계산된다
+  const score = calculateScore({
+    digitCount,
+    timeMs: startedAt ? now - startedAt : 0,
+    extraHintsUsed: extraHints,
+    wrongGuesses: wrong,
+    causeReveals,
+    level: hintLevel,
+  });
   return (
     <div className="flex flex-col gap-1.5 sm:gap-2">
       <div className="grid grid-cols-4 items-end">
         <Stat label={HINT_LEVEL_LABEL[hintLevel] ?? "힌트"} value={`${digitCount}자리`} />
         <Stat label="시도" value={String(attempts)} />
-        <Stat label="현재 점수" value={String(score)} />
+        <Stat label="현재 점수" value={fmtScore(score)} />
         <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />
       </div>
     </div>
@@ -54,17 +63,18 @@ export function ScoreRules() {
   const hintLevel = useGameStore((s) => s.hintLevel);
   const rules = scoreRules(digitCount, hintLevel);
   const ratio = rules.ratio < 1 ? ` (${HINT_LEVEL_LABEL[hintLevel]} ${Math.round(rules.ratio * 100)}%)` : "";
+  const minutes = rules.parSeconds / 60;
   return (
     <>
       {/* 모바일은 한 줄 요약, 넓은 화면은 풀어서 */}
       <p className="text-center text-[11px] text-ink-500 sm:hidden dark:text-ink-400">
-        기본 {rules.base}{ratio} · 추가 힌트 <b className="text-clay-500">−{rules.hintPenalty}</b> · 오답{" "}
-        <b className="text-clay-500">−{rules.wrongPenalty}</b>
+        기본 {rules.base}{ratio} × 시간 · 오답 <b className="text-clay-500">−{rules.wrongPct}%</b> · 힌트{" "}
+        <b className="text-clay-500">−{rules.hintPct}%</b> · 원인 <b className="text-clay-500">−{rules.causePct}%</b>
       </p>
       <p className="hidden rounded-xl bg-ink-50 px-3 py-2 text-center text-xs leading-relaxed text-ink-500 sm:block dark:bg-ink-800/60 dark:text-ink-400">
-        기본 <b className="text-ink-700 dark:text-ink-200">{rules.base}점</b>{ratio} · 추가 힌트 1개당{" "}
-        <b className="text-clay-500">−{rules.hintPenalty}</b> · 틀린 제출 1번당 <b className="text-clay-500">−{rules.wrongPenalty}</b>
-        {" "}· 최저 {rules.min}점
+        기본 <b className="text-ink-700 dark:text-ink-200">{rules.base}점</b>{ratio} × 시간 배율(빠를수록 최대 1.5배, {minutes}분이면
+        1배) · 틀린 제출 <b className="text-clay-500">−{rules.wrongPct}%</b> · 추가 힌트{" "}
+        <b className="text-clay-500">−{rules.hintPct}%</b> · 원인 보기 <b className="text-clay-500">−{rules.causePct}%</b>
       </p>
     </>
   );

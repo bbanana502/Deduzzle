@@ -222,9 +222,14 @@ export function WelcomeScreen() {
               {last && (
                 <Link
                   href="/play"
-                  className="text-center text-sm font-semibold text-sage-700 hover:underline dark:text-sage-300"
+                  className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-sage-50 text-sm font-bold text-sage-700 ring-1 ring-sage-200 transition hover:-translate-y-0.5 hover:bg-sage-100 active:translate-y-0 active:scale-[0.98] dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800 dark:hover:bg-sage-900/60"
                 >
-                  설정 바꿔서 시작하기
+                  <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4 fill-none stroke-current stroke-2 [stroke-linecap:round]">
+                    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="10" cy="17" r="2" />
+                  </svg>
+                  다른 설정으로 시작
                 </Link>
               )}
             </>

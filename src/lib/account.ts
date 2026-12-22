@@ -38,6 +38,8 @@ export type GameRecord = {
 export type ProfileStats = {
   played: number;
   solved: number;
+  /** 푼 퍼즐 점수의 합 */
+  totalScore: number;
   best: number | null;
   average: number | null;
   fastestMs: number | null;
@@ -68,7 +70,7 @@ export function toRecord(r: Row): GameRecord {
     digit_count: r.digit_count,
     hint_level: r.hint_level ?? "few",
     status: r.status,
-    score: r.score,
+    score: r.score === null ? null : Number(r.score),
     attempts: r.wrong_guesses + (done ? 1 : 0),
     extra_hints: r.extra_hints_used,
     time_ms: done ? Math.max(0, new Date(r.finished_at!).getTime() - new Date(r.created_at).getTime()) : null,
@@ -76,6 +78,8 @@ export function toRecord(r: Row): GameRecord {
     finished_at: r.finished_at,
   };
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function computeStats(records: GameRecord[]): ProfileStats {
   const won = records.filter((g) => g.status === "won" && g.score !== null);
@@ -92,8 +96,9 @@ export function computeStats(records: GameRecord[]): ProfileStats {
   return {
     played: records.length,
     solved: won.length,
+    totalScore: round2(scores.reduce((a, b) => a + b, 0)),
     best: scores.length ? Math.max(...scores) : null,
-    average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+    average: scores.length ? round2(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
     fastestMs: times.length ? Math.min(...times) : null,
     totalMs: times.reduce((a, b) => a + b, 0),
     byDigits: [...digits.entries()].sort((a, b) => a[0] - b[0]).map(([d, v]) => ({ digits: d, ...v })),

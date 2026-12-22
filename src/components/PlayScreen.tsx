@@ -15,11 +15,10 @@ import { ScoreRules, StatsBar } from "./play/StatsBar";
 import { FreeMemo } from "./play/FreeMemo";
 import { HintMenu } from "./play/HintMenu";
 import type { AskQuery } from "@/lib/puzzle/ask";
-import { FeedbackRow } from "./play/FeedbackRow";
+import { AttemptLog } from "./play/AttemptLog";
 
 export function PlayScreen() {
   const gameId = useGameStore((s) => s.gameId);
-  const attempts = useGameStore((s) => s.attempts);
   const addHint = useGameStore((s) => s.addHint);
   const addAttempt = useGameStore((s) => s.addAttempt);
   const clearGuess = useGameStore((s) => s.clearGuess);
@@ -80,7 +79,7 @@ export function PlayScreen() {
       setMessage(null);
       try {
         const res = await submitGuess(gameId, digits);
-        addAttempt({ guess: digits, correct: res.correct, feedback: res.feedback });
+        addAttempt({ id: res.attemptId, guess: digits, correct: res.correct, feedback: res.feedback });
         if (res.correct && res.score !== undefined && res.review) {
           rememberActiveGame(null);
           win(res.score, res.review);
@@ -185,31 +184,7 @@ export function PlayScreen() {
 
         {/* 시도 기록 */}
         <div className="order-5 flex flex-col gap-4 sm:gap-5 empty:hidden lg:order-none lg:col-start-1 lg:row-start-4">
-          {attempts.length > 0 && (
-            <section className={`${card} p-4 sm:p-5`}>
-              <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">
-                시도 기록
-              </h2>
-              <ul className="flex flex-col gap-2">
-                {attempts.map((a, i) => (
-                  <li
-                    key={attempts.length - i}
-                    className="flex items-center gap-3"
-                  >
-                    <span className="w-5 text-right text-xs text-ink-400">
-                      {attempts.length - i}
-                    </span>
-                    <FeedbackRow guess={a.guess} feedback={a.feedback} />
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3">
-                <p className="text-xs text-ink-400">
-                  어디가 틀렸는지는 정답을 맞힌 뒤 복기에서 알려드려요.
-                </p>
-              </div>
-            </section>
-          )}
+          <AttemptLog className={`${card} p-4 sm:p-5`} />
         </div>
       </div>
     </>

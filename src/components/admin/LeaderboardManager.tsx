@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtScore } from "@/lib/puzzle/score";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { deleteGame, fetchAdminGames, setGameHidden, type AdminGame, type HintAmount } from "@/lib/api";
@@ -81,7 +82,7 @@ export function LeaderboardManager({ initialHidden = "all" }: { initialHidden?: 
     withRowLock(g.id, async () => {
       const r = await setGameHidden(g.id, !g.hidden);
       setGames((list) => list?.map((x) => (x.id === g.id ? { ...x, hidden: r.hidden } : x)) ?? null);
-      setNotice(`${g.nickname}님의 ${g.score}점 기록을 ${r.hidden ? "리더보드에서 숨겼어요" : "다시 보이게 했어요"}.`);
+      setNotice(`${g.nickname}님의 ${fmtScore(g.score)}점 기록을 ${r.hidden ? "리더보드에서 숨겼어요" : "다시 보이게 했어요"}.`);
     });
 
   const confirmDelete = () =>
@@ -193,7 +194,7 @@ export function LeaderboardManager({ initialHidden = "all" }: { initialHidden?: 
                       <td className="px-2 py-2.5 whitespace-nowrap">
                         {g.digit_count}자리 · {HINT_LEVEL_LABEL[g.hint_level]}
                       </td>
-                      <td className="px-2 py-2.5 text-right font-bold tabular-nums">{g.score}</td>
+                      <td className="px-2 py-2.5 text-right font-bold tabular-nums">{fmtScore(g.score)}</td>
                       <td className="px-2 py-2.5 text-right tabular-nums">{fmtDuration(g.time_ms)}</td>
                       <td className="px-2 py-2.5 text-right tabular-nums">{g.attempts}</td>
                       <td className="px-2 py-2.5 text-right tabular-nums">{g.extra_hints}</td>
@@ -240,7 +241,7 @@ export function LeaderboardManager({ initialHidden = "all" }: { initialHidden?: 
         body={
           toDelete && (
             <>
-              <b>{toDelete.nickname}</b>님의 {toDelete.digit_count}자리 {toDelete.score}점 기록과 시도 내역이 완전히 지워져요. 되돌릴 수 없어요.
+              <b>{toDelete.nickname}</b>님의 {toDelete.digit_count}자리 {fmtScore(toDelete.score)}점 기록과 시도 내역이 완전히 지워져요. 되돌릴 수 없어요.
               <br />
               순위에서만 빼려면 <b>숨기기</b>를 쓰세요.
             </>

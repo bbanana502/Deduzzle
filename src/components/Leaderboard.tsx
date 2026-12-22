@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtScore } from "@/lib/puzzle/score";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchLeaderboard, type HintAmount, type LeaderboardEntry } from "@/lib/api";
@@ -60,7 +61,7 @@ export function Leaderboard({ digitCount = 5, level = "few" }: { digitCount?: nu
                   e.nickname
                 )}
               </span>
-              <span className="shrink-0 font-semibold tabular-nums">{e.score}점</span>
+              <span className="shrink-0 font-semibold tabular-nums">{fmtScore(e.score)}점</span>
             </li>
           ))}
         </ol>

@@ -58,8 +58,8 @@ export type ActiveGame = {
   hints: string[];
   /** 처음 받은 힌트 수 (이후는 추가 힌트) */
   baseHintCount: number;
-  /** 틀린 시도, 최신순 */
-  attempts: number[][];
+  /** 틀린 시도, 최신순 (cause: 이미 본 오답 원인) */
+  attempts: { id: string; guess: number[]; cause?: string }[];
   /** 아직 한 번도 저장되지 않았으면 null */
   board: BoardSnapshot | null;
   /** 마지막 저장 시각 (저장 전이면 시작 시각) */

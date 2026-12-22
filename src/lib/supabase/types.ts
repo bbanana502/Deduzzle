@@ -10,6 +10,8 @@ export interface GameRow {
   hints: HintSpec[];
   remaining_pool: HintSpec[];
   extra_hints_used: number;
+  /** 오답 원인을 본 횟수 (0006 마이그레이션) */
+  cause_reveals?: number;
   wrong_guesses: number;
   status: "playing" | "won";
   score: number | null;
@@ -23,4 +25,6 @@ export interface AttemptRow {
   guess: Digits;
   is_correct: boolean;
   created_at: string;
+  /** 오답 원인 보기로 이미 본 원인 (0006 마이그레이션) */
+  cause?: string | null;
 }

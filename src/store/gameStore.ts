@@ -10,6 +10,10 @@ export type ClientAttempt = {
   correct: boolean;
   /** 이지모드에서만 채워짐 — 자리별 정확/포함/불일치 피드백 */
   feedback?: CellFeedback[];
+  /** 서버의 시도 id (원인 보기에 쓴다) */
+  id?: string;
+  /** 이미 본 오답 원인 */
+  cause?: string;
 };
 
 /** 스도쿠 연필 메모: pencil[position][digit] === true 면 그 칸에 후보로 적어둔 숫자 */
@@ -57,6 +61,7 @@ interface GameState {
   addHint: (text: string) => void;
   toggleHintChecked: (index: number) => void;
   addAttempt: (attempt: ClientAttempt) => void;
+  setAttemptCause: (id: string, cause: string) => void;
   win: (score: number, review: AttemptReview[]) => void;
 
   select: (pos: number) => void;
@@ -67,6 +72,8 @@ interface GameState {
   clearGuess: () => void;
   togglePencilMode: () => void;
   clearPencil: () => void;
+  /** 후보 표에서 칸(pos)의 숫자(digit) 후보 표시를 켜고 끈다 */
+  togglePencil: (pos: number, digit: number) => void;
   /** 선택한 칸의 숫자만 지운다 (숫자가 없으면 그 칸의 연필 메모를 지운다) */
   deleteDigit: () => void;
   toggleTextMode: () => void;
@@ -137,6 +144,8 @@ export const useGameStore = create<GameState>((set) => ({
         : [...s.checkedHints, index],
     })),
   addAttempt: (attempt) => set((s) => ({ attempts: [attempt, ...s.attempts] })),
+  setAttemptCause: (id, cause) =>
+    set((s) => ({ attempts: s.attempts.map((a) => (a.id === id ? { ...a, cause } : a)) })),
   win: (score, review) => {
     set({ phase: "won", score, review, finishedAt: Date.now() });
   },
@@ -175,6 +184,13 @@ export const useGameStore = create<GameState>((set) => ({
   clearGuess: () => set((s) => ({ guess: emptyGuess(s.digitCount), selected: 0 })),
   togglePencilMode: () => set((s) => ({ pencilMode: !s.pencilMode })),
   clearPencil: () => set((s) => ({ pencil: emptyPencil(s.digitCount) })),
+  togglePencil: (pos, digit) =>
+    set((s) => {
+      if (!s.pencil[pos]) return {};
+      const pencil = s.pencil.map((row) => [...row]);
+      pencil[pos][digit] = !pencil[pos][digit];
+      return { pencil };
+    }),
   deleteDigit: () =>
     set((s) => {
       if (s.guess[s.selected] !== null) {
@@ -205,7 +221,7 @@ export const useGameStore = create<GameState>((set) => ({
       hintLevel: game.hintLevel,
       hints: game.hints,
       baseHintCount: game.baseHintCount,
-      attempts: game.attempts.map((guess) => ({ guess, correct: false })),
+      attempts: game.attempts.map((a) => ({ id: a.id, guess: a.guess, correct: false, cause: a.cause })),
       nickname: game.nickname,
       guess: board?.guess ?? emptyGuess(n),
       selected: board?.selected ?? 0,

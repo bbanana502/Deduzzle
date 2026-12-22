@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
       username: nameOf.get(r.user_id) ?? null,
       digit_count: r.digit_count,
       hint_level: r.hint_level,
-      score: r.score,
+      score: Number(r.score),
       attempts: r.wrong_guesses + 1,
       extra_hints: r.extra_hints_used,
       time_ms: Math.max(0, new Date(r.finished_at).getTime() - new Date(r.created_at).getTime()),

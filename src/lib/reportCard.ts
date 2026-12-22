@@ -124,72 +124,42 @@ export async function drawReportCard(canvas: HTMLCanvasElement, d: ReportData) {
   const n = d.answer.length;
   const gap = 14;
   const size = Math.min(112, (W - 200 - gap * (n - 1)) / n);
+  const tileY = 470;
   let x = (W - (size * n + gap * (n - 1))) / 2;
   for (const digit of d.answer) {
-    box(x, 446, size, size * 1.1, 20, C.sage600);
-    text(String(digit), x + size / 2, 446 + size * 0.78, font(800, size * 0.6), "#ffffff", "center");
+    box(x, tileY, size, size * 1.1, 20, C.sage600);
+    text(String(digit), x + size / 2, tileY + size * 0.78, font(800, size * 0.6), "#ffffff", "center");
     x += size + gap;
   }
 
   // 점수 + 순위
-  const scoreY = 446 + size * 1.1 + 56;
+  const scoreY = tileY + size * 1.1 + 70;
   text("점수", W / 2, scoreY, font(600, 28), C.ink500, "center");
-  ctx.font = font(800, 150);
-  const sw = ctx.measureText(String(d.score)).width;
-  text(String(d.score), W / 2 - 22, scoreY + 150, font(800, 150), C.sage700, "center");
+  const scoreLabel = Number(d.score).toFixed(2);
+  ctx.font = font(800, 132);
+  const sw = ctx.measureText(scoreLabel).width;
+  text(scoreLabel, W / 2 - 22, scoreY + 150, font(800, 132), C.sage700, "center");
   text("점", W / 2 + sw / 2 - 6, scoreY + 150, font(700, 48), C.sage700, "left");
   if (d.stats?.newBest) pill("NEW BEST", W / 2 + sw / 2 + 60, scoreY + 60, C.mustard300, C.mustard800, 24);
-  if (d.rank) pill(`${d.levelLabel} 랭킹 ${d.rank.position}위 / ${d.rank.total}판`, W / 2, scoreY + 186, C.mustard100, C.mustard800, 28, "center");
+  if (d.rank) pill(`${d.levelLabel} ${d.rank.position}위`, W / 2, scoreY + 190, C.mustard100, C.mustard800, 28, "center");
 
-  // 이번 판 기록 4칸
-  const statY = scoreY + 262;
+  // 이번 판 기록 3칸 (누적 기록은 프로필에서 본다)
+  const statY = scoreY + 300;
   const stats: [string, string][] = [
     ["시도", `${d.attempts}회`],
     ["추가 힌트", `${d.extraHints}개`],
     ["걸린 시간", fmtTime(d.elapsedMs)],
-    ["오답", `${Math.max(0, d.attempts - 1)}회`],
   ];
-  const bw = (W - 200 - 3 * 20) / 4;
+  const bw = (W - 200 - 2 * 24) / 3;
   stats.forEach(([label, value], i) => {
-    const bx = 100 + i * (bw + 20);
-    box(bx, statY, bw, 128, 22, C.ink50, C.line);
-    text(label, bx + bw / 2, statY + 46, font(600, 24), C.ink500, "center");
-    text(value, bx + bw / 2, statY + 100, font(800, value.length > 6 ? 30 : 38), C.ink900, "center");
+    const bx = 100 + i * (bw + 24);
+    box(bx, statY, bw, 140, 24, C.ink50, C.line);
+    text(label, bx + bw / 2, statY + 50, font(600, 26), C.ink500, "center");
+    text(value, bx + bw / 2, statY + 108, font(800, 42), C.ink900, "center");
   });
-
-  // 누적 기록 (로그인) / 잠금 (게스트)
-  const accY = statY + 150;
-  const accH = H - 80 - 70 - accY;
-  if (d.account === "google" && d.stats) {
-    box(100, accY, W - 200, accH, 26, C.sage50, C.sage100);
-    text("내 누적 기록", 136, accY + 50, font(700, 26), C.sage700);
-    const acc: [string, string][] = [
-      ["푼 퍼즐", `${d.stats.solved}개`],
-      ["최고 점수", `${d.stats.best}점`],
-      ["평균 점수", `${d.stats.average}점`],
-    ];
-    const cw = (W - 200) / 3;
-    acc.forEach(([label, value], i) => {
-      const cx = 100 + cw * i + cw / 2;
-      text(value, cx, accY + accH - 40, font(800, 40), C.ink900, "center");
-      text(label, cx, accY + accH - 92, font(600, 22), C.ink500, "center");
-    });
-  } else {
-    box(100, accY, W - 200, accH, 26, undefined, C.ink400, [10, 10]);
-    // 자물쇠 + 두 줄 안내 (상자 안에 맞춰 위에서부터 배치)
-    const cx = W / 2, top = accY + 26;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = C.ink400;
-    ctx.beginPath();
-    ctx.arc(cx, top + 14, 11, Math.PI, 0);
-    ctx.stroke();
-    box(cx - 17, top + 14, 34, 26, 6, C.ink400);
-    text("Google로 로그인하면 누적 기록 · 최고 점수 · 인증 번호가", W / 2, accY + accH - 56, font(600, 25), C.ink500, "center");
-    text("성적표에 함께 표시돼요", W / 2, accY + accH - 22, font(600, 25), C.ink500, "center");
-  }
 
   // 바닥
   const fy = H - 80 - 22;
   text("deduzzle.duckdns.org", 100, fy, font(600, 24), C.ink400);
-  text(d.account === "google" && d.verifyCode ? `인증 번호 ${d.verifyCode}` : "게스트 기록 · 이 브라우저에서만 보관", W - 100, fy, font(600, 24), C.ink400, "right");
+  if (d.account === "google" && d.verifyCode) text(`인증 번호 ${d.verifyCode}`, W - 100, fy, font(600, 24), C.ink400, "right");
 }

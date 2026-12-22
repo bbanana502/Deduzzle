@@ -41,7 +41,6 @@ export function UsernameForm({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span className="font-mono text-lg font-bold text-ink-400">@</span>
         <input
           autoFocus
           value={value}
