@@ -69,6 +69,14 @@ DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트�
 | `ADMIN_NOTIFY_EMAIL` | (선택) 받을 메일. 없으면 `ADMIN_EMAIL` |
 | `ADMIN_NOTIFY_FROM` | (선택) 보내는 주소. 없으면 `onboarding@resend.dev` — 이때는 **Resend에 가입한 메일로만** 받을 수 있음 |
 
+### 게임 기록 링크 · 문의 첨부
+
+- 모든 판은 `/g/<게임 id>` 링크로 남습니다: 받은 힌트, 시도 기록(다 푼 판은 칸별 결과), 점수·시간. 프로필의 게임 기록 줄을 누르면 이 페이지로 갑니다.
+  - 다 푼 판(숨기지 않은)은 누구나, 진행 중·숨긴 판은 주인과 관리자만 볼 수 있습니다. 진행 중인 판의 정답은 관리자에게만 보입니다.
+- 문의를 보낼 때 **내 최근 게임 하나**와 **사진 최대 3장**(PNG·JPG·WEBP·GIF, 장당 5MB)을 붙일 수 있습니다.
+  - 사진은 Supabase Storage의 비공개 버킷 `inquiry-attachments`에 저장되고, 관리자 화면에서만 1시간짜리 서명 주소로 보입니다. 서버가 파일 앞부분으로 실제 이미지인지 확인합니다.
+  - `supabase/migrations/0007_inquiry_attachments.sql`을 실행해야 동작합니다 (칸 추가 + 버킷 생성).
+
 ### 관리자 지정 (Google 계정)
 
 관리자 페이지(`/admin`: 요약 · 리더보드 관리 · 문의)는 서버가 로그인 토큰(JWT)의 서명을 검증하고 `app_metadata.role = "admin"`인지 확인한 뒤, DB의 최신 값과 한 번 더 맞춰 봅니다. 관리자가 아니면 페이지는 404, 관리자 API는 401/403을 돌려줍니다.

@@ -27,6 +27,10 @@ export type InquiryRow = {
   replied_at: string | null;
   is_private: boolean;
   created_at: string;
+  /** 함께 보낸 게임 기록 (0007 마이그레이션 전이면 없음) */
+  game_id?: string | null;
+  /** 사진 경로 (Storage) */
+  attachments?: string[];
 };
 
 /**
@@ -44,6 +48,10 @@ export type BoardInquiry = {
   reply: string | null;
   replied_at: string | null;
   created_at: string;
+  /** 함께 보낸 게임 기록 링크용 id (내용을 볼 수 있을 때만) */
+  game_id: string | null;
+  /** 붙인 사진 수 (사진은 관리자만 본다) */
+  attachment_count: number;
 };
 
 export const INQUIRY_BOARD_PAGE_SIZE = 20;
@@ -63,11 +71,18 @@ export function toBoardInquiry(row: InquiryRow, viewerId: string | null): BoardI
     reply: visible ? row.reply : null,
     replied_at: row.replied_at,
     created_at: row.created_at,
+    game_id: visible ? row.game_id ?? null : null,
+    attachment_count: row.attachments?.length ?? 0,
   };
 }
 
 /** 관리자 화면에서는 보낸 사람 정보까지 전부 */
-export type AdminInquiry = Omit<InquiryRow, "user_id"> & { email: string | null; updated_at: string };
+export type AdminInquiry = Omit<InquiryRow, "user_id" | "attachments"> & {
+  email: string | null;
+  updated_at: string;
+  /** 사진: 잠깐(1시간) 유효한 서명 주소 */
+  attachment_urls: string[];
+};
 
 export function isInquiryCategory(v: unknown): v is InquiryCategory {
   return INQUIRY_CATEGORIES.some((c) => c.value === v);

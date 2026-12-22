@@ -4,6 +4,7 @@ import { useState } from "react";
 import { sendInquiry } from "@/lib/api";
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
+import { AttachPicker, type Attached } from "./AttachPicker";
 import { INQUIRY_CATEGORIES, INQUIRY_MAX_LENGTH, validateInquiry, type BoardInquiry, type InquiryCategory } from "@/lib/inquiry";
 
 /** 문의 올리기 (공개글 / 비밀글). 보내는 중에는 버튼을 잠가서 여러 번 눌러도 한 건만 접수된다 */
@@ -12,6 +13,7 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [attached, setAttached] = useState<Attached>({ gameId: null, photos: [] });
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const { pending, run } = useSubmitLock();
@@ -23,8 +25,16 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
       setError(null);
       try {
         await ensureSession();
-        const inquiry = await sendInquiry({ category, message: message.trim(), email: email.trim() || undefined, isPrivate });
+        const inquiry = await sendInquiry({
+          category,
+          message: message.trim(),
+          email: email.trim() || undefined,
+          isPrivate,
+          gameId: attached.gameId ?? undefined,
+          attachments: attached.photos.map((p) => p.path),
+        });
         setMessage("");
+        setAttached({ gameId: null, photos: [] });
         setSent(true);
         onSent(inquiry);
       } catch (e) {
@@ -77,6 +87,8 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
           {message.length}/{INQUIRY_MAX_LENGTH}
         </span>
       </label>
+
+      <AttachPicker value={attached} onChange={setAttached} />
 
       <label className="flex flex-col gap-2">
         <span className="text-base font-bold text-ink-800 dark:text-ink-100">
