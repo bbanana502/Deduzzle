@@ -14,6 +14,10 @@
   --background: #f5f0e3;
   --foreground: #2a2924;
   --paper: #fffcf3;
+  /* 그래프: 한 가지 초록(데이터) + 회색(비교용 배경). 색약 검사 통과 (dataviz validate_palette) */
+  --chart-1: #4a7a36;
+  --chart-muted: #e3ddcd;
+  --chart-grid: #ece6d6;
 }
 
 @theme inline {
@@ -91,6 +95,9 @@
     --background: #171813;
     --foreground: #ece7da;
     --paper: #23241d;
+    --chart-1: #5f9448;
+    --chart-muted: #3a3a31;
+    --chart-grid: #2f3028;
   }
 }
 

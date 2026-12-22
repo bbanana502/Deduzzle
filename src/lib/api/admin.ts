@@ -27,6 +27,28 @@ export type AdminGame = {
   hidden: boolean;
 };
 
+export type AdminDashboard = {
+  kpis: {
+    players: number;
+    games: number;
+    won: number;
+    hidden: number;
+    openInquiries: number;
+    gamesToday: number;
+    wonToday: number;
+    activeToday: number;
+    averageScore: number | null;
+  };
+  daily: { day: string; total: number; won: number }[];
+  byDigits: { digits: number; count: number }[];
+  byLevel: Record<HintAmount, number>;
+  recentInquiries: { id: string; title: string | null; message: string; category: string; status: InquiryStatus; created_at: string }[];
+};
+
+export function fetchAdminDashboard() {
+  return request<AdminDashboard>("/api/admin/dashboard", { cache: "no-store" });
+}
+
 export function fetchAdminStats() {
   return request<AdminStats>("/api/admin/stats", { cache: "no-store" });
 }
