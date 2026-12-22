@@ -25,7 +25,7 @@ async function listAuthUsers(admin: ReturnType<typeof createAdminClient>) {
  * ?kind=google|guest|all, ?q= (이름·이메일 검색)
  */
 export async function GET(request: NextRequest) {
-  const { denied } = await requireAdminApi();
+  const { admin: me, denied } = await requireAdminApi();
   if (denied) return denied;
   const admin = createAdminClient();
   const sp = request.nextUrl.searchParams;
@@ -60,7 +60,8 @@ export async function GET(request: NextRequest) {
         username: p?.username ?? null,
         nickname: p?.nickname ?? null,
         email: u.is_anonymous ? null : u.email ?? null,
-        isAdmin: u.app_metadata?.role === "admin" || (!!u.email && u.email.toLowerCase() === process.env.ADMIN_EMAIL?.trim().toLowerCase()),
+        // 메일이 같다고 관리자가 아니다(비밀번호까지 통과해야 함). 지금 관리자로 로그인해 있는 바로 그 계정만 표시·삭제 금지
+        isMe: u.id === me.userId,
         createdAt: u.created_at,
         lastSignInAt: u.last_sign_in_at ?? null,
         ...s,
