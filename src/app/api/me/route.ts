@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeLike, validateUsername } from "@/lib/account";
+import { normalizeUsername, validateUsername } from "@/lib/account";
+import { isUsernameTaken } from "@/lib/server/username";
 import { getAdmin } from "@/lib/server/admin";
 
 /** 내 계정 상태: 게스트인지, 계정 이름을 정했는지 */
@@ -22,19 +23,18 @@ export async function GET() {
   );
 }
 
-/** 계정 이름 정하기·바꾸기 (Google 로그인 사용자만). 대소문자만 다른 이름도 이미 있으면 안 됨 */
+/** 계정 이름 정하기·바꾸기 (Google 로그인 사용자만). 대소문자·띄어쓰기만 다른 이름도 이미 있으면 안 됨 */
 export async function PUT(request: Request) {
   const [auth, body] = await Promise.all([getAuthInfo(), request.json().catch(() => null)]);
   if (!auth) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
   if (auth.isAnonymous) return NextResponse.json({ error: "Google로 로그인해야 계정을 만들 수 있어요." }, { status: 403 });
 
-  const username = typeof body?.username === "string" ? body.username.trim() : "";
+  const username = typeof body?.username === "string" ? normalizeUsername(body.username) : "";
   const invalid = validateUsername(username);
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
   const admin = createAdminClient();
-  const { data: taken } = await admin.from("profiles").select("id").ilike("username", escapeLike(username)).neq("id", auth.userId).limit(1);
-  if (taken && taken.length > 0) return NextResponse.json({ error: "이미 쓰고 있는 이름이에요." }, { status: 409 });
+  if (await isUsernameTaken(admin, username, auth.userId)) return NextResponse.json({ error: "이미 쓰고 있는 이름이에요. (대소문자·띄어쓰기만 다른 이름도 안 돼요)" }, { status: 409 });
 
   // 계정 이름이 곧 랭킹·성적표에 보이는 닉네임
   const { error } = await admin.from("profiles").upsert({ id: auth.userId, username, nickname: username });
