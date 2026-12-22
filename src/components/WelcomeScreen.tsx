@@ -116,7 +116,11 @@ export function WelcomeScreen() {
   };
 
   return (
-    <div className="mx-auto grid min-h-dvh w-full max-w-5xl items-center gap-10 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+    <div className="relative mx-auto grid min-h-dvh w-full max-w-5xl items-center gap-10 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+      {/* 관리자 진입: 오른쪽 위 구석 */}
+      <div className="absolute right-0 top-4 z-10">
+        <AdminEntry />
+      </div>
       {/* ---- 왼쪽: 서비스 소개 */}
       <section className="flex flex-col gap-7">
         <div className="flex items-center gap-4">
@@ -313,9 +317,6 @@ export function WelcomeScreen() {
           <Link href="/contact" className="underline-offset-2 hover:text-ink-600 hover:underline">
             문의하기
           </Link>
-        </div>
-        <div className="-mt-1 self-center">
-          <AdminEntry />
         </div>
       </section>
     </div>

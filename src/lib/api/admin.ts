@@ -10,8 +10,11 @@ export type AdminStats = {
   openInquiries: number;
 };
 
+export type AdminSort = "score" | "time" | "attempts" | "recent";
 export type AdminGame = {
   id: string;
+  /** 숨기지 않은 기록 중 순위 (숨긴 기록·최신순이면 null) */
+  rank: number | null;
   nickname: string;
   username: string | null;
   digit_count: number;
@@ -28,14 +31,22 @@ export function fetchAdminStats() {
   return request<AdminStats>("/api/admin/stats", { cache: "no-store" });
 }
 
-export function fetchAdminGames(params: { digitCount?: number; level?: HintAmount; q?: string; hidden?: "all" | "only" | "none"; before?: string }) {
+export function fetchAdminGames(params: {
+  digitCount?: number;
+  level?: HintAmount;
+  q?: string;
+  hidden?: "all" | "only" | "none";
+  sort?: AdminSort;
+  offset?: number;
+}) {
   const qs = new URLSearchParams();
   if (params.digitCount) qs.set("digitCount", String(params.digitCount));
   if (params.level) qs.set("level", params.level);
   if (params.q) qs.set("q", params.q);
   if (params.hidden) qs.set("hidden", params.hidden);
-  if (params.before) qs.set("before", params.before);
-  return request<{ games: AdminGame[]; nextBefore: string | null }>(`/api/admin/games?${qs}`, { cache: "no-store" });
+  if (params.sort) qs.set("sort", params.sort);
+  if (params.offset) qs.set("offset", String(params.offset));
+  return request<{ games: AdminGame[]; total: number; nextOffset: number | null }>(`/api/admin/games?${qs}`, { cache: "no-store" });
 }
 
 export function setGameHidden(id: string, hidden: boolean) {
