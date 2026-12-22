@@ -19,6 +19,12 @@ export function ContactView() {
   const [tick, setTick] = useState(0);
   const more = useSubmitLock();
 
+  // /contact?tab=mine 으로 오면 내 문의부터
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get("tab") === "mine") setTab("mine");
+  }, []);
+
   // 검색어는 타자를 멈춘 뒤에 반영
   useEffect(() => {
     const id = setTimeout(() => setFilters((f) => (f.q === search.trim() ? f : { ...f, q: search.trim() })), 300);
@@ -75,6 +81,7 @@ export function ContactView() {
         }}
         filtered={filtered}
         items={items}
+        onItemChange={(next) => setItems((list) => list?.map((x) => (x.id === next.id ? next : x)) ?? null)}
         error={error}
         onRetry={() => setTick((t) => t + 1)}
         hasMore={nextOffset !== null}
