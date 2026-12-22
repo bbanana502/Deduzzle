@@ -182,22 +182,11 @@ export function AccountManager() {
                   <tr key={a.id} className="border-t border-ink-100 dark:border-ink-800">
                     <td className="max-w-64 px-5 py-3">
                       <div className="flex items-center gap-2.5">
-                        <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
-                            a.kind === "google" ? "bg-sage-600 text-white" : "bg-ink-100 text-ink-400 dark:bg-ink-800"
-                          }`}
-                        >
-                          {a.kind === "google" ? (a.username ?? a.email ?? "?").slice(0, 1).toUpperCase() : <Icon name="users" className="h-4 w-4" />}
-                        </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 truncate font-semibold text-ink-800 dark:text-ink-100">
-                            {a.username ? (
-                              <Link href={`/u/${encodeURIComponent(a.username)}`} target="_blank" className="hover:underline">
-                                {a.username}
-                              </Link>
-                            ) : (
-                              a.nickname ?? (a.kind === "guest" ? "게스트" : "이름 없음")
-                            )}
+                            <Link href={`/admin/accounts/${a.id}`} className="hover:underline">
+                              {a.username ?? a.nickname ?? (a.kind === "guest" ? "게스트" : "이름 없음")}
+                            </Link>
                             {a.isMe && <span className="rounded bg-clay-100 px-1.5 text-[10px] font-bold text-clay-700">지금 관리자 로그인</span>}
                           </span>
                           <span className="block truncate text-xs text-ink-400">{a.email ?? (a.kind === "guest" ? "로그인 안 한 임시 계정" : "")}</span>
@@ -209,7 +198,10 @@ export function AccountManager() {
                     <td className="px-2 py-3 text-right tabular-nums">{a.best !== null ? fmtScore(a.best) : "—"}</td>
                     <td className="px-2 py-3 text-xs text-ink-500">{ago(a.lastPlayed)}</td>
                     <td className="px-2 py-3 text-xs text-ink-500">{new Date(a.createdAt).toLocaleDateString("ko-KR")}</td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="whitespace-nowrap px-5 py-3 text-right">
+                      <Link href={`/admin/accounts/${a.id}`} className="rounded-full px-3 py-1.5 text-xs font-semibold text-sage-700 hover:bg-sage-50 dark:text-sage-300 dark:hover:bg-sage-950">
+                        기록 보기
+                      </Link>
                       {!a.isMe && (
                         <button
                           type="button"

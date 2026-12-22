@@ -107,6 +107,16 @@ export type AdminAccount = {
   lastPlayed: string | null;
 };
 
+export type AdminAccountDetail = {
+  account: Omit<AdminAccount, "played" | "won" | "best" | "lastPlayed"> & { inquiries: number; puzzles: number };
+  stats: import("@/lib/account").ProfileStats;
+  games: (import("@/lib/account").GameRecord & { hidden: boolean; source: "daily" | "challenge" | "custom" | null })[];
+};
+
+export function fetchAdminAccount(id: string) {
+  return request<AdminAccountDetail>(`/api/admin/accounts/${id}`, { cache: "no-store" });
+}
+
 export function fetchAdminAccounts(params: { kind?: "all" | "google" | "guest"; q?: string }) {
   const qs = new URLSearchParams();
   if (params.kind && params.kind !== "all") qs.set("kind", params.kind);

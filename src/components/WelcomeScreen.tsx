@@ -200,7 +200,7 @@ export function WelcomeScreen() {
             href="/make"
             className="flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold text-ink-600 ring-1 ring-ink-200 transition hover:bg-ink-50 dark:text-ink-300 dark:ring-ink-700 dark:hover:bg-ink-800"
           >
-            <Icon name="sparkle" className="h-4 w-4 text-clay-500" />
+            <Icon name="addBox" className="h-4 w-4 text-clay-500" />
             문제 만들기
           </Link>
         </div>

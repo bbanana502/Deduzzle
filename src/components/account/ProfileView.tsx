@@ -122,9 +122,6 @@ export function ProfileView({ username }: { username: string }) {
     <div className="flex flex-col gap-5">
       <section className={`${card} rise flex flex-col gap-5 p-5 sm:p-7`}>
         <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sage-400 to-sage-700 text-3xl font-bold text-white shadow-sm">
-            {data.username.slice(0, 1).toUpperCase()}
-          </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ink-50">{data.username}</h1>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "문의하기 · Deduzzle", descripti
 
 export default function NewInquiryPage() {
   return (
-    <PageShell title="문의하기">
+    <PageShell title="문의">
       <NewInquiry />
     </PageShell>
   );

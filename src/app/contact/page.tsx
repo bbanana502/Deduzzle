@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "문의 게시판 · Deduzzle", descr
 
 export default function ContactPage() {
   return (
-    <PageShell title="문의 게시판">
+    <PageShell title="문의">
       <ContactView />
     </PageShell>
   );
