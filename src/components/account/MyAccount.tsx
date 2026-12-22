@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
@@ -9,7 +9,7 @@ import { GoogleMark } from "../auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "../auth/useLoginFlow";
 import { ProfileSkeleton } from "../feedback/skeletons";
 
-/** /me: 계정이 있으면 내 프로필로, 이름이 없으면 계정 만들기, 게스트면 로그인 안내 */
+/** /me: 계정이 있으면 내 프로필로, 이름이 없으면 계정 만들기, 게스트면 바로 Google 로그인 */
 export function MyAccount() {
   const router = useRouter();
   const user = useAuthUser();
@@ -33,24 +33,43 @@ export function MyAccount() {
   if (user && !user.isAnonymous) {
     return <CreateAccountCard user={user} onCreated={goNext} />;
   }
+  // 게스트: 안내 화면 없이 바로 Google 로그인으로 (로그인하면 이 페이지로 돌아와 프로필을 보여준다)
+  return <GuestRedirect busy={busy} notice={notice} clearNotice={clearNotice} login={() => login(false, false, "/me")} useExisting={() => login(true, false, "/me")} />;
+}
+
+function GuestRedirect({
+  busy,
+  notice,
+  clearNotice,
+  login,
+  useExisting,
+}: {
+  busy: boolean;
+  notice: ReturnType<typeof useLoginFlow>["notice"];
+  clearNotice: () => void;
+  login: () => void;
+  useExisting: () => void;
+}) {
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    login();
+  }, [login]);
+
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-ink-200 bg-paper p-8 text-center shadow-sm dark:border-ink-800 dark:bg-ink-900">
-      <h2 className="text-xl font-bold text-ink-900 dark:text-ink-50">내 프로필은 로그인하면 볼 수 있어요</h2>
-      <p className="text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-        로그인하면 푼 기록과 점수가 프로필에 쌓이고 리더보드에도 올라가요.
-        <br />
-        게스트로 푼 기록도 그대로 옮겨져요.
-      </p>
-      <button
-        type="button"
-        onClick={() => login()}
-        disabled={busy}
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-paper px-6 font-bold text-ink-800 shadow-sm ring-1 ring-ink-200 transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 dark:bg-ink-900 dark:text-ink-100 dark:ring-ink-700"
-      >
-        <GoogleMark />
-        {busy ? "이동 중..." : "Google로 로그인"}
-      </button>
-      <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={() => login(true)} align="center" />
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 py-16 text-center">
+      <GoogleMark className="h-8 w-8" />
+      {notice ? (
+        <>
+          <LoginNotice notice={notice} onClose={clearNotice} onUseExisting={useExisting} align="center" />
+          <button type="button" onClick={login} disabled={busy} className="text-sm font-semibold text-sage-700 hover:underline disabled:opacity-60 dark:text-sage-300">
+            다시 시도
+          </button>
+        </>
+      ) : (
+        <p className="text-sm text-ink-500 dark:text-ink-400">Google 로그인으로 이동 중...</p>
+      )}
     </div>
   );
 }
