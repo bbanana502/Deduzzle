@@ -1,4 +1,4 @@
-import type { BoardInquiry, BoardSort, BoardVisibility, InquiryCategory, InquiryStatus } from "@/lib/inquiry";
+import type { BoardInquiry, BoardSort, BoardVisibility, InquiryCategory, InquiryComment, InquiryStatus } from "@/lib/inquiry";
 import { request } from "./http";
 
 export type InquiryBoardPage = { inquiries: BoardInquiry[]; nextOffset: number | null };
@@ -37,7 +37,7 @@ export function sendInquiry(payload: {
   return request<{ inquiry: BoardInquiry }>("/api/inquiries", { method: "POST", json: payload }).then((r) => r.inquiry);
 }
 
-/** 내 문의 고치기 (해결된 문의는 409) */
+/** 내 문의 고치기 (답변이 달린 문의는 409) */
 export function editInquiry(id: string, patch: { title: string; message: string; category?: InquiryCategory; isPrivate?: boolean }) {
   return request<{ inquiry: BoardInquiry }>(`/api/inquiries/${id}`, { method: "PATCH", json: patch }).then((r) => r.inquiry);
 }
@@ -57,4 +57,22 @@ export type MyGame = { id: string; digit_count: number; hint_level: "few" | "nor
 /** 문의에 붙일 내 최근 게임 */
 export function fetchMyGames() {
   return request<{ games: MyGame[] }>("/api/games/mine", { cache: "no-store" }).then((r) => r.games);
+}
+
+export type InquiryDetail = {
+  inquiry: BoardInquiry;
+  comments: InquiryComment[];
+  canEdit: boolean;
+  canComment: boolean;
+  viewerIsAdmin: boolean;
+};
+
+/** 문의 하나 + 댓글 */
+export function fetchInquiry(id: string) {
+  return request<InquiryDetail>(`/api/inquiries/${id}`, { cache: "no-store" });
+}
+
+/** 댓글 달기 → 바뀐 댓글 목록 */
+export function postComment(id: string, body: string) {
+  return request<{ comments: InquiryComment[] }>(`/api/inquiries/${id}/comments`, { method: "POST", json: { body } }).then((r) => r.comments);
 }

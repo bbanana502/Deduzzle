@@ -70,7 +70,7 @@ export function GameApp() {
     <div className={`flex flex-col px-4 ${phase === "won" ? "pb-40" : "pb-16"} ${phase === "playing" ? "gap-3 pt-3 sm:gap-5 sm:pt-6" : "gap-6 pt-6 sm:gap-8 sm:pt-10"}`}>
       {phase !== "playing" && (
         <div className="rise mx-auto -mb-2 flex w-full max-w-6xl sm:-mb-6">
-          <AuthBar user={user ?? null} username={me?.username ?? null} onBack={backToWelcome} onSignOut={handleSignOut} onSwitchToGuest={switchToGuest} />
+          <AuthBar user={user} username={me?.username ?? null} onBack={backToWelcome} onSignOut={handleSignOut} onSwitchToGuest={switchToGuest} />
         </div>
       )}
       <header className={phase === "playing" ? "mx-auto flex w-full max-w-6xl items-center" : "text-center"}>

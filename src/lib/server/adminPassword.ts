@@ -66,19 +66,35 @@ function sign(payload: string, c: { secret: string; hash: string }) {
   return createHmac("sha256", `${c.secret}:${c.hash}`).update(payload).digest("base64url");
 }
 
-/** 2단계를 모두 통과했을 때: 그 Google 계정에 묶인 쿠키를 심는다 (httpOnly: 화면 스크립트가 읽을 수 없음) */
-export async function startAdminSession(userId: string) {
-  const c = config();
-  if (!c) return;
-  const exp = Date.now() + ADMIN_SESSION_MINUTES * 60_000;
-  const payload = `${exp}.${userId}`;
+/** 관리자 화면이 열려 있는 동안 화면이 이 간격보다 자주 "아직 열려 있음" 신호를 보낸다 */
+export const ADMIN_HEARTBEAT_SECONDS = 30;
+/** 신호가 이만큼 끊기면(탭·브라우저를 닫음) 관리자 로그인이 끝난다 */
+const ADMIN_IDLE_MS = 90_000;
+
+async function writeCookie(c: { secret: string; hash: string }, exp: number, userId: string) {
+  // 값: 만료시각.사용자id.마지막신호시각.서명
+  const payload = `${exp}.${userId}.${Date.now()}`;
   (await cookies()).set(ADMIN_COOKIE, `${payload}.${sign(payload, c)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
     path: "/",
-    maxAge: ADMIN_SESSION_MINUTES * 60,
+    // maxAge 없음: 브라우저를 닫으면 쿠키도 사라진다
   });
+}
+
+/** 2단계를 모두 통과했을 때: 그 Google 계정에 묶인 쿠키를 심는다 (httpOnly: 화면 스크립트가 읽을 수 없음) */
+export async function startAdminSession(userId: string) {
+  const c = config();
+  if (!c) return;
+  await writeCookie(c, Date.now() + ADMIN_SESSION_MINUTES * 60_000, userId);
+}
+
+/** 관리자 화면이 열려 있다는 신호: 만료 시각은 그대로 두고 마지막 신호 시각만 새로 */
+export async function touchAdminSession(a: { userId: string; expiresAt: number }) {
+  const c = config();
+  if (!c) return;
+  await writeCookie(c, a.expiresAt, a.userId);
 }
 
 export async function endAdminSession() {
@@ -86,7 +102,8 @@ export async function endAdminSession() {
 }
 
 /**
- * 관리자 확인: 쿠키 서명·만료가 맞고, 지금 로그인한 Google 계정이 쿠키를 받은 바로 그 관리자 계정이어야 한다.
+ * 관리자 확인: 쿠키 서명·만료가 맞고, 최근 90초 안에 관리자 화면의 신호가 있었고,
+ * 지금 로그인한 Google 계정이 쿠키를 받은 바로 그 관리자 계정이어야 한다.
  * 비밀번호·서명 키를 바꾸거나 Google 계정을 바꾸면 무효.
  */
 export async function adminFromCookie(): Promise<{ userId: string; email: string; expiresAt: number } | null> {
@@ -98,10 +115,13 @@ export async function adminFromCookie(): Promise<{ userId: string; email: string
   const payload = raw.slice(0, i);
   const sig = raw.slice(i + 1);
   if (!safeEqual(Buffer.from(sig), Buffer.from(sign(payload, c)))) return null;
-  const dot = payload.indexOf(".");
-  const exp = Number(payload.slice(0, dot));
-  const userId = payload.slice(dot + 1);
-  if (!Number.isFinite(exp) || exp < Date.now()) return null;
+  const [expRaw, userId, seenRaw] = payload.split(".");
+  const exp = Number(expRaw);
+  const seen = Number(seenRaw);
+  const now = Date.now();
+  if (!userId || !Number.isFinite(exp) || exp < now) return null;
+  // 관리자 화면을 닫아서 신호가 끊겼으면 끝
+  if (!Number.isFinite(seen) || now - seen > ADMIN_IDLE_MS) return null;
 
   const google = await getGoogleUser();
   if (!google || google.id !== userId || !isAdminEmail(google.email)) return null;

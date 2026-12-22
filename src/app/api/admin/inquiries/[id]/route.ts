@@ -25,18 +25,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     patch.reply = reply || null;
     patch.replied_at = reply ? now : null;
     patch.status = reply ? "answered" : "open";
+    // 작성자 알림 배지 기준 시각 (0011 마이그레이션 전이면 아래에서 빼고 다시 저장)
+    if (reply) patch.last_admin_at = now;
   }
-  if (body?.status === "open" || body?.status === "answered" || body?.status === "closed") patch.status = body.status;
+  if (body?.status === "open" || body?.status === "answered") patch.status = body.status;
   if (body?.isPrivate === true) patch.is_private = true;
   if (Object.keys(patch).length === 1) return jsonError("바꿀 내용이 없어요.", 400);
 
   const admin = createAdminClient();
-  const { data: row, error } = await admin
+  const save = (p: Record<string, unknown>) => admin
     .from("inquiries")
-    .update(patch)
+    .update(p)
     .eq("id", id)
     .select("id, user_id, nickname, email, category, title, message, status, reply, replied_at, is_private, created_at, updated_at")
     .maybeSingle<AdminInquiry & { user_id: string }>();
+  let { data: row, error } = await save(patch);
+  if (error?.code === "PGRST204" || error?.code === "42703") {
+    const { last_admin_at: _skip, ...rest } = patch;
+    void _skip;
+    ({ data: row, error } = await save(rest));
+  }
   if (error) return jsonError("저장하지 못했어요.", 500);
   if (!row) return jsonError("없는 문의예요.", 404);
   const { user_id: userId, ...data } = row;

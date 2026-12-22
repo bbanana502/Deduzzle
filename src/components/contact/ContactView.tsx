@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { fetchInquiryBoard, type BoardFilters } from "@/lib/api";
 import type { BoardInquiry } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
@@ -11,6 +12,7 @@ import { InquiryBoard, type BoardTab } from "./InquiryBoard";
 const EMPTY: Omit<BoardFilters, "mine"> = { q: "", visibility: "all", category: "all", status: "all", sort: "new" };
 
 export function ContactView() {
+  const router = useRouter();
   const [tab, setTab] = useState<BoardTab>("all");
   const [filters, setFilters] = useState(EMPTY);
   const [search, setSearch] = useState("");
@@ -79,7 +81,8 @@ export function ContactView() {
       <ContactForm
         onSent={(it) => {
           rememberAsked();
-          setItems((list) => [it, ...(list ?? [])]);
+          // 올린 문의의 상세 페이지로 이동 (답변·댓글을 그곳에서 이어서 본다)
+          router.push(`/contact/${it.id}`);
         }}
       />
       <InquiryBoard
@@ -96,7 +99,6 @@ export function ContactView() {
         }}
         filtered={filtered}
         items={items}
-        onItemChange={(next) => setItems((list) => list?.map((x) => (x.id === next.id ? next : x)) ?? null)}
         error={error}
         onRetry={() => setTick((t) => t + 1)}
         hasMore={nextOffset !== null}

@@ -89,25 +89,23 @@ export function AccountManager() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-50">계정 관리</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          <b className="text-ink-700 dark:text-ink-200">Google 계정</b>은 로그인한 사람, <b className="text-ink-700 dark:text-ink-200">게스트</b>는 로그인 없이 처음 접속할 때 자동으로 생기는 임시 계정이에요. 그래서 게스트가 많아지기 쉬워요.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-50">계정 관리</h1>
+          <p className="mt-1 text-sm text-ink-500">게스트는 로그인 없이 처음 접속하면 자동으로 생기는 임시 계정이에요.</p>
+        </div>
+        {data?.admin && (
+          <span className="inline-flex items-center gap-2 rounded-full bg-paper py-1.5 pl-1.5 pr-3.5 text-xs ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-ink-700" title="관리자 계정은 고정이라 목록에서 빠지고 지울 수 없어요">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-clay-500 text-white">
+              <Icon name="lock" className="h-3.5 w-3.5" />
+            </span>
+            <b className="text-ink-700 dark:text-ink-200">관리자</b>
+            <span className="max-w-48 truncate text-ink-500">{data.admin.email}</span>
+            <span className="text-ink-400">· {ago(data.admin.lastSignInAt)} 로그인</span>
+          </span>
+        )}
       </header>
 
-      {data?.admin && (
-        <div className="flex items-center gap-3 rounded-2xl border border-clay-200 bg-clay-50 px-4 py-3 dark:border-clay-800 dark:bg-clay-950/40">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-clay-500 text-white">
-            <Icon name="lock" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-ink-800 dark:text-ink-100">관리자 계정 (고정)</span>
-            <span className="block truncate text-xs text-ink-500">{data.admin.email} · 마지막 로그인 {ago(data.admin.lastSignInAt)}</span>
-          </span>
-          <span className="shrink-0 text-xs text-ink-400">목록·개수에서 빠지고 지울 수 없어요</span>
-        </div>
-      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">

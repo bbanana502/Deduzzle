@@ -9,8 +9,20 @@ export const INQUIRY_CATEGORIES = [
 export type InquiryCategory = (typeof INQUIRY_CATEGORIES)[number]["value"];
 export const INQUIRY_CATEGORY_LABEL = Object.fromEntries(INQUIRY_CATEGORIES.map((c) => [c.value, c.label])) as Record<InquiryCategory, string>;
 
-export type InquiryStatus = "open" | "answered" | "closed";
-export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { open: "답변 대기", answered: "답변 완료", closed: "해결됨" };
+/** 답변 대기 → (관리자 답변·댓글) → 답변 완료. 작성자가 댓글을 달면 다시 답변 대기 */
+export type InquiryStatus = "open" | "answered";
+export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { open: "답변 대기", answered: "답변 완료" };
+export const INQUIRY_COMMENT_MAX_LENGTH = 1000;
+
+/** 문의 아래 댓글 (작성자 · 관리자) */
+export type InquiryComment = {
+  id: string;
+  isAdmin: boolean;
+  /** 이 댓글을 보는 사람이 쓴 것인지 */
+  mine: boolean;
+  body: string;
+  createdAt: string;
+};
 
 export const INQUIRY_MAX_LENGTH = 2000;
 export const INQUIRY_TITLE_MAX_LENGTH = 60;
@@ -66,7 +78,8 @@ export function toBoardInquiry(row: InquiryRow, viewerId: string | null): BoardI
   return {
     id: row.id,
     category: row.category,
-    status: row.status,
+    // 예전 "해결됨"(closed)은 답변 완료로 본다
+    status: (row.status as string) === "open" ? "open" : "answered",
     is_private: row.is_private,
     mine,
     nickname: visible ? row.nickname : null,

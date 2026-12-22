@@ -48,3 +48,20 @@ export function replyMail(input: { title: string; reply: string; boardUrl: strin
 </div>`;
   return { subject, html, text: `${subject}\n\n${input.reply}\n\n내 문의에서 보기: ${input.boardUrl}` };
 }
+
+/** 댓글 알림 메일: 관리자 댓글 → 작성자에게 / 작성자 댓글 → 관리자에게 */
+export function commentMail(input: { title: string; body: string; link: string; fromAdmin: boolean }) {
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const subject = input.fromAdmin
+    ? `[Deduzzle] 문의에 새 댓글이 달렸어요 — ${input.title.slice(0, 30)}`
+    : `[NEW] [Deduzzle 문의 댓글] ${input.title.slice(0, 30)}`;
+  const head = input.fromAdmin ? "● 관리자가 댓글을 달았어요" : "● 문의 작성자가 댓글을 달았어요";
+  const html = `
+<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e3ddcd;border-radius:16px;background:#fffcf3">
+  <p style="margin:0 0 4px;color:#465d3f;font-weight:700;font-size:13px">${head}</p>
+  <h2 style="margin:0 0 16px;color:#26251f">${esc(input.title)}</h2>
+  <div style="white-space:pre-wrap;padding:16px;border-radius:12px;border-left:4px solid #57734d;background:#f3f6f0;color:#26251f;line-height:1.6">${esc(input.body)}</div>
+  <p style="margin:20px 0 0"><a href="${esc(input.link)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#57734d;color:#fff;font-weight:700;text-decoration:none">대화 보기 →</a></p>
+</div>`;
+  return { subject, html, text: `${subject}\n\n${input.body}\n\n대화 보기: ${input.link}` };
+}

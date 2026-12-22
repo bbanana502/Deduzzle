@@ -16,7 +16,7 @@ import {
 const field = (bad?: string) =>
   `w-full rounded-xl border-2 ${bad ? "border-clay-400" : "border-ink-200"} bg-paper px-3 text-sm focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`;
 
-/** 내 문의 고치기 (게시판 안에서 바로). 해결된 문의는 버튼 자체가 안 보인다 */
+/** 내 문의 고치기 (문의 상세에서). 답변이 달린 문의는 버튼 자체가 안 보인다 */
 export function InquiryEditForm({
   item,
   onCancel,
