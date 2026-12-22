@@ -3,6 +3,63 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
 import { generatePuzzle, type HintLevel } from "@/lib/puzzle/engine";
 import { parseSecret, validateCustom } from "@/lib/customPuzzle";
+import { puzzleStats } from "@/lib/server/puzzleStats";
+import type { NextRequest } from "next/server";
+
+type Row = { id: string; title: string; creator_name: string; digit_count: number; hint_level: string; hints: unknown[]; created_at: string };
+const SORTS = ["popular", "new", "hard", "easy"] as const;
+
+/**
+ * 문제 게시판: 공개 문제 목록. ?sort=popular|new|hard|easy &digits=4 &q=제목 &page=1 (20개씩)
+ * 인기 = 좋아요×3 + 도전 수, 어려운 = 성공률 낮은 순(도전 있는 문제 먼저)
+ */
+export async function GET(request: NextRequest) {
+  const sp = request.nextUrl.searchParams;
+  const sort = (SORTS as readonly string[]).includes(sp.get("sort") ?? "") ? (sp.get("sort") as (typeof SORTS)[number]) : "popular";
+  const digits = Number(sp.get("digits"));
+  const q = sp.get("q")?.trim().slice(0, 40);
+  const page = Math.max(1, Math.min(50, Number(sp.get("page")) || 1));
+  const auth = await getAuthInfo();
+  const admin = createAdminClient();
+
+  let query = admin
+    .from("custom_puzzles")
+    .select("id, title, creator_name, digit_count, hint_level, hints, created_at")
+    .eq("is_public", true)
+    .eq("hidden", false)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (digits >= 3 && digits <= 8) query = query.eq("digit_count", digits);
+  if (q) query = query.ilike("title", `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+  const { data, error } = await query.returns<Row[]>();
+  if (error) return jsonError(error.code === "42703" ? "문제 게시판을 준비 중이에요." : "불러오지 못했어요.", 503);
+
+  const stats = await puzzleStats(admin, (data ?? []).map((p) => p.id), auth?.userId);
+  const items = (data ?? []).map((p) => {
+    const s = stats.get(p.id)!;
+    return {
+      id: p.id,
+      title: p.title,
+      creatorName: p.creator_name,
+      digitCount: p.digit_count,
+      hintLevel: p.hint_level,
+      hintCount: p.hints.length,
+      createdAt: p.created_at,
+      players: s.players,
+      solved: s.solved,
+      likes: s.likes,
+      liked: s.liked,
+      myStatus: s.myStatus,
+      solveRate: s.players ? s.solved / s.players : null,
+    };
+  });
+  const rate = (x: (typeof items)[number]) => x.solveRate ?? -1;
+  if (sort === "popular") items.sort((a, b) => b.likes * 3 + b.players - (a.likes * 3 + a.players) || b.createdAt.localeCompare(a.createdAt));
+  if (sort === "hard") items.sort((a, b) => (a.solveRate === null ? 1 : 0) - (b.solveRate === null ? 1 : 0) || rate(a) - rate(b) || b.players - a.players);
+  if (sort === "easy") items.sort((a, b) => (a.solveRate === null ? 1 : 0) - (b.solveRate === null ? 1 : 0) || rate(b) - rate(a) || b.players - a.players);
+  const PER = 20;
+  return jsonNoStore({ items: items.slice((page - 1) * PER, page * PER), total: items.length, page, pages: Math.max(1, Math.ceil(items.length / PER)) });
+}
 
 // 도배 방지: 한 사람이 1시간에 10문제까지
 const WINDOW_MS = 60 * 60_000;
@@ -22,6 +79,7 @@ export async function POST(request: Request) {
   const message = typeof body?.message === "string" ? body.message : "";
   const invalid = validateCustom({ title, message });
   if (invalid) return jsonError(invalid, 400);
+  const isPublic = body?.isPublic === true;
   const level: HintLevel = body?.hintLevel === "few" || body?.hintLevel === "many" ? body.hintLevel : "normal";
 
   const admin = createAdminClient();
@@ -53,6 +111,7 @@ export async function POST(request: Request) {
       answer: p.answer,
       hints: p.hints,
       remaining_pool: p.remainingPool,
+      ...(isPublic ? { is_public: true } : {}),
     })
     .select("id")
     .single<{ id: string }>();

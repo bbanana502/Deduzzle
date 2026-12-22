@@ -132,7 +132,7 @@ export function fetchChallenge(gameId: string) {
 
 // ── 문제 만들기 ──
 
-export function createPuzzle(payload: { secret: string; hintLevel: HintAmount; title: string; message?: string; nickname?: string }) {
+export function createPuzzle(payload: { secret: string; hintLevel: HintAmount; title: string; message?: string; nickname?: string; isPublic?: boolean }) {
   return request<{ id: string; hintCount: number }>("/api/puzzles", { method: "POST", json: payload });
 }
 
@@ -146,6 +146,9 @@ export type PuzzleInfo = {
   hintCount: number;
   createdAt: string;
   isCreator: boolean;
+  isPublic: boolean;
+  likes: number;
+  liked: boolean;
   players: number;
   solved: number;
   top: { rank: number; gameId: string; nickname: string; score: number; timeMs: number; attempts: number; isMe: boolean }[];
@@ -156,7 +159,7 @@ export function fetchPuzzle(id: string) {
   return request<PuzzleInfo>(`/api/puzzles/${id}`, { cache: "no-store" });
 }
 
-export type MyPuzzle = { id: string; title: string; digit_count: number; hint_level: HintAmount; created_at: string; players: number; solved: number };
+export type MyPuzzle = { id: string; title: string; digit_count: number; hint_level: HintAmount; created_at: string; players: number; solved: number; is_public: boolean; hidden: boolean };
 
 export function fetchMyPuzzles() {
   return request<{ puzzles: MyPuzzle[] }>("/api/puzzles/mine", { cache: "no-store" }).then((r) => r.puzzles);
@@ -164,4 +167,43 @@ export function fetchMyPuzzles() {
 
 export function deletePuzzle(id: string) {
   return request<{ removed: boolean }>(`/api/puzzles/${id}`, { method: "DELETE" });
+}
+
+// ── 문제 게시판 ──
+
+export type BoardSort = "popular" | "new" | "hard" | "easy";
+export type BoardItem = {
+  id: string;
+  title: string;
+  creatorName: string;
+  digitCount: number;
+  hintLevel: HintAmount;
+  hintCount: number;
+  createdAt: string;
+  players: number;
+  solved: number;
+  likes: number;
+  liked: boolean;
+  myStatus: string | null;
+  solveRate: number | null;
+};
+
+export function fetchBoard(params: { sort: BoardSort; digits?: number; q?: string; page?: number }) {
+  const sp = new URLSearchParams({ sort: params.sort });
+  if (params.digits) sp.set("digits", String(params.digits));
+  if (params.q) sp.set("q", params.q);
+  if (params.page && params.page > 1) sp.set("page", String(params.page));
+  return request<{ items: BoardItem[]; total: number; page: number; pages: number }>(`/api/puzzles?${sp}`, { cache: "no-store" });
+}
+
+export function likePuzzle(id: string, like: boolean) {
+  return request<{ liked: boolean; likes: number }>(`/api/puzzles/${id}/like`, { method: "POST", json: { like } });
+}
+
+export function reportPuzzle(id: string, reason?: string) {
+  return request<{ reported: boolean }>(`/api/puzzles/${id}/report`, { method: "POST", json: { reason } });
+}
+
+export function setPuzzlePublic(id: string, isPublic: boolean) {
+  return request<{ isPublic: boolean }>(`/api/puzzles/${id}`, { method: "PATCH", json: { isPublic } });
 }
