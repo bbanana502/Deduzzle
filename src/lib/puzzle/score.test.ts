@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateScore, fmtScore, timeFactor } from "./score";
+import { calculateScore, closeness, fmtScore, timeFactor, wrongFactor } from "./score";
 
 const base = { digitCount: 5, extraHintsUsed: 0, wrongGuesses: 0 };
 const PAR5 = 5 * 60_000;
@@ -36,5 +36,23 @@ describe("calculateScore", () => {
     const s = calculateScore({ ...base, timeMs: 123_456, wrongGuesses: 2 });
     expect(Math.round(s * 100) / 100).toBe(s);
     expect(fmtScore(s)).toMatch(/^\d+\.\d{2}$/);
+  });
+
+  it("오답은 정답에 가까울수록 덜 깎인다 (10% → 4%에 가까움)", () => {
+    expect(wrongFactor(0)).toBeCloseTo(0.9);
+    expect(wrongFactor(0.8)).toBeCloseTo(0.948);
+    const far = calculateScore({ ...base, timeMs: PAR5, wrongGuesses: 1, wrongCloseness: [0] });
+    const near = calculateScore({ ...base, timeMs: PAR5, wrongGuesses: 1, wrongCloseness: [0.8] });
+    expect(far).toBe(450);
+    expect(near).toBe(474);
+  });
+
+  it("가까운 정도를 모르면(게임 중) 가장 큰 감점으로 본다", () => {
+    expect(calculateScore({ ...base, timeMs: PAR5, wrongGuesses: 2 })).toBe(calculateScore({ ...base, timeMs: PAR5, wrongGuesses: 2, wrongCloseness: [0, 0] }));
+  });
+
+  it("closeness: 자리까지 맞은 칸 비율", () => {
+    expect(closeness([1, 2, 3, 4, 5], [1, 2, 3, 9, 9])).toBe(0.6);
+    expect(closeness([5, 4, 3], [3, 4, 5])).toBeCloseTo(1 / 3);
   });
 });
