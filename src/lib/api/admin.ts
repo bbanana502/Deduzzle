@@ -37,6 +37,7 @@ export function fetchAdminGames(params: {
   q?: string;
   hidden?: "all" | "only" | "none";
   sort?: AdminSort;
+  bestOnly?: boolean;
   offset?: number;
 }) {
   const qs = new URLSearchParams();
@@ -45,6 +46,7 @@ export function fetchAdminGames(params: {
   if (params.q) qs.set("q", params.q);
   if (params.hidden) qs.set("hidden", params.hidden);
   if (params.sort) qs.set("sort", params.sort);
+  if (params.bestOnly) qs.set("best", "1");
   if (params.offset) qs.set("offset", String(params.offset));
   return request<{ games: AdminGame[]; total: number; nextOffset: number | null }>(`/api/admin/games?${qs}`, { cache: "no-store" });
 }
