@@ -59,8 +59,10 @@ export function deleteGame(id: string) {
   return request<void>(`/api/admin/games/${id}`, { method: "DELETE" });
 }
 
+export type InquiryCounts = Record<InquiryStatus | "all", number>;
+
 export function fetchAdminInquiries(status: InquiryStatus | "all") {
-  return request<{ inquiries: AdminInquiry[] }>(`/api/admin/inquiries?status=${status}`, { cache: "no-store" }).then((r) => r.inquiries);
+  return request<{ inquiries: AdminInquiry[]; counts?: InquiryCounts }>(`/api/admin/inquiries?status=${status}`, { cache: "no-store" });
 }
 
 export function updateInquiry(id: string, patch: { status?: InquiryStatus; reply?: string; isPrivate?: true }) {

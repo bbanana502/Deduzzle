@@ -36,5 +36,12 @@ export async function GET(request: NextRequest) {
     ...r,
     attachment_urls: (attachments ?? []).map((p) => signed.get(p)).filter((u): u is string => !!u),
   }));
-  return jsonNoStore({ inquiries });
+  // 탭에 보여줄 상태별 개수
+  const count = (st?: string) => {
+    let q = admin.from("inquiries").select("id", { count: "exact", head: true });
+    if (st) q = q.eq("status", st);
+    return q.then((r) => r.count ?? 0);
+  };
+  const [open, answered, closed, all] = await Promise.all([count("open"), count("answered"), count("closed"), count()]);
+  return jsonNoStore({ inquiries, counts: { open, answered, closed, all } });
 }
