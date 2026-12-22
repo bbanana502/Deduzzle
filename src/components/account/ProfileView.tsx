@@ -13,6 +13,7 @@ import { ProfileCharts, ProfileDashboard, TrophyCase } from "./ProfileDashboard"
 import { ErrorPanel } from "../feedback/ErrorPanel";
 import { ApiError } from "@/lib/api";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
+import { FriendButton } from "../friends/FriendButton";
 
 const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
 
@@ -131,6 +132,7 @@ export function ProfileView({ username }: { username: string }) {
             </div>
             <p className="mt-0.5 text-sm text-ink-500 dark:text-ink-400">{joined} 가입</p>
           </div>
+          {!data.isMe && data.friend && <FriendButton username={data.username} initial={data.friend} />}
           {data.isMe && !renaming && (
             <button
               type="button"

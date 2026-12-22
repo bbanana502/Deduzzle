@@ -6,6 +6,7 @@ import type { AuthUser } from "@/lib/supabase/auth";
 import { GoogleMark } from "./auth/GoogleMark";
 import { LoginNotice, useLoginFlow } from "./auth/useLoginFlow";
 import { useIsAdmin } from "@/lib/useIsAdmin";
+import { useFriendRequests } from "@/lib/useFriendRequests";
 import { useUnreadReplies } from "@/lib/useUnreadReplies";
 
 /**
@@ -120,6 +121,7 @@ function AccountMenu({
   const ref = useRef<HTMLDivElement>(null);
   const isAdmin = useIsAdmin([user.id]);
   const unread = useUnreadReplies();
+  const friendRequests = useFriendRequests(!user.isAnonymous && !!username);
 
   useEffect(() => {
     if (!open) return;
@@ -147,9 +149,11 @@ function AccountMenu({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink-200 transition hover:shadow-md dark:bg-ink-900 dark:ring-ink-700"
+        aria-label={unread + friendRequests > 0 ? `계정 메뉴 · 새 알림 ${unread + friendRequests}개` : undefined}
+        className="relative flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink-200 transition hover:shadow-md dark:bg-ink-900 dark:ring-ink-700"
       >
         <Avatar user={user} size="h-9 w-9" />
+        {unread + friendRequests > 0 && <span aria-hidden className="absolute left-7 top-0.5 h-3 w-3 rounded-full bg-clay-500 ring-2 ring-paper dark:ring-ink-900" />}
         <span className="max-w-[9rem] truncate text-sm font-semibold text-ink-700 dark:text-ink-200">
           {username ?? user.name ?? user.email}
         </span>
@@ -189,6 +193,16 @@ function AccountMenu({
             </svg>
             내 프로필 · 게임 기록
           </Link>
+          {!user.isAnonymous && username && (
+            <Link href="/friends" role="menuitem" className={item} onClick={() => setOpen(false)}>
+              <svg viewBox="0 0 24 24" className={icon}>
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" />
+              </svg>
+              친구
+              {friendRequests > 0 && <span className="ml-auto rounded-full bg-clay-500 px-1.5 text-[11px] font-bold text-white">{friendRequests}</span>}
+            </Link>
+          )}
           <Link href="/puzzles" role="menuitem" className={item} onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" className={icon}>
               <path d="M9.5 4h3v1.5a1.75 1.75 0 0 0 3.5 0V4H20v5.5h-1.5a1.75 1.75 0 0 0 0 3.5H20V20h-5.5v-1.5a1.75 1.75 0 0 0-3.5 0V20H4v-5.5h1.5a1.75 1.75 0 0 0 0-3.5H4V4Z" />

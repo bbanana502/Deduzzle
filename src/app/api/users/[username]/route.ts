@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { relationOf, type Relation } from "@/lib/server/friends";
 import { computeStats, escapeLike, GAME_COLUMNS, GAME_COLUMNS_LEGACY, toRecord } from "@/lib/account";
 
 const PAGE = 20;
@@ -27,6 +28,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!profile) return NextResponse.json({ error: "없는 계정이에요." }, { status: 404 });
 
   const isMe = auth?.userId === profile.id;
+  // 친구 관계 (로그인한 Google 계정이 남의 프로필을 볼 때만). 0015 전이면 null
+  const friend: Relation | null = auth && !auth.isAnonymous && !isMe && !before ? await relationOf(admin, auth.userId, profile.id).catch(() => null) : null;
 
   // hint_level 칸이 없는 DB(마이그레이션 전)면 그 칸 없이 다시 읽는다
   const load = async (cols: string) => {
@@ -50,6 +53,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       username: profile.username,
       joinedAt: profile.created_at,
       isMe,
+      friend,
       stats: statsRows ? computeStats(statsRows.map(toRecord)) : undefined,
       games,
       nextBefore: rows.length > PAGE ? games[games.length - 1].created_at : null,
