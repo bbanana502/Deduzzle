@@ -45,6 +45,11 @@ export function ResultShare() {
             오늘 순위 보기 <Icon name="arrowRight" className="h-3.5 w-3.5" />
           </Link>
         )}
+        {s.customId && (
+          <Link href={`/p/${s.customId}`} className="inline-flex items-center gap-1 text-sage-700 hover:underline dark:text-sage-300">
+            이 문제 순위 보기 <Icon name="arrowRight" className="h-3.5 w-3.5" />
+          </Link>
+        )}
         {s.challengeOf && (
           <Link href={`/c/${s.challengeOf}`} className="inline-flex items-center gap-1 text-sage-700 hover:underline dark:text-sage-300">
             도전 결과 비교하기 <Icon name="arrowRight" className="h-3.5 w-3.5" />

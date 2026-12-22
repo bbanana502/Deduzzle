@@ -15,6 +15,7 @@ type Row = {
   created_at: string;
   daily_day?: string | null;
   challenge_of?: string | null;
+  custom_id?: string | null;
 };
 
 /**
@@ -37,7 +38,8 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle<Row>();
-  let { data: row, error } = await load(`${base}, daily_day, challenge_of`);
+  let { data: row, error } = await load(`${base}, daily_day, challenge_of, custom_id`);
+  if (error?.code === "42703") ({ data: row, error } = await load(`${base}, daily_day, challenge_of`));
   if (error?.code === "42703") ({ data: row, error } = await load(base));
   if (error) return jsonError("저장된 게임을 불러오지 못했어요.", 500);
   if (!row) return jsonNoStore({ game: null });
@@ -66,6 +68,7 @@ export async function GET() {
     savedAt: row.board_saved_at ?? row.created_at,
     dailyDay: row.daily_day ?? null,
     challengeOf: row.challenge_of ?? null,
+    customId: row.custom_id ?? null,
   };
   return jsonNoStore({ game });
 }

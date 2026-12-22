@@ -70,3 +70,14 @@ export async function getChallengeSource(admin: Admin, gameId: string): Promise<
     dailyDay: g.daily_day,
   };
 }
+
+/** 문제 만들기로 만든 문제 */
+export async function getCustomSource(admin: Admin, id: string): Promise<(SourcePuzzle & { creatorId: string }) | null> {
+  const { data } = await admin
+    .from("custom_puzzles")
+    .select("creator_id, hidden, digit_count, hint_level, answer, hints, remaining_pool")
+    .eq("id", id)
+    .maybeSingle<{ creator_id: string; hidden: boolean; digit_count: number; hint_level: HintLevel; answer: number[]; hints: HintSpec[]; remaining_pool: HintSpec[] }>();
+  if (!data || data.hidden) return null;
+  return { creatorId: data.creator_id, digitCount: data.digit_count, hintLevel: data.hint_level, answer: data.answer, hints: data.hints, remainingPool: data.remaining_pool };
+}

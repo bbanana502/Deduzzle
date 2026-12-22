@@ -66,4 +66,5 @@ export type ActiveGame = {
   savedAt: string;
   dailyDay?: string | null;
   challengeOf?: string | null;
+  customId?: string | null;
 };

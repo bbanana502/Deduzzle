@@ -17,7 +17,7 @@ function newRequestId() {
 }
 
 /** source: 오늘의 퍼즐 또는 친구 도전 (이때 자릿수·힌트 양은 문제에 따라 정해진다) */
-type StartOptions = { digitCount: number; hintAmount: HintAmount; nickname: string; source?: { daily: true } | { challengeOf: string } };
+type StartOptions = { digitCount: number; hintAmount: HintAmount; nickname: string; source?: { daily: true } | { challengeOf: string } | { customId: string } };
 
 /**
  * "게임 시작" 공용 (설정 화면 · 처음 화면 바로 시작 · 결과 화면 새 게임).
@@ -59,6 +59,7 @@ export function useStartGame() {
           nickname: opts.nickname,
           dailyDay: res.dailyDay ?? null,
           challengeOf: res.challengeOf ?? null,
+          customId: res.customId ?? null,
         });
         return true;
       });

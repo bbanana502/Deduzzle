@@ -16,7 +16,7 @@ const NICK_KEY = "deduzzle:nickname";
  * 계정 이름이 있으면 그 이름으로, 게스트는 닉네임을 적고 시작한다.
  * 이미 푼 문제면 그 기록으로, 풀던 판이 있으면 이어서 풀기로 보낸다.
  */
-export function SameProblemStart({ source, label }: { source: { daily: true } | { challengeOf: string }; label: string }) {
+export function SameProblemStart({ source, label }: { source: { daily: true } | { challengeOf: string } | { customId: string }; label: string }) {
   const router = useRouter();
   const user = useAuthUser();
   const { me } = useAccount(user);

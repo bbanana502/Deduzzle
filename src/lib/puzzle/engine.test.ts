@@ -127,3 +127,13 @@ describe("힌트 양", { timeout: 20000 }, () => {
     }
   });
 });
+
+describe("generatePuzzle (정답을 정해 둔 문제 만들기)", () => {
+  it("정해 둔 정답 그대로, 힌트만으로 그 답에 도달한다", () => {
+    const answer = [7, 0, 4, 4];
+    const p = generatePuzzle(4, 1, 400, "normal", answer);
+    expect(p.answer).toEqual(answer);
+    const r = deduce(4, p.hints);
+    expect(r.solved).toBe(true);
+  });
+});

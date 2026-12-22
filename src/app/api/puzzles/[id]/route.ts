@@ -1,0 +1,67 @@
+import { getAuthInfo } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdmin } from "@/lib/server/admin";
+import { jsonError, jsonNoStore } from "@/lib/server/http";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type P = { id: string; creator_id: string; creator_name: string; title: string; message: string | null; digit_count: number; hint_level: string; hidden: boolean; created_at: string; hints: unknown[] };
+type G = { id: string; user_id: string; nickname: string; status: string; score: number | null; wrong_guesses: number; created_at: string; finished_at: string | null };
+
+/** 만든 문제 정보 + 푼 사람 순위 (정답·힌트 내용은 내보내지 않는다) */
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) return jsonError("없는 문제예요.", 404);
+  const auth = await getAuthInfo();
+  const admin = createAdminClient();
+  const { data: p, error } = await admin
+    .from("custom_puzzles")
+    .select("id, creator_id, creator_name, title, message, digit_count, hint_level, hidden, created_at, hints")
+    .eq("id", id)
+    .maybeSingle<P>();
+  if (error) return jsonError("문제 만들기를 준비 중이에요.", 503);
+  if (!p || p.hidden) return jsonError("없는 문제예요.", 404);
+
+  const { data: games } = await admin
+    .from("games")
+    .select("id, user_id, nickname, status, score, wrong_guesses, created_at, finished_at")
+    .eq("custom_id", id)
+    .neq("status", "abandoned")
+    .limit(1000)
+    .returns<G[]>();
+  const rows = games ?? [];
+  const won = rows
+    .filter((g) => g.status === "won" && g.finished_at)
+    .map((g) => ({ gameId: g.id, nickname: g.nickname, score: Number(g.score), timeMs: Date.parse(g.finished_at!) - Date.parse(g.created_at), attempts: g.wrong_guesses + 1, isMe: !!auth && g.user_id === auth.userId }))
+    .sort((a, b) => b.score - a.score || a.timeMs - b.timeMs);
+  const mine = auth ? rows.find((g) => g.user_id === auth.userId) : undefined;
+
+  return jsonNoStore({
+    id: p.id,
+    title: p.title,
+    message: p.message,
+    creatorName: p.creator_name,
+    digitCount: p.digit_count,
+    hintLevel: p.hint_level,
+    hintCount: p.hints.length,
+    createdAt: p.created_at,
+    isCreator: !!auth && auth.userId === p.creator_id,
+    players: rows.length,
+    solved: won.length,
+    top: won.slice(0, 20).map((w, i) => ({ ...w, rank: i + 1 })),
+    me: mine ? { gameId: mine.id, status: mine.status, score: mine.score === null ? null : Number(mine.score) } : null,
+  });
+}
+
+/** 만든 사람(또는 관리자)이 문제 지우기. 이미 푼 기록은 남고 문제 연결만 끊긴다 */
+export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [auth, adminUser] = await Promise.all([getAuthInfo(), getAdmin()]);
+  if (!auth && !adminUser) return jsonError("로그인이 필요합니다.", 401);
+  const admin = createAdminClient();
+  let q = admin.from("custom_puzzles").delete().eq("id", id);
+  if (!adminUser) q = q.eq("creator_id", auth!.userId);
+  const { data, error } = await q.select("id");
+  if (error) return jsonError("지우지 못했어요.", 500);
+  if (!data?.length) return jsonError("지울 수 없는 문제예요.", 404);
+  return jsonNoStore({ removed: true });
+}

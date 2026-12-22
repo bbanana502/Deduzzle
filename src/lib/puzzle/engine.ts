@@ -48,8 +48,8 @@ function scoreHint(digitCount: number, selected: HintSpec[], h: HintSpec): numbe
  * 1) 정보가 많은 힌트부터 골라 "추론만으로" 풀릴 때까지 추가
  * 2) 빼도 여전히 추론으로 풀리는 힌트는 모두 제거 → 힌트는 적고, 하나하나가 꼭 필요
  */
-function tryGenerate(digitCount: number): Candidate | null {
-  const answer = randomAnswer(digitCount);
+function tryGenerate(digitCount: number, fixedAnswer?: Digits): Candidate | null {
+  const answer = fixedAnswer ?? randomAnswer(digitCount);
   const pool = buildHintPool(answer);
   let unused = shuffle(pool);
   let selected: HintSpec[] = [];
@@ -127,7 +127,9 @@ export function generatePuzzle(
   digitCount: number,
   requestedHintCount: number,
   timeBudgetMs = 1500,
-  level: HintLevel = "few"
+  level: HintLevel = "few",
+  /** 문제 만들기: 출제자가 정한 정답으로 힌트만 만든다 */
+  fixedAnswer?: Digits
 ): GenerateResult {
   // 어려움은 후보를 더 많이 만들어 보고 가장 많이 따져야 하는 퍼즐을 고른다
   const budget = level === "few" ? Math.round(timeBudgetMs * 1.6) : timeBudgetMs;
@@ -135,7 +137,7 @@ export function generatePuzzle(
   let best: Candidate | null = null;
 
   for (let attempt = 0; attempt < (level === "few" ? 50 : 30); attempt++) {
-    const c = tryGenerate(digitCount);
+    const c = tryGenerate(digitCount, fixedAnswer);
     if (c && (!best || quality(c, digitCount, level) > quality(best, digitCount, level))) best = c;
     if (best && Date.now() > deadline) break;
   }
