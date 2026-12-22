@@ -30,20 +30,30 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (body?.isPrivate === true) patch.is_private = true;
   if (Object.keys(patch).length === 1) return jsonError("바꿀 내용이 없어요.", 400);
 
-  const { data, error } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data: row, error } = await admin
     .from("inquiries")
     .update(patch)
     .eq("id", id)
-    .select("id, nickname, email, category, title, message, status, reply, replied_at, is_private, created_at, updated_at")
-    .maybeSingle<AdminInquiry>();
+    .select("id, user_id, nickname, email, category, title, message, status, reply, replied_at, is_private, created_at, updated_at")
+    .maybeSingle<AdminInquiry & { user_id: string }>();
   if (error) return jsonError("저장하지 못했어요.", 500);
-  if (!data) return jsonError("없는 문의예요.", 404);
+  if (!row) return jsonError("없는 문의예요.", 404);
+  const { user_id: userId, ...data } = row;
 
-  // 새 답변이면 문의한 사람에게 메일 (답장 받을 메일을 적었고, 발송 도메인이 설정돼 있을 때만)
+  // 새 답변이면 문의한 사람에게 메일. 받는 사람은 문의마다 자동으로 정해진다:
+  // 문의할 때 적은 "답장 받을 이메일" → 없으면 그 사람이 로그인한 Google 계정 메일 (게스트는 메일이 없어 사이트 안 알림만)
   const newReply = typeof patch.reply === "string" && patch.reply;
-  if (newReply && data.email) {
+  if (newReply) {
     const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-    after(() => notifyUser(data.email!, replyMail({ title: inquiryTitle(data), reply: newReply, boardUrl: `${origin}/contact?tab=mine` })));
+    after(async () => {
+      let to = data.email;
+      if (!to) {
+        const { data: u } = await admin.auth.admin.getUserById(userId);
+        to = u.user && !u.user.is_anonymous ? u.user.email ?? null : null;
+      }
+      if (to) await notifyUser(to, replyMail({ title: inquiryTitle(data), reply: newReply, boardUrl: `${origin}/contact?tab=mine` }));
+    });
   }
   return jsonNoStore({ inquiry: data });
 }

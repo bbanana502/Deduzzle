@@ -144,7 +144,7 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
           }}
           aria-invalid={!!fieldErrors.email}
           maxLength={200}
-          placeholder="공개되지 않아요. 비워 두면 아래 게시판에서 답변을 확인할 수 있어요"
+          placeholder="공개되지 않아요. 비워 두면 Google 로그인 메일로 보내드려요 (게스트는 게시판에서 확인)"
           className={`h-12 w-full rounded-2xl ${border("email")} px-4 focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
         />
         {fieldErrors.email && <span className="text-sm text-clay-600">{fieldErrors.email}</span>}
