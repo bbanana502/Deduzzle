@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { toQwerty } from "@/lib/qwerty";
 import { adminPasswordEnabled, adminPasswordHint, checkAdminPassword, endAdminSession, getGoogleUser, isAdminEmail, startAdminSession } from "@/lib/server/adminPassword";
 import { jsonError } from "@/lib/server/http";
 
@@ -35,7 +36,8 @@ export async function POST(request: Request) {
   const password = typeof body?.password === "string" ? body.password : "";
   // 틀렸을 때 바로 답하지 않는다 (대입 속도 늦추기)
   await new Promise((r) => setTimeout(r, 400));
-  if (!password || password.length > 200 || !checkAdminPassword(password)) {
+  // 영타 고정: 한글 자판으로 친 값도 같은 자리의 영문으로 바꿔 확인한다
+  if (!password || password.length > 200 || !(checkAdminPassword(toQwerty(password)) || checkAdminPassword(password))) {
     return jsonError("인증 비밀번호가 맞지 않아요.", 401);
   }
   tries.delete(`${ip}|${google.id}`);

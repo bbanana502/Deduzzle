@@ -97,7 +97,7 @@ export default function PrivacyPage() {
       <Section title="6. 문의">
         <p>
           개인정보 관련 문의와 삭제 요청은{" "}
-          <Link href="/contact" className="font-semibold text-sage-700 underline dark:text-sage-300">
+          <Link href="/contact/new" className="font-semibold text-sage-700 underline dark:text-sage-300">
             문의하기
           </Link>{" "}
           또는{" "}

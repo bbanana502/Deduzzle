@@ -189,6 +189,13 @@ html:not([data-splash="seen"]) .rise,
 html:not([data-splash="seen"]) .pop {
   animation-delay: calc(var(--d, 0s) + 1.9s);
 }
+/* 화면 안 요소가 부드럽게 떠오름 (스플래시와 상관없이 바로). --d 로 차례 지연 */
+.fade-up {
+  animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-up { animation: none; }
+}
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }

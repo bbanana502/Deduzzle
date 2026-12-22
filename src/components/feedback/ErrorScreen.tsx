@@ -56,7 +56,7 @@ export function ErrorScreen({
       </div>
       <p className="text-xs text-ink-400">
         계속 같은 문제가 생기면{" "}
-        <Link href="/contact" className="underline underline-offset-2">
+        <Link href="/contact/new" className="underline underline-offset-2">
           문의
         </Link>
         로 알려 주세요.

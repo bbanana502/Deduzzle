@@ -1,5 +1,6 @@
 "use client";
 
+import { toQwerty } from "@/lib/qwerty";
 import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -100,8 +101,13 @@ export function AdminLoginForm({ googleEmail, isAdminAccount }: { googleEmail: s
         autoFocus
         required
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="인증 비밀번호"
+        // 영타 고정: 한글 자판 상태로 쳐도 같은 자리의 영문으로 바꿔 넣는다
+        onChange={(e) => setPassword(toQwerty(e.target.value))}
+        lang="en"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="인증 비밀번호 (영문 자판으로 입력돼요)"
         aria-label="인증 비밀번호"
         className="h-12 w-full rounded-2xl border-2 border-ink-200 bg-paper px-4 text-base focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
       />
