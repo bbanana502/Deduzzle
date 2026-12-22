@@ -87,7 +87,7 @@ export function fetchAdminInquiries(status: InquiryStatus | "all") {
   return request<{ inquiries: AdminInquiry[]; counts?: InquiryCounts }>(`/api/admin/inquiries?status=${status}`, { cache: "no-store" });
 }
 
-export function updateInquiry(id: string, patch: { status?: InquiryStatus; reply?: string; isPrivate?: true }) {
+export function updateInquiry(id: string, patch: { status?: InquiryStatus; reply?: string }) {
   return request<{ inquiry: AdminInquiry }>(`/api/admin/inquiries/${id}`, { method: "PATCH", json: patch }).then((r) => r.inquiry);
 }
 

@@ -20,13 +20,13 @@ const STATUS_STYLE: Record<InquiryStatus, string> = {
   answered: "bg-sage-100 text-sage-700 dark:bg-sage-900 dark:text-sage-200",
 };
 
-/** 문의 자세히 (목록에서 펼침): 내용 + 답변 작성 + 공개글을 비밀글로 돌리기 + 답변 뒤 댓글 (저장 중에는 잠금) */
+/** 문의 자세히 (목록에서 펼침): 내용 + 답변 작성 + 답변 뒤 댓글 (저장 중에는 잠금) */
 function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next: AdminInquiry) => void }) {
   const [reply, setReply] = useState(item.reply ?? "");
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useSubmitLock();
 
-  const save = (patch: { reply?: string; status?: InquiryStatus; isPrivate?: true }) =>
+  const save = (patch: { reply?: string; status?: InquiryStatus }) =>
     run(async () => {
       setError(null);
       try {
@@ -90,17 +90,6 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
       />
       {error && <p className="text-sm text-clay-600">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
-        {!item.is_private && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => save({ isPrivate: true })}
-            title="개인정보가 적힌 공개글을 게시판에서 가립니다. 작성자는 계속 볼 수 있어요."
-            className="mr-auto h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800"
-          >
-            <Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />비밀글로 돌리기
-          </button>
-        )}
         <button
           type="button"
           disabled={pending || !dirty}

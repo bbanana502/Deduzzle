@@ -7,7 +7,7 @@ import { jsonError, jsonNoStore } from "@/lib/server/http";
 import { INQUIRY_REPLY_MAX_LENGTH, inquiryTitle, type AdminInquiry } from "@/lib/inquiry";
 
 /**
- * 답변 달기 / 상태 바꾸기 / 비밀글로 돌리기 ({ reply?, status?, isPrivate: true }).
+ * 답변 달기 / 상태 바꾸기 ({ reply?, status? }). 공개·비공개는 작성자만 정한다.
  * 답변을 달면 자동으로 "답변 완료". 공개글에 개인정보가 적혀 있을 때를 위해 관리자는 비밀글로만 돌릴 수 있다
  * (작성자가 비밀로 올린 글을 관리자가 공개하지는 못한다).
  */
@@ -29,7 +29,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (reply) patch.last_admin_at = now;
   }
   if (body?.status === "open" || body?.status === "answered") patch.status = body.status;
-  if (body?.isPrivate === true) patch.is_private = true;
   if (Object.keys(patch).length === 1) return jsonError("바꿀 내용이 없어요.", 400);
 
   const admin = createAdminClient();
