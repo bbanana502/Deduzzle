@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
   // game_id·attachments 칸(0007 마이그레이션)이 없으면 빼고 다시 읽는다
   const load = (cols: string) => {
     let query = admin.from("inquiries").select(cols).order("created_at", { ascending: false }).limit(100);
-    if (status === "open" || status === "answered" || status === "closed") query = query.eq("status", status);
+    // 예전 "해결됨"(closed)은 답변 완료로 본다
+    if (status === "open") query = query.eq("status", "open");
+    if (status === "answered") query = query.in("status", ["answered", "closed"]);
     return query.returns<(Omit<AdminInquiry, "attachment_urls"> & { attachments?: string[] })[]>();
   };
   // title(0008)·game_id·attachments(0007) 칸이 없으면 빼고 다시 읽는다
@@ -42,6 +44,9 @@ export async function GET(request: NextRequest) {
     if (st) q = q.eq("status", st);
     return q.then((r) => r.count ?? 0);
   };
-  const [open, answered, closed, all] = await Promise.all([count("open"), count("answered"), count("closed"), count()]);
-  return jsonNoStore({ inquiries, counts: { open, answered, closed, all } });
+  const [open, all] = await Promise.all([count("open"), count()]);
+  return jsonNoStore({
+    inquiries: inquiries.map((q) => ({ ...q, status: (q.status as string) === "open" ? "open" : "answered" })),
+    counts: { open, answered: all - open, all },
+  });
 }

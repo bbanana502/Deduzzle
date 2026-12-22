@@ -21,7 +21,8 @@ export function AuthBar({
   onSignOut,
   onSwitchToGuest,
 }: {
-  user: AuthUser | null;
+  /** undefined = 아직 로그인 상태를 확인 중 (그동안은 버튼도 프로필도 그리지 않는다) */
+  user: AuthUser | null | undefined;
   username: string | null;
   onBack: () => void;
   onSignOut: () => void;
@@ -48,7 +49,10 @@ export function AuthBar({
       </button>
 
       <div className="flex flex-col items-end gap-2">
-        {loggedIn ? (
+        {user === undefined ? (
+          // 로그인 상태 확인 중: 로그인 버튼이 잠깐 보였다가 프로필로 바뀌는 깜빡임 방지
+          <span aria-hidden className="h-11 w-36 animate-pulse rounded-full bg-ink-100 dark:bg-ink-800" />
+        ) : loggedIn ? (
           <AccountMenu
             user={user}
             username={username}

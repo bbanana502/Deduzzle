@@ -49,7 +49,7 @@ export function SessionTimer() {
       className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${
         warn ? "bg-clay-50 text-clay-700 ring-clay-200 dark:bg-clay-950/40 dark:text-clay-300 dark:ring-clay-800" : "text-ink-500 ring-ink-200 dark:ring-ink-700"
       }`}
-      title="관리자 로그인은 1시간 동안 유지돼요"
+      title="관리자 로그인은 최대 1시간 · 관리자 화면을 떠나면 바로 로그아웃돼요"
     >
       <Icon name="hourglass" className="h-3.5 w-3.5" />
       <span className="tabular-nums" aria-label={`자동 로그아웃까지 ${mmss(left)}`}>

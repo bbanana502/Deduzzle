@@ -2,8 +2,9 @@
 
 import { Icon } from "@/components/icons/Icon";
 import { useEffect, useState } from "react";
-import { fetchAdminInquiries, updateInquiry, type InquiryCounts } from "@/lib/api";
-import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle } from "@/lib/inquiry";
+import { fetchAdminInquiries, fetchInquiry, updateInquiry, type InquiryCounts } from "@/lib/api";
+import { CommentThread } from "../contact/CommentThread";
+import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle, type InquiryComment } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
@@ -11,17 +12,15 @@ import { ErrorPanel } from "../feedback/ErrorPanel";
 const FILTERS: { value: InquiryStatus | "all"; label: string }[] = [
   { value: "open", label: "답변 대기" },
   { value: "answered", label: "답변 완료" },
-  { value: "closed", label: "해결됨" },
   { value: "all", label: "전체" },
 ];
 
 const STATUS_STYLE: Record<InquiryStatus, string> = {
   open: "bg-clay-100 text-clay-700 dark:bg-clay-950 dark:text-clay-300",
   answered: "bg-sage-100 text-sage-700 dark:bg-sage-900 dark:text-sage-200",
-  closed: "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400",
 };
 
-/** 문의 자세히 (목록에서 펼침): 내용 + 답변 작성 + 상태 바꾸기 + 공개글을 비밀글로 돌리기 (저장 중에는 잠금) */
+/** 문의 자세히 (목록에서 펼침): 내용 + 답변 작성 + 공개글을 비밀글로 돌리기 + 답변 뒤 댓글 (저장 중에는 잠금) */
 function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next: AdminInquiry) => void }) {
   const [reply, setReply] = useState(item.reply ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -102,15 +101,6 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
             <Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />비밀글로 돌리기
           </button>
         )}
-        {item.status !== "closed" ? (
-          <button type="button" disabled={pending} onClick={() => save({ status: "closed" })} title="해결로 표시합니다. 작성자는 더 이상 글을 고칠 수 없어요." className="h-10 rounded-xl bg-sage-600 px-4 text-sm font-semibold text-white hover:bg-sage-500 disabled:opacity-50">
-            <Icon name="check" className="mr-1 inline h-4 w-4 align-[-3px]" strokeWidth={2.5} />해결 (수정 잠금)
-          </button>
-        ) : (
-          <button type="button" disabled={pending} onClick={() => save({ status: item.reply ? "answered" : "open" })} className="h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800">
-            다시 열기 (수정 허용)
-          </button>
-        )}
         <button
           type="button"
           disabled={pending || !dirty}
@@ -120,6 +110,30 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
           {pending ? "저장 중..." : item.reply ? "답변 수정" : "답변 보내기"}
         </button>
       </div>
+      {item.reply && <AdminComments inquiryId={item.id} />}
+    </div>
+  );
+}
+
+/** 답변 뒤에 이어지는 댓글 (관리자로 달기) */
+function AdminComments({ inquiryId }: { inquiryId: string }) {
+  const [comments, setComments] = useState<InquiryComment[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchInquiry(inquiryId)
+      .then((r) => alive && setComments(r.comments))
+      .catch(() => alive && setComments([]));
+    return () => {
+      alive = false;
+    };
+  }, [inquiryId]);
+  if (comments === null) return <Skeleton className="h-10 rounded-2xl" />;
+  return (
+    <div className="border-t border-dashed border-ink-200 pt-3 dark:border-ink-700">
+      <p className="mb-2 text-xs font-bold text-ink-500">
+        댓글 {comments.length > 0 && <span className="text-ink-400">{comments.length}</span>}
+      </p>
+      <CommentThread inquiryId={inquiryId} comments={comments} canComment asAdmin onChange={setComments} />
     </div>
   );
 }

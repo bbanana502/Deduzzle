@@ -47,7 +47,8 @@ export async function GET(request: NextRequest) {
     if (visibility === "public") query = query.eq("is_private", false);
     if (visibility === "private") query = query.eq("is_private", true);
     if (isInquiryCategory(category)) query = query.eq("category", category);
-    if (status === "open" || status === "answered" || status === "closed") query = query.eq("status", status);
+    if (status === "open") query = query.eq("status", "open");
+    if (status === "answered") query = query.in("status", ["answered", "closed"]);
     if (q) {
       // 검색은 내용을 볼 수 있는 글에서만: 공개글 + 내 비밀글
       query = viewerId ? query.or(`is_private.eq.false,user_id.eq.${viewerId}`) : query.eq("is_private", false);
