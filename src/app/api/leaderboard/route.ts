@@ -22,6 +22,7 @@ type Entry = {
   user_id: string;
   nickname: string;
   digit_count: number;
+  hint_level: Level;
   score: number;
   attempts: number;
   extra_hints: number;
@@ -46,46 +47,41 @@ const COMPARE: Record<Sort, (a: Entry, b: Entry) => number> = {
 };
 
 /**
- * 랭킹: 같은 자릿수 · 같은 힌트 양끼리만 비교한다 (조건이 다르면 점수를 견줄 수 없음).
- * - digitCount(기본 5), level(few|normal|many, 기본 few), sort(score|time|attempts)
+ * 랭킹. 점수 공식이 모든 조건에 같아서 자릿수·힌트 양을 섞어도(전체) 비교할 수 있다.
+ * - digitCount(3~8 또는 all, 기본 5), level(few|normal|many|all, 기본 few), sort(score|time|attempts)
  * - best=0 이면 모든 판, 기본은 플레이어마다 가장 좋은 기록 하나만
  * - full=1 이면 리더보드 페이지용(최대 100위 + 내 순위), 아니면 홈 카드용 상위 몇 개(캐시)
  */
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
-  const digitCount = Number(sp.get("digitCount") ?? 5);
-  const level: Level = sp.get("level") === "normal" || sp.get("level") === "many" ? (sp.get("level") as Level) : "few";
+  // "all" = 전체. 점수 공식이 자릿수·힌트 양과 상관없이 같아서 함께 순위를 매길 수 있다
+  const allDigits = sp.get("digitCount") === "all";
+  const digitCount = allDigits ? 0 : Number(sp.get("digitCount") ?? 5);
+  const levelParam = sp.get("level");
+  const level: Level | "all" =
+    levelParam === "all" ? "all" : levelParam === "normal" || levelParam === "many" ? levelParam : "few";
   const sort: Sort = sp.get("sort") === "time" || sp.get("sort") === "attempts" ? (sp.get("sort") as Sort) : "score";
   const bestOnly = sp.get("best") !== "0";
   const full = sp.get("full") === "1";
 
-  if (!Number.isInteger(digitCount) || digitCount < MIN_DIGITS || digitCount > MAX_DIGITS) {
+  if (!allDigits && (!Number.isInteger(digitCount) || digitCount < MIN_DIGITS || digitCount > MAX_DIGITS)) {
     return NextResponse.json({ error: "잘못된 자릿수입니다." }, { status: 400 });
   }
 
   const admin = createAdminClient();
   const base = "user_id, nickname, digit_count, score, wrong_guesses, extra_hints_used, created_at, finished_at";
-  let { data, error } = await admin
-    .from("games")
-    .select(`${base}, hint_level`)
-    .eq("status", "won")
-    .eq("digit_count", digitCount)
-    .eq("hint_level", level)
-    .order("finished_at", { ascending: false })
-    .limit(SCAN_LIMIT)
-    .returns<Row[]>();
+  const query = (cols: string, withLevel: boolean) => {
+    let q = admin.from("games").select(cols).eq("status", "won").eq("hidden", false);
+    if (!allDigits) q = q.eq("digit_count", digitCount);
+    if (withLevel && level !== "all") q = q.eq("hint_level", level);
+    return q.order("finished_at", { ascending: false }).limit(SCAN_LIMIT).returns<Row[]>();
+  };
+  let { data, error } = await query(`${base}, hint_level`, true);
   // hint_level 칸이 아직 없는 DB면 힌트 양 구분 없이
   let levelSupported = true;
   if (error?.code === "42703") {
     levelSupported = false;
-    ({ data, error } = await admin
-      .from("games")
-      .select(base)
-      .eq("status", "won")
-      .eq("digit_count", digitCount)
-      .order("finished_at", { ascending: false })
-      .limit(SCAN_LIMIT)
-      .returns<Row[]>());
+    ({ data, error } = await query(base, false));
   }
   if (error) return NextResponse.json({ error: "랭킹 조회에 실패했습니다." }, { status: 500 });
 
@@ -93,7 +89,8 @@ export async function GET(request: NextRequest) {
     user_id: r.user_id,
     nickname: r.nickname,
     digit_count: r.digit_count,
-    score: r.score,
+    hint_level: r.hint_level ?? "few",
+    score: Number(r.score),
     attempts: r.wrong_guesses + 1,
     extra_hints: r.extra_hints_used,
     time_ms: Math.max(0, new Date(r.finished_at).getTime() - new Date(r.created_at).getTime()),

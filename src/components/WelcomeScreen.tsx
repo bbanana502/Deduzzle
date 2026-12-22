@@ -1,12 +1,12 @@
 "use client";
 
+import { AdminEntry } from "./admin/AdminEntry";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut, useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
 import { readLastSetup, writeEntryChoice, type LastSetup } from "@/lib/entry";
-import { startGame } from "@/lib/api";
-import { ensureSession } from "@/lib/supabase/ensureSession";
+import { useStartGame } from "@/lib/hooks/useStartGame";
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import { useWarm } from "@/lib/useWarm";
@@ -83,38 +83,24 @@ export function WelcomeScreen() {
   const loggedIn = !!user && !user.isAnonymous;
   const playing = useGameStore((st) => st.phase === "playing");
   const needsAccount = !!me && me.accountsReady && !me.username;
-  const storeStart = useGameStore((st) => st.startGame);
+  const { pending: quickBusy, start } = useStartGame();
   // 지난번 설정으로 바로 한 판 시작 (설정 화면을 건너뜀). 처음이면 설정 화면으로.
   const [last, setLast] = useState<LastSetup | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setLast(readLastSetup()), []);
-  const [quick, setQuick] = useState<"idle" | "busy" | "fail">("idle");
+  const [quickFailed, setQuickFailed] = useState(false);
+  // 버튼 표시는 예전처럼 한 값으로
+  const quick = quickBusy ? "busy" : quickFailed ? "fail" : "idle";
   // 게임 만드는 서버 예열 (첫 "게임 시작"이 느려지지 않게)
   useWarm("/api/games");
   const quickStart = async () => {
     if (!last) return router.push("/play");
-    setQuick("busy");
+    setQuickFailed(false);
     try {
-      await ensureSession();
       const name = me?.username ?? user?.name ?? "플레이어";
-      const res = await startGame({
-        digitCount: last.digitCount,
-        hintCount: 1,
-        difficulty: "hard",
-        nickname: name,
-        hintAmount: last.hintAmount,
-      });
-      storeStart({
-        gameId: res.gameId,
-        digitCount: res.digitCount,
-        difficulty: res.difficulty,
-        hintLevel: res.hintLevel ?? last.hintAmount,
-        hints: res.hints,
-        nickname: name,
-      });
-      router.push("/play");
+      if (await start({ digitCount: last.digitCount, hintAmount: last.hintAmount, nickname: name })) router.push("/play");
     } catch {
-      setQuick("fail");
+      setQuickFailed(true);
     }
   };
   const AMOUNT_LABEL = {
@@ -237,9 +223,14 @@ export function WelcomeScreen() {
               {last && (
                 <Link
                   href="/play"
-                  className="text-center text-sm font-semibold text-sage-700 hover:underline dark:text-sage-300"
+                  className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-sage-50 text-sm font-bold text-sage-700 ring-1 ring-sage-200 transition hover:-translate-y-0.5 hover:bg-sage-100 active:translate-y-0 active:scale-[0.98] dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800 dark:hover:bg-sage-900/60"
                 >
-                  설정 바꿔서 시작하기
+                  <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4 fill-none stroke-current stroke-2 [stroke-linecap:round]">
+                    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="10" cy="17" r="2" />
+                  </svg>
+                  다른 설정으로 시작
                 </Link>
               )}
             </>
@@ -315,12 +306,17 @@ export function WelcomeScreen() {
           />
         </div>
 
-        <Link
-          href="/privacy"
-          className="self-center text-[11px] text-ink-400 underline-offset-2 hover:text-ink-600 hover:underline"
-        >
-          개인정보처리방침
-        </Link>
+        <div className="flex gap-3 self-center text-[11px] text-ink-400">
+          <Link href="/privacy" className="underline-offset-2 hover:text-ink-600 hover:underline">
+            개인정보처리방침
+          </Link>
+          <Link href="/contact" className="underline-offset-2 hover:text-ink-600 hover:underline">
+            문의하기
+          </Link>
+        </div>
+        <div className="-mt-1 self-center">
+          <AdminEntry />
+        </div>
       </section>
     </div>
   );

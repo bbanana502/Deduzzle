@@ -1,17 +1,22 @@
 "use client";
 
+import { fmtScore } from "@/lib/puzzle/score";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fetchProfile, type ProfileResponse } from "@/lib/api";
 import { fmtDuration, type GameRecord } from "@/lib/account";
 import { UsernameForm } from "./UsernameForm";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
+import { ProfileSkeleton } from "../feedback/skeletons";
+import { ErrorPanel } from "../feedback/ErrorPanel";
+import { ApiError } from "@/lib/api";
+import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 
 const card = "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function Stat({ label, value, accent, className = "" }: { label: string; value: string; accent?: boolean; className?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-ink-50 px-4 py-3 dark:bg-ink-800/60">
+    <div className={`flex flex-col gap-1 rounded-2xl bg-ink-50 px-4 py-3 dark:bg-ink-800/60 ${className}`}>
       <span className="text-xs font-semibold text-ink-500 dark:text-ink-400">{label}</span>
       <span className={`text-xl font-bold tabular-nums ${accent ? "text-sage-700 dark:text-sage-300" : "text-ink-800 dark:text-ink-100"}`}>{value}</span>
     </div>
@@ -42,7 +47,7 @@ function GameRow({ g }: { g: GameRecord }) {
         </p>
       </div>
       <span className={`text-right text-lg font-bold tabular-nums ${won ? "text-sage-700 dark:text-sage-300" : "text-ink-300 dark:text-ink-600"}`}>
-        {won ? `${g.score}점` : "—"}
+        {won ? `${fmtScore(g.score)}점` : "—"}
       </span>
     </li>
   );
@@ -55,7 +60,10 @@ export function ProfileView({ username }: { username: string }) {
   const [games, setGames] = useState<GameRecord[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { pending: loadingMore, run: runMore } = useSubmitLock();
+  const [moreError, setMoreError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const [notFound, setNotFound] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
   useEffect(() => {
@@ -67,26 +75,49 @@ export function ProfileView({ username }: { username: string }) {
         setGames(r.games);
         setNext(r.nextBefore);
       })
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "프로필을 불러오지 못했어요."));
+      .catch((e) => {
+        if (!alive) return;
+        setNotFound(e instanceof ApiError && e.status === 404);
+        setError(e instanceof Error ? e.message : "프로필을 불러오지 못했어요.");
+      });
     return () => {
       alive = false;
     };
-  }, [username]);
+  }, [username, retryTick]);
 
   async function loadMore() {
     if (!next) return;
-    setLoadingMore(true);
-    try {
-      const r = await fetchProfile(username, next);
-      setGames((g) => [...g, ...r.games]);
-      setNext(r.nextBefore);
-    } finally {
-      setLoadingMore(false);
-    }
+    await runMore(async () => {
+      setMoreError(false);
+      try {
+        const r = await fetchProfile(username, next);
+        setGames((g) => [...g, ...r.games]);
+        setNext(r.nextBefore);
+      } catch {
+        setMoreError(true);
+      }
+    });
   }
 
-  if (error) return <div className={`${card} p-8 text-center text-ink-500`}>{error}</div>;
-  if (!data) return <div className={`${card} h-64 animate-pulse`} />;
+  if (error) {
+    return (
+      <div className={card}>
+        {/* 없는 계정이면 다시 시도해도 같으므로 버튼 없이 */}
+        <ErrorPanel
+          message={error}
+          onRetry={
+            notFound
+              ? undefined
+              : () => {
+                  setError(null);
+                  setRetryTick((t) => t + 1);
+                }
+          }
+        />
+      </div>
+    );
+  }
+  if (!data) return <ProfileSkeleton />;
 
   const s = data.stats;
   const joined = new Date(data.joinedAt).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
@@ -130,9 +161,11 @@ export function ProfileView({ username }: { username: string }) {
 
         {s && (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {/* 총 점수는 한 줄 전체로: 2열·3열 어느 쪽에서도 나머지 6칸이 고르게 맞는다 */}
+            <Stat label="총 점수" value={`${(s.totalScore ?? 0).toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}점`} accent className="col-span-full" />
             <Stat label="푼 퍼즐" value={`${s.solved}개`} accent />
-            <Stat label="최고 점수" value={s.best !== null ? `${s.best}점` : "—"} accent />
-            <Stat label="평균 점수" value={s.average !== null ? `${s.average}점` : "—"} />
+            <Stat label="최고 점수" value={s.best !== null ? `${fmtScore(s.best)}점` : "—"} accent />
+            <Stat label="평균 점수" value={s.average !== null ? `${fmtScore(s.average)}점` : "—"} />
             <Stat label="최단 시간" value={s.fastestMs !== null ? fmtDuration(s.fastestMs) : "—"} />
             <Stat label="총 플레이 시간" value={fmtDuration(s.totalMs)} />
             <Stat label="시작한 게임" value={`${s.played}판`} />
@@ -148,7 +181,7 @@ export function ProfileView({ username }: { username: string }) {
               <div key={d.digits} className="flex items-center gap-3 rounded-2xl ring-1 ring-ink-200 px-3 py-2.5 dark:ring-ink-700">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sage-600 font-mono text-lg font-bold text-white">{d.digits}</span>
                 <div className="min-w-0">
-                  <p className="font-bold tabular-nums text-ink-800 dark:text-ink-100">{d.best}점</p>
+                  <p className="font-bold tabular-nums text-ink-800 dark:text-ink-100">{fmtScore(d.best)}점</p>
                   <p className="truncate text-xs text-ink-500">
                     {fmtDuration(d.fastestMs)} · {d.solved}번 풂
                   </p>
@@ -180,7 +213,7 @@ export function ProfileView({ username }: { username: string }) {
               disabled={loadingMore}
               className="h-11 w-full rounded-2xl text-sm font-semibold text-sage-700 hover:bg-sage-50 disabled:opacity-60 dark:text-sage-300 dark:hover:bg-ink-800"
             >
-              {loadingMore ? "불러오는 중..." : "더 보기"}
+              {loadingMore ? "불러오는 중..." : moreError ? "못 불러왔어요 · 다시 시도" : "더 보기"}
             </button>
           </div>
         )}

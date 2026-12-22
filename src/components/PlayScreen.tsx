@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
+import { ApiError } from "@/lib/api";
+import { rememberActiveGame, useAutosave } from "@/store/autosave";
 import { useWarm } from "@/lib/useWarm";
 import { FirstGameGuide } from "./play/FirstGameGuide";
 import { useGameStore } from "@/store/gameStore";
@@ -12,18 +15,18 @@ import { ScoreRules, StatsBar } from "./play/StatsBar";
 import { FreeMemo } from "./play/FreeMemo";
 import { HintMenu } from "./play/HintMenu";
 import type { AskQuery } from "@/lib/puzzle/ask";
-import { FeedbackRow } from "./play/FeedbackRow";
+import { AttemptLog } from "./play/AttemptLog";
 
 export function PlayScreen() {
   const gameId = useGameStore((s) => s.gameId);
-  const attempts = useGameStore((s) => s.attempts);
   const addHint = useGameStore((s) => s.addHint);
   const addAttempt = useGameStore((s) => s.addAttempt);
   const clearGuess = useGameStore((s) => s.clearGuess);
   const win = useGameStore((s) => s.win);
 
-  const [hintLoading, setHintLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  // 제출·힌트는 각각 잠근다: 빠르게 여러 번 눌러도 요청은 한 번 (서버도 한 번만 반영하도록 다시 막는다)
+  const { pending: hintLoading, run: runHint } = useSubmitLock();
+  const { pending: submitting, run: runSubmit } = useSubmitLock();
   const [message, setMessage] = useState<{
     tone: "error" | "info";
     text: string;
@@ -35,70 +38,61 @@ export function PlayScreen() {
 
   // 정답 확인 서버 예열 (첫 제출이 느려지지 않게)
   useWarm(gameId ? `/api/games/${gameId}/guess` : null);
+  // 입력·메모를 서버에 자동 저장 (새로고침해도 그대로)
+  useAutosave();
+
+  /** 같은 요청이 이미 처리됐다는 409는 오류가 아니라 안내로 */
+  const showError = (e: unknown, fallback: string) =>
+    setMessage(
+      e instanceof ApiError && e.status === 409
+        ? { tone: "info", text: "이미 처리된 요청이에요." }
+        : { tone: "error", text: e instanceof Error ? e.message : fallback }
+    );
 
   /** query가 없으면 랜덤 힌트, 있으면 조건 질문 */
   async function handleHint(query?: AskQuery) {
     if (!gameId) return;
-    setHintLoading(true);
-    setMessage(null);
-    try {
-      const res = await requestHint(gameId, query);
-      addHint(res.text);
-      setHintOpen(false);
-      if (query) {
-        setMessage({
-          tone: "info",
-          text: `${res.truth ? "⭕ 참이에요." : "❌ 거짓이에요."}\n힌트 목록에 추가했어요.`,
-        });
+    await runHint(async () => {
+      setMessage(null);
+      try {
+        const res = await requestHint(gameId, query);
+        addHint(res.text);
+        setHintOpen(false);
+        if (query) {
+          setMessage({
+            tone: "info",
+            text: `${res.truth ? "⭕ 참이에요." : "❌ 거짓이에요."}\n힌트 목록에 추가했어요.`,
+          });
+        }
+      } catch (e) {
+        if (e instanceof Error && e.message.includes("더 이상 제공할 힌트가 없습니다")) setNoMoreHints(true);
+        else showError(e, "힌트를 더 받을 수 없습니다.");
       }
-    } catch (e) {
-      if (
-        e instanceof Error &&
-        e.message.includes("더 이상 제공할 힌트가 없습니다")
-      ) {
-        setNoMoreHints(true);
-      } else {
-        setMessage({
-          tone: "error",
-          text: e instanceof Error ? e.message : "힌트를 더 받을 수 없습니다.",
-        });
-      }
-    } finally {
-      setHintLoading(false);
-    }
+    });
   }
 
   async function handleSubmit() {
     const current = useGameStore.getState().guess;
-    if (!gameId || submitting || current.some((d) => d === null)) return;
+    if (!gameId || current.some((d) => d === null)) return;
     const digits = current as number[];
-    setSubmitting(true);
-    setMessage(null);
-    try {
-      const res = await submitGuess(gameId, digits);
-      addAttempt({
-        guess: digits,
-        correct: res.correct,
-        feedback: res.feedback,
-      });
-      if (res.correct && res.score !== undefined && res.review) {
-        win(res.score, res.review);
-      } else {
-        clearGuess();
-        setMessage({
-          tone: "info",
-          text: `${digits.join("")} 은(는) 정답이 아니에요.`,
-        });
+    await runSubmit(async () => {
+      setMessage(null);
+      try {
+        const res = await submitGuess(gameId, digits);
+        addAttempt({ id: res.attemptId, guess: digits, correct: res.correct, feedback: res.feedback });
+        if (res.correct && res.score !== undefined && res.review) {
+          rememberActiveGame(null);
+          win(res.score, res.review);
+        } else {
+          clearGuess();
+          setMessage({ tone: "info", text: `${digits.join("")} 은(는) 정답이 아니에요.` });
+        }
+      } catch (e) {
+        showError(e, "제출에 실패했습니다.");
       }
-    } catch (e) {
-      setMessage({
-        tone: "error",
-        text: e instanceof Error ? e.message : "제출에 실패했습니다.",
-      });
-    } finally {
-      setSubmitting(false);
-    }
+    });
   }
+
 
   // 키보드: 숫자 / Backspace / ←→ / Enter / N(메모 모드)
   useEffect(() => {
@@ -123,7 +117,7 @@ export function PlayScreen() {
     return () => window.removeEventListener("keydown", onKey);
     // handleSubmit은 매 렌더 새로 만들어지지만 내부에서 최신 상태를 getState()로 읽는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId, submitting]);
+  }, [gameId]);
 
   const card =
     "rounded-3xl border border-ink-200 bg-paper shadow-sm dark:border-ink-800 dark:bg-ink-900";
@@ -190,31 +184,7 @@ export function PlayScreen() {
 
         {/* 시도 기록 */}
         <div className="order-5 flex flex-col gap-4 sm:gap-5 empty:hidden lg:order-none lg:col-start-1 lg:row-start-4">
-          {attempts.length > 0 && (
-            <section className={`${card} p-4 sm:p-5`}>
-              <h2 className="mb-3 text-base font-bold text-ink-800 dark:text-ink-100">
-                시도 기록
-              </h2>
-              <ul className="flex flex-col gap-2">
-                {attempts.map((a, i) => (
-                  <li
-                    key={attempts.length - i}
-                    className="flex items-center gap-3"
-                  >
-                    <span className="w-5 text-right text-xs text-ink-400">
-                      {attempts.length - i}
-                    </span>
-                    <FeedbackRow guess={a.guess} feedback={a.feedback} />
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3">
-                <p className="text-xs text-ink-400">
-                  어디가 틀렸는지는 정답을 맞힌 뒤 복기에서 알려드려요.
-                </p>
-              </div>
-            </section>
-          )}
+          <AttemptLog className={`${card} p-4 sm:p-5`} />
         </div>
       </div>
     </>

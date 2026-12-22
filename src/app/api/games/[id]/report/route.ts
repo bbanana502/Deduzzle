@@ -38,7 +38,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   // 같은 자릿수 · 같은 힌트 양끼리의 순위
   const same = () => {
-    let q = admin.from("games").select("id", { count: "exact", head: true }).eq("status", "won").eq("digit_count", game.digit_count);
+    let q = admin.from("games").select("id", { count: "exact", head: true }).eq("status", "won").eq("hidden", false).eq("digit_count", game.digit_count);
     if (levelSupported && game.hint_level) q = q.eq("hint_level", game.hint_level);
     return q;
   };
@@ -50,8 +50,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
 
   const { data: mine } = await admin.from("games").select("id, score").eq("user_id", auth.userId).eq("status", "won");
-  const scores = (mine ?? []).map((g) => g.score as number);
-  const others = (mine ?? []).filter((g) => g.id !== game.id).map((g) => g.score as number);
+  const scores = (mine ?? []).map((g) => Number(g.score));
+  const others = (mine ?? []).filter((g) => g.id !== game.id).map((g) => Number(g.score));
   const previousBest = others.length ? Math.max(...others) : null;
 
   return NextResponse.json({
@@ -60,7 +60,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     stats: {
       solved: scores.length,
       best: scores.length ? Math.max(...scores) : game.score,
-      average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : game.score,
+      average: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : game.score,
       newBest: previousBest === null || game.score > previousBest,
     },
     verifyCode: game.id.replace(/-/g, "").slice(0, 8).toUpperCase(),

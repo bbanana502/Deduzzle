@@ -51,11 +51,46 @@ cp .env.example .env.local
 
 DB 스키마는 `supabase/migrations/*.sql`에 있으며, Supabase 프로젝트의 SQL Editor에서 순서대로 실행하거나 `supabase db push`로 적용합니다.
 
+### 관리자 로그인 (이메일 + 비밀번호)
+
+처음 화면 맨 아래 **관리자** 링크(`/admin/login`)에서 이메일과 비밀번호로 들어갈 수 있습니다. 비밀번호 원문은 어디에도 저장하지 않고, scrypt 해시만 환경변수에 둡니다(`.env*`는 `.gitignore`에 있어서 git에 올라가지 않음).
+
+1. `node scripts/set-admin-password.mjs` 실행 → 이메일·비밀번호 입력 (화면에 안 보임)
+   → `.env.local`에 `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`이 저장됨
+   (비밀번호 힌트를 적으면 `ADMIN_PASSWORD_HINT`도 저장. 로그인 화면 오른쪽 아래 구석의 점을 2초 안에 세 번 누르면 가운데에 뜸. 아는 사람은 볼 수 있으니 나만 알아보게)
+2. 배포 사이트: Vercel → Settings → Environment Variables에 위 값들을 그대로 추가하고 다시 배포
+
+로그인하면 서명된 httpOnly 쿠키로 12시간 유지됩니다. 비밀번호를 바꾸면(스크립트 다시 실행) 기존 로그인은 모두 끊깁니다. 세 값이 없으면 비밀번호 로그인은 꺼지고 아래 Google 계정 방식만 동작합니다.
+
+### 새 문의 메일 알림
+
+문의가 들어오면 관리자 메일로 알림이 갑니다. 제목은 `🔔 [Deduzzle 새 문의] 제안 — 내용 앞부분…` 형식이고, 오류 신고는 🚨, 비밀글은 🔒가 붙습니다. 본문의 버튼을 누르면 관리자 문의 화면으로 갑니다. 메일 발송은 [Resend](https://resend.com)를 쓰며, 설정이 없거나 발송에 실패해도 문의 접수는 그대로 됩니다.
+
+| 변수 | 설명 |
+| --- | --- |
+| `RESEND_API_KEY` | Resend API 키 (resend.com 가입 → API Keys) |
+| `ADMIN_NOTIFY_EMAIL` | (선택) 받을 메일. 없으면 `ADMIN_EMAIL` |
+| `ADMIN_NOTIFY_FROM` | (선택) 보내는 주소. 없으면 `onboarding@resend.dev` — 이때는 **Resend에 가입한 메일로만** 받을 수 있음 |
+
+### 관리자 지정 (Google 계정)
+
+관리자 페이지(`/admin`: 요약 · 리더보드 관리 · 문의)는 서버가 로그인 토큰(JWT)의 서명을 검증하고 `app_metadata.role = "admin"`인지 확인한 뒤, DB의 최신 값과 한 번 더 맞춰 봅니다. 관리자가 아니면 페이지는 404, 관리자 API는 401/403을 돌려줍니다.
+
+문의(`/contact`)는 공개 게시판입니다. 글을 올릴 때 **비밀글**을 고르면 서버가 작성자 본인과 관리자 외에는 닉네임·내용·답변을 지운 채로 내려보냅니다(`toBoardInquiry`). 이메일은 어떤 경우에도 게시판으로 나가지 않고, 관리자는 개인정보가 적힌 공개글을 비밀글로 돌릴 수 있습니다(반대로 공개하지는 못함).
+
+1. `supabase/admin/grant_admin.sql`의 이메일을 바꿔 SQL Editor에서 실행
+2. 그 Google 계정으로 로그아웃 후 다시 로그인 (토큰에 권한 반영)
+3. 게임 화면 아래 `관리자` 링크 또는 `/admin`으로 접속
+
+권한 해제는 같은 파일의 해제 구문으로 하며, DB를 함께 확인하므로 즉시 반영됩니다.
+
 ## 진행 상황
 
 v1 완료 (2026-11-30). 퍼즐 생성·힌트·정답 판정·복기·랭킹·메모·난이도 모드가 프로덕션(https://deduzzle.duckdns.org)에서 실제 Supabase 기준 E2E로 검증된 상태입니다.
 
 - 단위 테스트: `npm test` (vitest)
+- 진행 중인 판은 서버(`games.board`)에 자동 저장되어 새로고침·다른 기기에서도 이어집니다
+- 게임 시작·정답 제출·추가 힌트는 화면에서 버튼을 잠그고, 서버에서도 한 번만 반영합니다 (시작은 `request_id`, 제출·힌트는 조건부 갱신)
 - 배포: GitHub `main`에 머지하면 Vercel이 자동으로 프로덕션 배포, PR마다 미리보기 배포 (환경변수는 `.env.example` 참고)
 
 ## 라이선스

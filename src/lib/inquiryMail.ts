@@ -1,0 +1,27 @@
+import { INQUIRY_CATEGORY_LABEL, type InquiryCategory } from "./inquiry";
+
+/** 새 문의 알림 메일 내용 (제목은 받은편지함에서 눈에 띄게) */
+export function inquiryMail(input: {
+  category: InquiryCategory;
+  nickname: string | null;
+  message: string;
+  isPrivate: boolean;
+  replyTo: string | null;
+  adminUrl: string;
+}) {
+  const label = INQUIRY_CATEGORY_LABEL[input.category] ?? "기타";
+  const urgent = input.category === "bug" ? "🚨" : "🔔";
+  const preview = input.message.replace(/\s+/g, " ").trim().slice(0, 30);
+  const subject = `${urgent} [Deduzzle 새 문의] ${label}${input.isPrivate ? " · 🔒비밀글" : ""} — ${preview}${input.message.length > 30 ? "…" : ""}`;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const html = `
+<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e3ddcd;border-radius:16px;background:#fffcf3">
+  <p style="margin:0 0 4px;color:#a3543e;font-weight:700;font-size:13px">${urgent} 새 문의가 왔어요</p>
+  <h2 style="margin:0 0 16px;color:#26251f">${esc(label)}${input.isPrivate ? " · 🔒 비밀글" : ""}</h2>
+  <p style="margin:0 0 8px;color:#7b7665;font-size:13px">보낸 사람: ${esc(input.nickname ?? "(이름 없음)")}${input.replyTo ? ` · 답장 받을 메일 ${esc(input.replyTo)}` : ""}</p>
+  <div style="white-space:pre-wrap;padding:16px;border-radius:12px;background:#fbf9f3;color:#26251f;line-height:1.6">${esc(input.message)}</div>
+  <p style="margin:20px 0 0"><a href="${esc(input.adminUrl)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#57734d;color:#fff;font-weight:700;text-decoration:none">관리자 화면에서 답변하기 →</a></p>
+</div>`;
+  const text = `${subject}\n\n보낸 사람: ${input.nickname ?? "(이름 없음)"}${input.replyTo ? ` · 답장 메일 ${input.replyTo}` : ""}\n\n${input.message}\n\n답변하기: ${input.adminUrl}`;
+  return { subject, html, text };
+}

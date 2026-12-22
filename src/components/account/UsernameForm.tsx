@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { saveUsername } from "@/lib/api";
 import { validateUsername } from "@/lib/account";
+import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 
 /** 계정 이름 입력 (처음 만들기 · 바꾸기 공용) */
 export function UsernameForm({
@@ -18,7 +19,7 @@ export function UsernameForm({
 }) {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { pending: busy, run } = useSubmitLock();
 
   async function submit() {
     const invalid = validateUsername(value);
@@ -26,22 +27,20 @@ export function UsernameForm({
       setError(invalid);
       return;
     }
-    setBusy(true);
     setError(null);
-    try {
-      const r = await saveUsername(value.trim());
-      onSaved(r.username);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "저장하지 못했어요.");
-    } finally {
-      setBusy(false);
-    }
+    await run(async () => {
+      try {
+        const r = await saveUsername(value.trim());
+        onSaved(r.username);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "저장하지 못했어요.");
+      }
+    });
   }
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span className="font-mono text-lg font-bold text-ink-400">@</span>
         <input
           autoFocus
           value={value}

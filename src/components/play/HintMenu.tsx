@@ -26,7 +26,7 @@ export function HintMenu({
   onClose: () => void;
 }) {
   const digitCount = useGameStore((s) => s.digitCount);
-  const penalty = scoreRules(digitCount).hintPenalty;
+  const penalty = scoreRules(digitCount).hintPct;
   const [query, setQuery] = useState<AskQuery | null>(null);
 
   // 값을 바꾸면 나머지 빈칸도 고를 수 있는 값으로 맞춘다 (같은 자리 두 번, 항상 참인 조건 방지)
@@ -60,7 +60,7 @@ export function HintMenu({
     <div className="rise flex flex-col gap-3 rounded-2xl border-2 border-sage-200 bg-sage-50/70 p-3 dark:border-sage-800 dark:bg-sage-950/40">
       <div className="flex items-center justify-between">
         <span className="text-sm font-bold text-sage-800 dark:text-sage-200">
-          추가 힌트 <span className="font-medium text-clay-500">−{penalty}점</span>
+          추가 힌트 <span className="font-medium text-clay-500">−{penalty}%</span>
         </span>
         <button type="button" onClick={onClose} className="rounded-full px-2 py-1 text-xs font-medium text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800">
           닫기

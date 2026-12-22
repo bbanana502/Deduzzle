@@ -4,6 +4,28 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { generatePuzzle, MIN_DIGITS, MAX_DIGITS, type HintLevel } from "@/lib/puzzle/engine";
 import { gameConfig } from "@/lib/env";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 이미 만들어진 판(같은 request_id)을 처음 응답과 같은 모양으로 돌려준다 */
+async function existingGame(admin: ReturnType<typeof createAdminClient>, userId: string, requestId: string) {
+  const { data } = await admin
+    .from("games")
+    .select("id, digit_count, difficulty, hint_level, hints, extra_hints_used")
+    .eq("user_id", userId)
+    .eq("request_id", requestId)
+    .maybeSingle<{ id: string; digit_count: number; difficulty: string; hint_level: HintLevel; hints: { text: string }[]; extra_hints_used: number }>();
+  if (!data) return null;
+  return NextResponse.json({
+    gameId: data.id,
+    digitCount: data.digit_count,
+    difficulty: data.difficulty,
+    hintLevel: data.hint_level,
+    hints: data.hints.map((h) => h.text),
+    minimumRequired: data.hints.length - data.extra_hints_used,
+    adjustedToMinimum: false,
+  });
+}
+
 /** 예열용: 처음 화면·설정 화면에서 미리 불러 첫 "게임 시작"이 콜드 스타트로 느려지지 않게 한다 (DB 접근 없음) */
 export function GET() {
   return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
@@ -39,6 +61,8 @@ export async function POST(request: NextRequest) {
   const difficulty = "hard";
   // 힌트 양 = 개수 + 난이도 (적음: 최소·어려움 / 적당함: 무난 / 많음: 넉넉·쉬움) — engine의 HintLevel 참고
   const hintAmount: HintLevel = body?.hintAmount === "normal" || body?.hintAmount === "many" ? body.hintAmount : "few";
+  // 같은 시작 요청이 두 번 와도(더블 클릭·재전송) 판을 하나만 만들기 위한 키 (클라이언트가 누를 때마다 새로 만든다)
+  const requestId = typeof body?.requestId === "string" && UUID.test(body.requestId) ? body.requestId : null;
   const { maxHintCount, rateLimitWindowMs, rateLimitMaxGames } = gameConfig;
 
   // 닉네임은 필수: 랭킹과 성적표에 표시된다
@@ -66,6 +90,11 @@ export async function POST(request: NextRequest) {
       { error: `힌트 개수는 1~${maxHintCount} 사이여야 합니다.` },
       { status: 400 }
     );
+  }
+
+  if (requestId) {
+    const again = await existingGame(admin, userId, requestId);
+    if (again) return again;
   }
 
   const since = new Date(Date.now() - rateLimitWindowMs).toISOString();
@@ -107,13 +136,13 @@ export async function POST(request: NextRequest) {
     hints,
     remaining_pool: remainingPool,
     status: "playing",
+    request_id: requestId,
   };
-  let { data: game, error } = await admin.from("games").insert(row).select("id").single();
-  // hint_level 칸이 아직 없는 DB(마이그레이션 전)면 그 칸만 빼고 다시 저장
-  if (error?.code === "42703" || error?.code === "PGRST204") {
-    const { hint_level: _omit, ...legacy } = row;
-    void _omit;
-    ({ data: game, error } = await admin.from("games").insert(legacy).select("id").single());
+  const { data: game, error } = await admin.from("games").insert(row).select("id").single();
+  // 같은 request_id가 동시에 들어와 먼저 만들어진 판이 있으면 그 판을 돌려준다
+  if (error?.code === "23505" && requestId) {
+    const again = await existingGame(admin, userId, requestId);
+    if (again) return again;
   }
 
   if (error || !game) {

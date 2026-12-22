@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "https://github.com/bbanana502/Deduzzle/issues";
-const UPDATED = "2026년 12월 1일";
+const UPDATED = "2026년 12월 14일";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -49,9 +49,16 @@ export default function PrivacyPage() {
             비밀번호는 서비스가 받거나 저장하지 않습니다.
           </li>
           <li>
-            <b>내 브라우저에만 저장되는 정보</b>: “저장” 버튼으로 남긴 진행 중인 게임과 로그인 상태 유지용 쿠키.
+            <b>진행 중인 게임</b>: 새로고침하거나 다른 기기에서 이어 풀 수 있도록 입력한 숫자, 메모, 푼 시간을 서버에 자동으로 저장합니다.
+            정답을 맞히거나 이어하기에서 삭제하면 지웁니다.
+          </li>
+          <li>
+            <b>문의를 올릴 때</b>: 문의 내용과 분류, 닉네임, 답장받을 이메일 주소(직접 적은 경우에만).
             <br />
-            이 정보는 서버로 보내지 않으며, 브라우저 데이터를 지우면 사라집니다.
+            공개글은 내용·분류·닉네임·답변이 문의 게시판에서 누구나 볼 수 있게 표시되고, 비밀글은 작성자와 관리자만 볼 수 있습니다. 이메일은 어느 경우에도 공개되지 않습니다.
+          </li>
+          <li>
+            <b>내 브라우저에만 저장되는 정보</b>: 로그인 상태 유지용 쿠키와 마지막으로 고른 게임 설정.
           </li>
         </ul>
       </Section>
@@ -60,6 +67,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>로그인 유지와 같은 계정으로 기록 이어가기</li>
           <li>게임 진행, 점수 계산, 부정한 반복 요청 제한</li>
+          <li>문의 확인과 답변, 공개 문의 게시판 운영</li>
           <li>랭킹 표시: 랭킹에는 닉네임, 자릿수, 점수만 공개되며 이메일과 사진은 공개되지 않습니다.</li>
         </ul>
       </Section>
@@ -89,6 +97,10 @@ export default function PrivacyPage() {
       <Section title="6. 문의">
         <p>
           개인정보 관련 문의와 삭제 요청은{" "}
+          <Link href="/contact" className="font-semibold text-sage-700 underline dark:text-sage-300">
+            문의하기
+          </Link>{" "}
+          또는{" "}
           <a href={CONTACT} className="font-semibold text-sage-700 underline dark:text-sage-300" target="_blank" rel="noreferrer">
             GitHub 이슈
           </a>

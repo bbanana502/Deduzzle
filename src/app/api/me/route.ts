@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthInfo } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeLike, validateUsername } from "@/lib/account";
+import { getAdmin } from "@/lib/server/admin";
 
 /** 내 계정 상태: 게스트인지, 계정 이름을 정했는지 */
 export async function GET() {
@@ -9,11 +10,14 @@ export async function GET() {
   if (!auth) return NextResponse.json({ signedIn: false, isAnonymous: true, username: null, accountsReady: true });
   if (auth.isAnonymous) return NextResponse.json({ signedIn: true, isAnonymous: true, username: null, accountsReady: true });
 
-  const { data, error } = await createAdminClient().from("profiles").select("username").eq("id", auth.userId).maybeSingle<{ username: string | null }>();
+  const [{ data, error }, adminUser] = await Promise.all([
+    createAdminClient().from("profiles").select("username").eq("id", auth.userId).maybeSingle<{ username: string | null }>(),
+    getAdmin(),
+  ]);
   // DB에 계정 이름 칸이 아직 없으면(마이그레이션 전) 계정 만들기를 요구하지 않는다
   const accountsReady = error?.code !== "42703";
   return NextResponse.json(
-    { signedIn: true, isAnonymous: false, username: data?.username ?? null, accountsReady },
+    { signedIn: true, isAnonymous: false, username: data?.username ?? null, accountsReady, isAdmin: !!adminUser },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { drawExtraHint } from "@/lib/puzzle/engine";
 import { askResultText, evaluateAsk, parseAsk } from "@/lib/puzzle/ask";
 import type { GameRow } from "@/lib/supabase/types";
+import { DUPLICATE_REQUEST, jsonError } from "@/lib/server/http";
 
 type HintGame = Pick<GameRow, "user_id" | "status" | "digit_count" | "answer" | "hints" | "remaining_pool" | "extra_hints_used">;
 
@@ -57,14 +58,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     update = { hints: [...game.hints, hint], remaining_pool: remainingPool };
   }
 
-  const { error: updateError } = await admin
+  // 읽었을 때 값 그대로일 때만 저장한다: 힌트 요청이 동시에 두 번 와도 감점은 한 번만
+  const { data: saved, error: updateError } = await admin
     .from("games")
     .update({ ...update, extra_hints_used: game.extra_hints_used + 1 })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", "playing")
+    .eq("extra_hints_used", game.extra_hints_used)
+    .select("id");
 
   if (updateError) {
     return NextResponse.json({ error: "힌트 요청에 실패했습니다." }, { status: 500 });
   }
+  if (!saved?.length) return jsonError(DUPLICATE_REQUEST, 409);
 
   return NextResponse.json({ text, truth });
 }

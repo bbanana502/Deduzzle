@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useStartGame } from "@/lib/hooks/useStartGame";
 import Link from "next/link";
 import { useGameStore } from "@/store/gameStore";
-import { startGame } from "@/lib/api";
-import { ensureSession } from "@/lib/supabase/ensureSession";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { FeedbackLegend, FeedbackRow } from "./play/FeedbackRow";
 import { ReportCard } from "./ReportCard";
@@ -16,22 +15,16 @@ export function ReviewBoard() {
   const digitCount = useGameStore((s) => s.digitCount);
   const hintLevel = useGameStore((s) => s.hintLevel);
   const nickname = useGameStore((s) => s.nickname);
-  const storeStart = useGameStore((s) => s.startGame);
-  const [busy, setBusy] = useState(false);
+  const { pending: busy, start } = useStartGame();
   const [error, setError] = useState(false);
 
-  // 방금과 같은 자릿수·힌트 양으로 바로 다음 판
+  // 방금과 같은 자릿수·힌트 양으로 바로 다음 판 (여러 번 눌러도 한 판만)
   async function again() {
-    setBusy(true);
     setError(false);
     try {
-      await ensureSession();
-      const res = await startGame({ digitCount, hintCount: 1, difficulty: "hard", nickname: nickname || "플레이어", hintAmount: hintLevel });
-      storeStart({ gameId: res.gameId, digitCount: res.digitCount, difficulty: res.difficulty, hintLevel: res.hintLevel ?? hintLevel, hints: res.hints, nickname: nickname || "플레이어" });
-      window.scrollTo({ top: 0 });
+      if (await start({ digitCount, hintAmount: hintLevel, nickname: nickname || "플레이어" })) window.scrollTo({ top: 0 });
     } catch {
       setError(true);
-      setBusy(false);
     }
   }
 
