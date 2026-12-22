@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "../Logo";
 import { AdminLogout } from "./AdminLogout";
+import { InquiryBadge } from "./InquiryAlert";
 
 const TABS = [
   { href: "/admin", label: "요약" },
@@ -29,11 +30,12 @@ export function AdminShell({ active, email, children }: { active: (typeof TABS)[
             key={t.href}
             href={t.href}
             aria-current={active === t.href ? "page" : undefined}
-            className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            className={`inline-flex shrink-0 items-center rounded-xl px-4 py-2 text-sm font-semibold transition ${
               active === t.href ? "bg-paper text-ink-900 shadow-sm dark:bg-ink-900 dark:text-ink-50" : "text-ink-500 hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-100"
             }`}
           >
             {t.label}
+            {t.href === "/admin/inquiries" && <InquiryBadge />}
           </Link>
         ))}
       </nav>
