@@ -110,7 +110,7 @@ export function AdminOverview() {
       {/* 숫자 카드: 오늘 → 누적 → 할 일 */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon="game" label="오늘 플레이" value={`${k.gamesToday.toLocaleString()}판`} desc="오늘 0시부터 시작된 게임 수" sub={`끝까지 푼 판 ${k.wonToday} · 플레이한 사람 ${k.activeToday}명`} />
-        <Kpi icon="users" label="가입 계정" value={`${k.players.toLocaleString()}명`} desc="계정 이름을 만든 플레이어 (게스트 제외)" sub={`지금까지 시작된 게임 ${k.games.toLocaleString()}판`} />
+        <Kpi icon="users" label="가입 계정" value={`${k.players.toLocaleString()}명`} desc="Google로 로그인해 계정 이름까지 만든 사람 (게스트 제외)" sub={`지금까지 시작된 게임 ${k.games.toLocaleString()}판`} href="/admin/accounts" />
         <Kpi
           icon="trophy"
           label="끝까지 푼 판"
