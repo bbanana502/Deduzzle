@@ -1,12 +1,21 @@
-// 크림 타일 = D의 뼈대, 진한 세이지 = 맞힌 칸, 머스터드 = 자리만 다른 칸.
-const WHITE_TILES: [number, number][] = [
-  [12, 12], [22.3, 12], [32.6, 12],
-  [12, 22.3], [12, 32.6],
-  [12, 42.9], [22.3, 42.9], [32.6, 42.9],
-];
+// 크림 타일 = 글자의 뼈대, 진한 세이지 = 맞힌 칸, 머스터드 = 자리만 다른 칸.
+// D(Deduzzle)와 A(Admin)는 같은 타일·같은 포인트 칸에 크림 타일 배치만 다르다.
+const WHITE_TILES: Record<"D" | "A", [number, number][]> = {
+  D: [
+    [12, 12], [22.3, 12], [32.6, 12],
+    [12, 22.3], [12, 32.6],
+    [12, 42.9], [22.3, 42.9], [32.6, 42.9],
+  ],
+  A: [
+    [22.3, 12], [32.6, 12],
+    [12, 22.3],
+    [12, 32.6], [22.3, 32.6], [32.6, 32.6],
+    [12, 42.9], [42.9, 42.9],
+  ],
+};
 
-/** Deduzzle 로고: 둥근 게임 타일로 쌓은 D. src/app/icon.svg 와 같은 도형. */
-export function Logo({ size = 40, className }: { size?: number; className?: string }) {
+/** Deduzzle 로고: 둥근 게임 타일로 쌓은 D (src/app/icon.svg 와 같은 도형). letter="A"면 관리자용 A */
+export function Logo({ size = 40, className, letter = "D" }: { size?: number; className?: string; letter?: "D" | "A" }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -15,7 +24,7 @@ export function Logo({ size = 40, className }: { size?: number; className?: stri
       height={size}
       className={className}
       role="img"
-      aria-label="Deduzzle 로고"
+      aria-label={letter === "A" ? "Deduzzle 관리자 로고" : "Deduzzle 로고"}
     >
       <defs>
         <linearGradient id="deduzzle-logo-bg" x1="0" y1="0" x2="1" y2="1">
@@ -25,7 +34,7 @@ export function Logo({ size = 40, className }: { size?: number; className?: stri
       </defs>
       <rect width="64" height="64" rx="16" fill="url(#deduzzle-logo-bg)" />
       <g fill="#fffcf3">
-        {WHITE_TILES.map(([x, y]) => (
+        {WHITE_TILES[letter].map(([x, y]) => (
           <rect key={`${x}-${y}`} x={x} y={y} width="9" height="9" rx="2.9" />
         ))}
       </g>
