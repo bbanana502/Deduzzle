@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_STATUS_LABEL, type BoardInquiry, type BoardSort, type BoardVisibility, type InquiryCategory, type InquiryStatus } from "@/lib/inquiry";
-import type { BoardFilters } from "@/lib/api";
+import { editInquiry, type BoardFilters } from "@/lib/api";
+import { InquiryEditForm } from "./InquiryEditForm";
 import { Skeleton } from "../feedback/Skeleton";
 import { ErrorPanel } from "../feedback/ErrorPanel";
 
@@ -21,6 +23,7 @@ const STATUS: { value: InquiryStatus | "all"; label: string }[] = [
   { value: "all", label: "전체" },
   { value: "open", label: "답변 대기" },
   { value: "answered", label: "답변 완료" },
+  { value: "closed", label: "해결됨" },
 ];
 const SORT: { value: BoardSort; label: string }[] = [
   { value: "new", label: "최신순" },
@@ -79,54 +82,101 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function BoardItem({ it, q }: { it: BoardInquiry; q?: string }) {
+function BoardItem({ it, q, onChange }: { it: BoardInquiry; q?: string; onChange: (next: BoardInquiry) => void }) {
   const hidden = it.message === null;
+  const answered = it.status === "answered";
+  const closed = it.status === "closed";
+  const [editing, setEditing] = useState(false);
+  const long = (it.message?.length ?? 0) > 160 || (it.message?.split("\n").length ?? 0) > 3;
+  const [open, setOpen] = useState(false);
+
   return (
-    <li className="flex flex-col gap-2 border-t border-ink-100 p-5 first:border-t-0 dark:border-ink-800">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span
-          className={`rounded-full px-2.5 py-0.5 font-bold ${
-            it.status === "answered" ? "bg-sage-100 text-sage-700 dark:bg-sage-900 dark:text-sage-200" : "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400"
-          }`}
-        >
-          {INQUIRY_STATUS_LABEL[it.status]}
-        </span>
-        <span className="font-semibold text-ink-600 dark:text-ink-300">{INQUIRY_CATEGORY_LABEL[it.category]}</span>
-        {it.is_private && <span className="rounded-full bg-mustard-100 px-2 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200">🔒 비밀글</span>}
-        {it.mine && <span className="rounded-md bg-mustard-200 px-1.5 py-0.5 font-bold text-mustard-800">내 글</span>}
-        {!hidden && it.nickname && <span className="text-ink-500 dark:text-ink-400">{it.nickname}</span>}
-        <span className="ml-auto text-ink-400">{formatDate(it.created_at)}</span>
-      </div>
-      {hidden ? (
-        <p className="text-sm text-ink-400">비밀글이에요. 작성자와 관리자만 볼 수 있어요.</p>
-      ) : (
-        <>
-          {it.title && (
-            <p className="font-bold text-ink-900 dark:text-ink-50">
-              <Highlight text={it.title} q={q} />
+    <li className="border-t border-ink-100 first:border-t-0 dark:border-ink-800">
+      <article className={`flex flex-col gap-2.5 px-5 py-4 sm:px-6 ${it.mine ? "bg-mustard-50/40 dark:bg-mustard-950/10" : ""}`}>
+        {/* 제목 + 답변 상태 */}
+        <div className="flex items-start gap-3">
+          <h3 className={`min-w-0 flex-1 text-[15px] font-bold leading-snug ${hidden ? "text-ink-400" : "text-ink-900 dark:text-ink-50"}`}>
+            {hidden ? "비밀글이에요" : <Highlight text={it.title ?? ""} q={q} />}
+          </h3>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              closed
+                ? "bg-sage-800 text-white"
+                : answered
+                  ? "bg-sage-600 text-white"
+                  : "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400"
+            }`}
+          >
+            {answered || closed ? "✓ " : ""}
+            {INQUIRY_STATUS_LABEL[it.status]}
+          </span>
+        </div>
+
+        {/* 분류 · 작성자 · 날짜 */}
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-400">
+          <span className="font-semibold text-ink-500 dark:text-ink-300">{INQUIRY_CATEGORY_LABEL[it.category]}</span>
+          {!hidden && it.nickname && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{it.nickname}</span>
+            </>
+          )}
+          <span aria-hidden>·</span>
+          <time dateTime={it.created_at}>{formatDate(it.created_at)}</time>
+          {it.is_private && <span className="ml-1 rounded-md bg-mustard-100 px-1.5 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200">🔒 비밀글</span>}
+          {it.mine && <span className="rounded-md bg-mustard-200 px-1.5 py-0.5 font-bold text-mustard-800">내 글</span>}
+        </div>
+
+        {hidden ? (
+          <p className="text-sm text-ink-400">작성자와 관리자만 내용을 볼 수 있어요.</p>
+        ) : editing ? (
+          <InquiryEditForm
+            item={it}
+            onCancel={() => setEditing(false)}
+            onSave={async (patch) => {
+              const next = await editInquiry(it.id, patch);
+              onChange(next);
+              setEditing(false);
+            }}
+          />
+        ) : (
+          <>
+            <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-700 dark:text-ink-200 ${long && !open ? "line-clamp-3" : ""}`}>
+              <Highlight text={it.message ?? ""} q={q} />
             </p>
-          )}
-          <p className="whitespace-pre-wrap break-words text-sm text-ink-700 dark:text-ink-200">
-            <Highlight text={it.message ?? ""} q={q} />
-          </p>
-          {(it.game_id || it.attachment_count > 0) && (
-            <div className="flex flex-wrap gap-2 text-xs">
-              {it.game_id && (
-                <a href={`/g/${it.game_id}`} className="rounded-full bg-sage-50 px-2.5 py-1 font-semibold text-sage-700 ring-1 ring-sage-200 hover:bg-sage-100 dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800">
-                  🎮 게임 기록 보기
-                </a>
-              )}
-              {it.attachment_count > 0 && <span className="rounded-full bg-ink-100 px-2.5 py-1 font-semibold text-ink-500 dark:bg-ink-800">📷 사진 {it.attachment_count}장 (관리자만 봐요)</span>}
-            </div>
-          )}
-          {it.reply && (
-            <div className="rounded-2xl bg-sage-50 p-4 text-sm dark:bg-sage-950/50">
-              <p className="mb-1 text-xs font-bold text-sage-700 dark:text-sage-300">답변</p>
-              <p className="whitespace-pre-wrap break-words text-ink-800 dark:text-ink-100">{it.reply}</p>
-            </div>
-          )}
-        </>
-      )}
+            {long && (
+              <button type="button" onClick={() => setOpen((v) => !v)} className="self-start text-xs font-semibold text-ink-500 hover:text-ink-800 hover:underline">
+                {open ? "접기" : "더 보기"}
+              </button>
+            )}
+            {it.game_id && (
+              <a
+                href={`/g/${it.game_id}`}
+                className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-sage-50 px-3 py-1.5 text-xs font-semibold text-sage-700 ring-1 ring-sage-200 transition hover:bg-sage-100 dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800"
+              >
+                🎮 함께 보낸 게임 기록 보기 →
+              </a>
+            )}
+            {it.reply && (
+              <div className="mt-1 rounded-2xl border-l-4 border-sage-500 bg-sage-50 px-4 py-3 text-sm dark:bg-sage-950/40">
+                <p className="mb-1 flex items-center gap-2 text-xs font-bold text-sage-700 dark:text-sage-300">
+                  관리자 답변
+                  {it.replied_at && <span className="font-normal text-ink-400">{formatDate(it.replied_at)}</span>}
+                </p>
+                <p className="whitespace-pre-wrap break-words leading-relaxed text-ink-800 dark:text-ink-100">{it.reply}</p>
+              </div>
+            )}
+            {it.mine &&
+              (closed ? (
+                <p className="text-xs text-ink-400">해결된 문의라 더 이상 고칠 수 없어요.</p>
+              ) : (
+                <button type="button" onClick={() => setEditing(true)} className="self-end rounded-full px-3 py-1.5 text-xs font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 dark:ring-ink-700 dark:hover:bg-ink-800">
+                  ✏️ 수정
+                </button>
+              ))}
+          </>
+        )}
+      </article>
     </li>
   );
 }
@@ -142,6 +192,7 @@ export function InquiryBoard({
   onReset,
   filtered,
   items,
+  onItemChange,
   error,
   onRetry,
   hasMore,
@@ -157,6 +208,8 @@ export function InquiryBoard({
   onReset: () => void;
   filtered: boolean;
   items: BoardInquiry[] | null;
+  /** 내 글을 고친 뒤 목록에 반영 */
+  onItemChange: (next: BoardInquiry) => void;
   error: string | null;
   onRetry: () => void;
   hasMore: boolean;
@@ -243,7 +296,7 @@ export function InquiryBoard({
         ) : (
           <ul>
             {items.map((it) => (
-              <BoardItem key={it.id} it={it} q={filters.q} />
+              <BoardItem key={it.id} it={it} q={filters.q} onChange={onItemChange} />
             ))}
           </ul>
         )}

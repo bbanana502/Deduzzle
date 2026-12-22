@@ -37,6 +37,11 @@ export function sendInquiry(payload: {
   return request<{ inquiry: BoardInquiry }>("/api/inquiries", { method: "POST", json: payload }).then((r) => r.inquiry);
 }
 
+/** 내 문의 고치기 (해결된 문의는 409) */
+export function editInquiry(id: string, patch: { title: string; message: string; category?: InquiryCategory; isPrivate?: boolean }) {
+  return request<{ inquiry: BoardInquiry }>(`/api/inquiries/${id}`, { method: "PATCH", json: patch }).then((r) => r.inquiry);
+}
+
 /** 문의 사진 한 장 올리기 → Storage 경로 */
 export async function uploadInquiryPhoto(file: File) {
   const form = new FormData();

@@ -10,7 +10,7 @@ export type InquiryCategory = (typeof INQUIRY_CATEGORIES)[number]["value"];
 export const INQUIRY_CATEGORY_LABEL = Object.fromEntries(INQUIRY_CATEGORIES.map((c) => [c.value, c.label])) as Record<InquiryCategory, string>;
 
 export type InquiryStatus = "open" | "answered" | "closed";
-export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { open: "답변 대기", answered: "답변 완료", closed: "닫힘" };
+export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { open: "답변 대기", answered: "답변 완료", closed: "해결됨" };
 
 export const INQUIRY_MAX_LENGTH = 2000;
 export const INQUIRY_TITLE_MAX_LENGTH = 60;
@@ -55,8 +55,6 @@ export type BoardInquiry = {
   created_at: string;
   /** 함께 보낸 게임 기록 링크용 id (내용을 볼 수 있을 때만) */
   game_id: string | null;
-  /** 붙인 사진 수 (사진은 관리자만 본다) */
-  attachment_count: number;
 };
 
 export const INQUIRY_BOARD_PAGE_SIZE = 20;
@@ -78,7 +76,6 @@ export function toBoardInquiry(row: InquiryRow, viewerId: string | null): BoardI
     replied_at: row.replied_at,
     created_at: row.created_at,
     game_id: visible ? row.game_id ?? null : null,
-    attachment_count: row.attachments?.length ?? 0,
   };
 }
 
@@ -111,17 +108,26 @@ export function cleanSearch(q: string | null | undefined): string {
   return (q ?? "").replace(/[%_*,()"'\\.:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 }
 
-/** 문의 입력 검사. 문제가 없으면 null */
-export function validateInquiry(input: { title?: string; message: string; email: string }): string | null {
+export type InquiryFieldErrors = Partial<Record<"title" | "message" | "email", string>>;
+
+/** 문의 입력 검사: 칸마다 문제를 알려준다 (각 칸 밑에 보여줌). 문제가 없으면 빈 객체 */
+export function inquiryFieldErrors(input: { title?: string; message: string; email: string }): InquiryFieldErrors {
+  const errors: InquiryFieldErrors = {};
   if (input.title !== undefined) {
     const title = input.title.trim();
-    if (title.length < 2) return "제목을 2자 이상 적어 주세요.";
-    if (title.length > INQUIRY_TITLE_MAX_LENGTH) return `제목은 ${INQUIRY_TITLE_MAX_LENGTH}자까지 적을 수 있어요.`;
+    if (title.length < 2) errors.title = "제목을 2자 이상 적어 주세요.";
+    else if (title.length > INQUIRY_TITLE_MAX_LENGTH) errors.title = `제목은 ${INQUIRY_TITLE_MAX_LENGTH}자까지 적을 수 있어요.`;
   }
   const message = input.message.trim();
-  if (message.length < 5) return "내용을 5자 이상 적어 주세요.";
-  if (message.length > INQUIRY_MAX_LENGTH) return `내용은 ${INQUIRY_MAX_LENGTH}자까지 적을 수 있어요.`;
+  if (message.length < 5) errors.message = "내용을 5자 이상 적어 주세요.";
+  else if (message.length > INQUIRY_MAX_LENGTH) errors.message = `내용은 ${INQUIRY_MAX_LENGTH}자까지 적을 수 있어요.`;
   const email = input.email.trim();
-  if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return "답장 받을 이메일 형식을 확인해 주세요.";
-  return null;
+  if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) errors.email = "답장 받을 이메일 형식을 확인해 주세요.";
+  return errors;
+}
+
+/** 문의 입력 검사 (서버용: 첫 번째 문제 하나). 문제가 없으면 null */
+export function validateInquiry(input: { title?: string; message: string; email: string }): string | null {
+  const e = inquiryFieldErrors(input);
+  return e.title ?? e.message ?? e.email ?? null;
 }

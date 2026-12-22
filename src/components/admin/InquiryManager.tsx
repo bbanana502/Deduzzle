@@ -10,7 +10,7 @@ import { ErrorPanel } from "../feedback/ErrorPanel";
 const FILTERS: { value: InquiryStatus | "all"; label: string }[] = [
   { value: "open", label: "답변 대기" },
   { value: "answered", label: "답변 완료" },
-  { value: "closed", label: "닫힘" },
+  { value: "closed", label: "해결됨" },
   { value: "all", label: "전체" },
 ];
 
@@ -102,12 +102,12 @@ function InquiryItem({ item, onChange }: { item: AdminInquiry; onChange: (next: 
           </button>
         )}
         {item.status !== "closed" ? (
-          <button type="button" disabled={pending} onClick={() => save({ status: "closed" })} className="h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800">
-            닫기
+          <button type="button" disabled={pending} onClick={() => save({ status: "closed" })} title="해결로 표시합니다. 작성자는 더 이상 글을 고칠 수 없어요." className="h-10 rounded-xl bg-sage-600 px-4 text-sm font-semibold text-white hover:bg-sage-500 disabled:opacity-50">
+            ✓ 해결 (수정 잠금)
           </button>
         ) : (
           <button type="button" disabled={pending} onClick={() => save({ status: item.reply ? "answered" : "open" })} className="h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800">
-            다시 열기
+            다시 열기 (수정 허용)
           </button>
         )}
         <button
