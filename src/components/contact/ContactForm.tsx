@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
 import { sendInquiry } from "@/lib/api";
 import { ensureSession } from "@/lib/supabase/ensureSession";
@@ -157,7 +158,7 @@ export function ContactForm({ onSent }: { onSent: (inquiry: BoardInquiry) => voi
           className="mt-0.5 size-5 shrink-0 accent-sage-600"
         />
         <span className="flex flex-col gap-0.5">
-          <span className="text-[15px] font-bold text-ink-800 dark:text-ink-100">🔒 비밀글로 올리기</span>
+          <span className="flex items-center gap-1.5 text-[15px] font-bold text-ink-800 dark:text-ink-100"><Icon name="lock" className="h-4 w-4" />비밀글로 올리기</span>
           <span className="text-sm text-ink-500 dark:text-ink-400">
             {isPrivate
               ? "나와 관리자만 내용과 답변을 볼 수 있어요. 다른 사람에게는 \"비밀글\"로만 보여요."

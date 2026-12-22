@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useEffect, useState } from "react";
 import { fetchAdminInquiries, updateInquiry, type InquiryCounts } from "@/lib/api";
 import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_REPLY_MAX_LENGTH, INQUIRY_STATUS_LABEL, type AdminInquiry, type InquiryStatus, inquiryTitle } from "@/lib/inquiry";
@@ -46,7 +47,7 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
         <span className={`rounded-full px-2.5 py-0.5 font-bold ${STATUS_STYLE[item.status]}`}>{INQUIRY_STATUS_LABEL[item.status]}</span>
         <span className="rounded-full bg-ink-100 px-2.5 py-0.5 font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300">{INQUIRY_CATEGORY_LABEL[item.category]}</span>
         {item.is_private ? (
-          <span className="rounded-full bg-mustard-100 px-2.5 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200">🔒 비밀글</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-mustard-100 px-2.5 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200"><Icon name="lock" className="h-3 w-3" />비밀글</span>
         ) : (
           <span className="rounded-full px-2.5 py-0.5 font-semibold text-ink-500 ring-1 ring-ink-200 dark:text-ink-400 dark:ring-ink-700">공개글</span>
         )}
@@ -69,7 +70,7 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
               rel="noopener"
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sage-50 px-3 text-sm font-semibold text-sage-700 ring-1 ring-sage-200 hover:bg-sage-100 dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800"
             >
-              🎮 게임 기록 보기 ↗
+              <Icon name="game" className="h-4 w-4" />게임 기록 보기<Icon name="external" className="h-3.5 w-3.5" />
             </a>
           )}
           {item.attachment_urls.map((url, i) => (
@@ -98,12 +99,12 @@ function InquiryDetail({ item, onChange }: { item: AdminInquiry; onChange: (next
             title="개인정보가 적힌 공개글을 게시판에서 가립니다. 작성자는 계속 볼 수 있어요."
             className="mr-auto h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800"
           >
-            🔒 비밀글로 돌리기
+            <Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />비밀글로 돌리기
           </button>
         )}
         {item.status !== "closed" ? (
           <button type="button" disabled={pending} onClick={() => save({ status: "closed" })} title="해결로 표시합니다. 작성자는 더 이상 글을 고칠 수 없어요." className="h-10 rounded-xl bg-sage-600 px-4 text-sm font-semibold text-white hover:bg-sage-500 disabled:opacity-50">
-            ✓ 해결 (수정 잠금)
+            <Icon name="check" className="mr-1 inline h-4 w-4 align-[-3px]" strokeWidth={2.5} />해결 (수정 잠금)
           </button>
         ) : (
           <button type="button" disabled={pending} onClick={() => save({ status: item.reply ? "answered" : "open" })} className="h-10 rounded-xl px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50 dark:ring-ink-700 dark:hover:bg-ink-800">
@@ -199,15 +200,15 @@ function InquiryRow({ item, open, onToggle, onChange }: { item: AdminInquiry; op
         <span className={`w-16 rounded-full px-2 py-0.5 text-center text-[11px] font-bold ${STATUS_STYLE[item.status]}`}>{INQUIRY_STATUS_LABEL[item.status]}</span>
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-semibold text-ink-900 dark:text-ink-50">
-            {item.is_private && "🔒 "}
+            {item.is_private && <Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-mustard-700" label="비밀글" />}
             {inquiryTitle(item)}
           </span>
           <span className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-ink-400">
             <span>{INQUIRY_CATEGORY_LABEL[item.category]}</span>
             <span aria-hidden>·</span>
             <span>{item.nickname ?? "이름 없음"}</span>
-            {item.game_id && <span title="게임 기록 첨부">· 🎮</span>}
-            {item.attachment_urls.length > 0 && <span title="사진 첨부">· 📷</span>}
+            {item.game_id && <Icon name="game" className="h-3.5 w-3.5" label="게임 기록 첨부" />}
+            {item.attachment_urls.length > 0 && <Icon name="camera" className="h-3.5 w-3.5" label="사진 첨부" />}
           </span>
         </span>
         <span className="flex items-center gap-2 text-xs text-ink-400">
@@ -302,7 +303,7 @@ export function InquiryManager() {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-ink-400">{status === "open" ? "답변을 기다리는 문의가 없어요 🎉" : "문의가 없어요."}</p>
+          <p className="p-8 text-center text-sm text-ink-400">{status === "open" ? "답변을 기다리는 문의가 없어요. 모두 처리했어요!" : "문의가 없어요."}</p>
         ) : (
           <InquiryList items={items} sort={sort} groupBy={groupBy} openId={openId} onToggle={(id) => setOpenId((cur) => (cur === id ? null : id))} onChange={onChange} />
         )}

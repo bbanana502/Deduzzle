@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchInquiryBoard, type BoardFilters } from "@/lib/api";
 import type { BoardInquiry } from "@/lib/inquiry";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
-import { markRepliesSeen, useUnreadReplies } from "@/lib/useUnreadReplies";
+import { markRepliesSeen, rememberAsked, useUnreadReplies } from "@/lib/useUnreadReplies";
 import { ContactForm } from "./ContactForm";
 import { InquiryBoard, type BoardTab } from "./InquiryBoard";
 
@@ -50,6 +50,8 @@ export function ContactView() {
         if (!alive) return;
         setItems(r.inquiries);
         setNextOffset(r.nextOffset);
+        // 다른 기기에서 쓴 문의도 내 문의에 있으면 이 기기에서 답변 알림을 받는다
+        if (r.inquiries.some((it) => it.mine)) rememberAsked();
       })
       .catch((e) => alive && setError(e instanceof Error ? e.message : "문의 게시판을 불러오지 못했어요."));
     return () => {
@@ -74,7 +76,12 @@ export function ContactView() {
 
   return (
     <div className="flex flex-col gap-8">
-      <ContactForm onSent={(it) => setItems((list) => [it, ...(list ?? [])])} />
+      <ContactForm
+        onSent={(it) => {
+          rememberAsked();
+          setItems((list) => [it, ...(list ?? [])]);
+        }}
+      />
       <InquiryBoard
         tab={tab}
         onTab={setTab}

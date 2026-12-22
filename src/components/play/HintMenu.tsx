@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import { askTemplate, normalizeAsk, randomAsk, slotOptions, type AskQuery, type Slot } from "@/lib/puzzle/ask";
@@ -75,7 +76,7 @@ export function HintMenu({
             disabled={loading || noMoreHints}
             className="flex flex-col items-start gap-0.5 rounded-xl bg-paper p-3 text-left shadow-sm ring-1 ring-ink-200 transition hover:ring-sage-400 disabled:opacity-50 dark:bg-ink-900 dark:ring-ink-700"
           >
-            <span className="font-bold text-ink-800 dark:text-ink-100">🎲 랜덤 힌트</span>
+            <span className="flex items-center gap-1.5 font-bold text-ink-800 dark:text-ink-100"><Icon name="dice" className="h-4 w-4 text-sage-600" />랜덤 힌트</span>
             <span className="text-xs text-ink-500">{noMoreHints ? "남은 힌트가 없어요" : "힌트 하나를 바로 받아요"}</span>
           </button>
           <button
@@ -84,7 +85,7 @@ export function HintMenu({
             disabled={loading}
             className="flex flex-col items-start gap-0.5 rounded-xl bg-paper p-3 text-left shadow-sm ring-1 ring-ink-200 transition hover:ring-sage-400 disabled:opacity-50 dark:bg-ink-900 dark:ring-ink-700"
           >
-            <span className="font-bold text-ink-800 dark:text-ink-100">❓ 조건 질문</span>
+            <span className="flex items-center gap-1.5 font-bold text-ink-800 dark:text-ink-100"><Icon name="question" className="h-4 w-4 text-sage-600" />조건 질문</span>
             <span className="text-xs text-ink-500">빈칸을 채워 참/거짓을 물어요</span>
           </button>
         </div>

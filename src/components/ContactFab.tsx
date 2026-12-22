@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -36,7 +37,7 @@ function FaqPanel({ onClose }: { onClose: () => void }) {
       <div className="flex items-center justify-between border-b border-ink-100 px-5 py-3.5 dark:border-ink-800">
         <h2 className="text-base font-bold text-ink-900 dark:text-ink-50">자주 묻는 질문</h2>
         <button type="button" onClick={onClose} aria-label="닫기" className="rounded-full p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800">
-          ✕
+          <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
       <ul className="flex-1 overflow-y-auto">
@@ -50,9 +51,9 @@ function FaqPanel({ onClose }: { onClose: () => void }) {
             >
               <span className="text-sage-600">Q.</span>
               <span className="flex-1">{f.q}</span>
-              <span aria-hidden className={`text-ink-400 transition ${open === i ? "rotate-180" : ""}`}>
-                ⌄
-              </span>
+              <svg viewBox="0 0 24 24" aria-hidden className={`h-4 w-4 fill-none stroke-ink-400 stroke-2 transition ${open === i ? "rotate-180" : ""}`}>
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </button>
             {open === i && <p className="px-5 pb-4 pl-11 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{f.a}</p>}
           </li>
@@ -88,9 +89,9 @@ export function ContactFab() {
           onClick={() => setFaq((v) => !v)}
           aria-expanded={faq}
           aria-label="자주 묻는 질문"
-          className={`${fab} w-12 text-lg ${faq ? "bg-sage-600 !text-white ring-sage-600" : ""}`}
+          className={`${fab} w-12 ${faq ? "!bg-sage-600 !text-white !ring-sage-600" : ""}`}
         >
-          ?
+          <Icon name={faq ? "close" : "question"} className="h-5 w-5" />
         </button>
         {!onContact && (
           <Link href={unread ? "/contact?tab=mine" : "/contact"} aria-label={unread ? `문의하기 (새 답변 ${unread}개)` : "문의하기"} className={`${fab} relative w-12 sm:w-auto sm:px-4`}>

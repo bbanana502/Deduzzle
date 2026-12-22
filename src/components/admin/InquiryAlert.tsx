@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fetchAdminStats } from "@/lib/api";
@@ -57,12 +58,13 @@ export function InquiryBadge() {
       )}
       {fresh > 0 && (
         <div role="status" className="fixed right-4 top-4 z-50 flex items-center gap-3 rounded-2xl bg-ink-900 px-4 py-3 text-sm text-white shadow-xl dark:bg-ink-50 dark:text-ink-900">
-          🔔 새 문의 {fresh}건이 왔어요
+          <Icon name="bell" className="h-4 w-4 text-mustard-300 dark:text-clay-600" />
+          새 문의 {fresh}건이 왔어요
           <Link href="/admin/inquiries" onClick={() => setFresh(0)} className="font-bold text-mustard-300 hover:underline dark:text-clay-600">
             보기
           </Link>
           <button type="button" onClick={() => setFresh(0)} aria-label="알림 닫기" className="text-white/60 hover:text-white dark:text-ink-500">
-            ✕
+            <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
       )}

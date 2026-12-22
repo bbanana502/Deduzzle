@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
@@ -15,7 +16,7 @@ function Steps({ step }: { step: 1 | 2 }) {
   const dot = (n: 1 | 2, label: string) => (
     <span className={`flex items-center gap-1.5 ${step >= n ? "text-sage-700 dark:text-sage-300" : "text-ink-300"}`}>
       <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${step > n ? "bg-sage-600 text-white" : step === n ? "ring-2 ring-sage-600" : "ring-1 ring-ink-300"}`}>
-        {step > n ? "✓" : n}
+        {step > n ? <Icon name="check" className="h-3 w-3" strokeWidth={3} /> : n}
       </span>
       {label}
     </span>

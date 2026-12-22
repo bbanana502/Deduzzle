@@ -315,3 +315,10 @@ label[for] {
 body[data-bottom-bar] .contact-fab {
   bottom: calc(6rem + env(safe-area-inset-bottom));
 }
+
+/* 게임을 푸는 동안 작은 화면에서는 떠 있는 버튼을 숨긴다 (숫자 키패드를 가리지 않게) */
+@media (max-width: 1023px) {
+  body[data-playing] .contact-fab {
+    display: none;
+  }
+}

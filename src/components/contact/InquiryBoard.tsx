@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons/Icon";
 import { useState } from "react";
 import { INQUIRY_CATEGORIES, INQUIRY_CATEGORY_LABEL, INQUIRY_STATUS_LABEL, type BoardInquiry, type BoardSort, type BoardVisibility, type InquiryCategory, type InquiryStatus } from "@/lib/inquiry";
 import { editInquiry, type BoardFilters } from "@/lib/api";
@@ -17,7 +18,7 @@ const TABS: { value: BoardTab; label: string }[] = [
 const VISIBILITY: { value: BoardVisibility; label: string }[] = [
   { value: "all", label: "전체" },
   { value: "public", label: "공개글" },
-  { value: "private", label: "🔒 비밀글" },
+  { value: "private", label: "비밀글" },
 ];
 const STATUS: { value: InquiryStatus | "all"; label: string }[] = [
   { value: "all", label: "전체" },
@@ -107,7 +108,7 @@ function BoardItem({ it, q, onChange }: { it: BoardInquiry; q?: string; onChange
                   : "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400"
             }`}
           >
-            {answered || closed ? "✓ " : ""}
+            {(answered || closed) && <Icon name="check" className="mr-0.5 inline h-3 w-3 align-[-1px]" strokeWidth={3} />}
             {INQUIRY_STATUS_LABEL[it.status]}
           </span>
         </div>
@@ -123,7 +124,7 @@ function BoardItem({ it, q, onChange }: { it: BoardInquiry; q?: string; onChange
           )}
           <span aria-hidden>·</span>
           <time dateTime={it.created_at}>{formatDate(it.created_at)}</time>
-          {it.is_private && <span className="ml-1 rounded-md bg-mustard-100 px-1.5 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200">🔒 비밀글</span>}
+          {it.is_private && <span className="ml-1 inline-flex items-center gap-1 rounded-md bg-mustard-100 px-1.5 py-0.5 font-bold text-mustard-800 dark:bg-mustard-800/40 dark:text-mustard-200"><Icon name="lock" className="h-3 w-3" />비밀글</span>}
           {it.mine && <span className="rounded-md bg-mustard-200 px-1.5 py-0.5 font-bold text-mustard-800">내 글</span>}
         </div>
 
@@ -154,7 +155,9 @@ function BoardItem({ it, q, onChange }: { it: BoardInquiry; q?: string; onChange
                 href={`/g/${it.game_id}`}
                 className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-sage-50 px-3 py-1.5 text-xs font-semibold text-sage-700 ring-1 ring-sage-200 transition hover:bg-sage-100 dark:bg-sage-950/40 dark:text-sage-200 dark:ring-sage-800"
               >
-                🎮 함께 보낸 게임 기록 보기 →
+                <Icon name="game" className="h-4 w-4" />
+                함께 보낸 게임 기록 보기
+                <Icon name="arrowRight" className="h-3.5 w-3.5" />
               </a>
             )}
             {it.reply && (
@@ -171,7 +174,8 @@ function BoardItem({ it, q, onChange }: { it: BoardInquiry; q?: string; onChange
                 <p className="text-xs text-ink-400">해결된 문의라 더 이상 고칠 수 없어요.</p>
               ) : (
                 <button type="button" onClick={() => setEditing(true)} className="self-end rounded-full px-3 py-1.5 text-xs font-semibold text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50 dark:ring-ink-700 dark:hover:bg-ink-800">
-                  ✏️ 수정
+                  <Icon name="edit" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+                  수정
                 </button>
               ))}
           </>

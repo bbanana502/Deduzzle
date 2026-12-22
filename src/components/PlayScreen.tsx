@@ -36,6 +36,14 @@ export function PlayScreen() {
   // 추가 힌트 수는 저장/이어하기 후에도 맞도록 힌트 목록에서 계산한다
   const extraHints = useGameStore((s) => s.hints.length - s.baseHintCount);
 
+  // 푸는 동안 작은 화면에서는 떠 있는 버튼을 숨긴다 (globals.css)
+  useEffect(() => {
+    document.body.dataset.playing = "1";
+    return () => {
+      delete document.body.dataset.playing;
+    };
+  }, []);
+
   // 정답 확인 서버 예열 (첫 제출이 느려지지 않게)
   useWarm(gameId ? `/api/games/${gameId}/guess` : null);
   // 입력·메모를 서버에 자동 저장 (새로고침해도 그대로)
@@ -61,7 +69,7 @@ export function PlayScreen() {
         if (query) {
           setMessage({
             tone: "info",
-            text: `${res.truth ? "⭕ 참이에요." : "❌ 거짓이에요."}\n힌트 목록에 추가했어요.`,
+            text: `${res.truth ? "참이에요." : "거짓이에요."}\n힌트 목록에 추가했어요.`,
           });
         }
       } catch (e) {
