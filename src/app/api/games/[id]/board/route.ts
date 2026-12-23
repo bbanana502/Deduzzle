@@ -2,6 +2,7 @@ import { getUserId } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBoard } from "@/lib/game/board";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
+import { ttlCutoff } from "@/lib/server/playTtl";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -28,6 +29,7 @@ export async function PUT(request: Request, { params }: Params) {
   const board = parseBoard(raw, digitCount);
   if (!board) return jsonError("저장할 내용이 올바르지 않아요.", 400);
 
+  const cut = ttlCutoff();
   // 소유자·진행 중·자릿수가 맞을 때만 갱신 (조회 없이 조건부 업데이트 한 번)
   const { data, error } = await createAdminClient()
     .from("games")
@@ -36,6 +38,8 @@ export async function PUT(request: Request, { params }: Params) {
     .eq("user_id", userId)
     .eq("status", "playing")
     .eq("digit_count", digitCount)
+    // 하루 넘게 손대지 않은 판은 저장으로 되살리지 않는다 (시작 또는 마지막 저장이 유효 시간 안일 때만)
+    .or(`created_at.gte.${cut},board_saved_at.gte.${cut}`)
     .select("board_saved_at")
     .maybeSingle<{ board_saved_at: string }>();
   if (error) return jsonError("저장하지 못했어요.", 500);
