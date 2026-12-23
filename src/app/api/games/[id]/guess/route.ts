@@ -5,13 +5,14 @@ import { buildReview } from "@/lib/puzzle/engine";
 import { calculateScore, closeness } from "@/lib/puzzle/score";
 import type { GameRow, AttemptRow } from "@/lib/supabase/types";
 import { DUPLICATE_REQUEST, jsonError } from "@/lib/server/http";
+import { EXPIRED_MESSAGE, expireGame, isExpired } from "@/lib/server/playTtl";
 
 type GuessGame = Pick<
   GameRow,
   "user_id" | "status" | "digit_count" | "difficulty" | "answer" | "wrong_guesses" | "extra_hints_used" | "created_at"
-> & { hint_level?: "few" | "normal" | "many"; cause_reveals?: number };
+> & { hint_level?: "few" | "normal" | "many"; cause_reveals?: number; board_saved_at?: string | null };
 
-const GAME_COLUMNS = "user_id, status, digit_count, difficulty, answer, wrong_guesses, extra_hints_used, created_at";
+const GAME_COLUMNS = "user_id, status, digit_count, difficulty, answer, wrong_guesses, extra_hints_used, created_at, board_saved_at";
 
 /** hint_level(0004)·cause_reveals(0006) 칸이 아직 없는 DB에서도 동작하도록 없으면 빼고 다시 조회 */
 async function loadGame(admin: ReturnType<typeof createAdminClient>, id: string) {
@@ -52,6 +53,10 @@ export async function POST(
   }
   if (game.status !== "playing") {
     return NextResponse.json({ error: "이미 종료된 게임입니다." }, { status: 400 });
+  }
+  if (isExpired(game)) {
+    await expireGame(admin, id);
+    return jsonError(EXPIRED_MESSAGE, 410);
   }
 
   const guess = body?.guess;

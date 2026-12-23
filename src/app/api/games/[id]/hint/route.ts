@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getUserId } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { EXPIRED_MESSAGE, expireGame, isExpired } from "@/lib/server/playTtl";
 import { drawExtraHint } from "@/lib/puzzle/engine";
 import { askResultText, evaluateAsk, parseAsk } from "@/lib/puzzle/ask";
 import type { GameRow } from "@/lib/supabase/types";
 import { DUPLICATE_REQUEST, jsonError } from "@/lib/server/http";
 
-type HintGame = Pick<GameRow, "user_id" | "status" | "digit_count" | "answer" | "hints" | "remaining_pool" | "extra_hints_used">;
+type HintGame = Pick<GameRow, "user_id" | "status" | "digit_count" | "answer" | "hints" | "remaining_pool" | "extra_hints_used" | "created_at"> & { board_saved_at: string | null };
 
 /**
  * 추가 힌트. 두 가지 방법이 있고 둘 다 "추가 힌트 1개"로 감점된다.
@@ -22,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     request.json().catch(() => null),
     admin
       .from("games")
-      .select("user_id, status, digit_count, answer, hints, remaining_pool, extra_hints_used")
+      .select("user_id, status, digit_count, answer, hints, remaining_pool, extra_hints_used, created_at, board_saved_at")
       .eq("id", id)
       .single<HintGame>(),
   ]);
@@ -35,6 +36,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (game.status !== "playing") {
     return NextResponse.json({ error: "이미 종료된 게임입니다." }, { status: 400 });
+  }
+  if (isExpired(game)) {
+    await expireGame(admin, id);
+    return NextResponse.json({ error: EXPIRED_MESSAGE }, { status: 410 });
   }
 
   let text: string;

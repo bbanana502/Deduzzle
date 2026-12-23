@@ -5,6 +5,7 @@ import { generatePuzzle, MIN_DIGITS, MAX_DIGITS, type HintLevel } from "@/lib/pu
 import { gameConfig } from "@/lib/env";
 import { getChallengeSource, getCustomSource, getDailyPuzzle, type SourcePuzzle } from "@/lib/server/sourcePuzzle";
 import { todayKey } from "@/lib/daily";
+import { expireStaleGames } from "@/lib/server/playTtl";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,6 +57,8 @@ export async function POST(request: NextRequest) {
     ? body.nickname.trim().slice(0, 20)
     : null;
   const admin = createAdminClient();
+  // 하루 넘게 손대지 않은 판은 먼저 끝난 것으로 (같은 문제 다시 풀기·이어하기 판단 전에)
+  const expiring = expireStaleGames(admin, userId);
 
   // 계정 이름을 정한 Google 사용자는 항상 그 이름으로 기록된다 (판마다 다른 닉네임 불가)
   let username: string | null = null;
@@ -93,6 +96,7 @@ export async function POST(request: NextRequest) {
     // 같은 문제는 한 사람이 한 판만: 이미 있으면 그 판을 알려준다 (진행 중이면 이어서, 끝났으면 결과)
     let prev = admin.from("games").select("id, status, score").eq("user_id", userId).neq("status", "abandoned").limit(1);
     prev = customId ? prev.eq("custom_id", customId) : dailyDay ? prev.eq("daily_day", dailyDay) : prev.eq("challenge_of", challengeOf!);
+    await expiring;
     const { data: had } = await prev;
     if (had?.length) {
       return NextResponse.json(

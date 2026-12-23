@@ -2,6 +2,7 @@ import { getUserId } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ActiveGame, BoardSnapshot } from "@/lib/game/board";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
+import { expireStaleGames } from "@/lib/server/playTtl";
 
 type Row = {
   id: string;
@@ -28,6 +29,8 @@ export async function GET() {
   if (!userId) return jsonNoStore({ game: null });
 
   const admin = createAdminClient();
+  // 하루 넘게 손대지 않은 판은 끝난 것으로 정리하고 나서 찾는다
+  await expireStaleGames(admin, userId);
   // daily_day·challenge_of(0012 마이그레이션)가 없으면 빼고 다시 읽는다
   const base = "id, digit_count, hint_level, nickname, hints, extra_hints_used, board, board_saved_at, created_at";
   const load = (cols: string) => admin
