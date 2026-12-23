@@ -149,7 +149,6 @@ export function PlayScreen() {
 
   return (
     <>
-      <FirstGameGuide />
       {gaveUp && <GaveUpPanel answer={gaveUp} onNew={reset} />}
       <div className="mx-auto grid w-full max-w-6xl gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
         {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
@@ -194,7 +193,10 @@ export function PlayScreen() {
             }
           />
           <ScoreRules />
-          <GiveUpButton onConfirm={handleGiveUp} busy={givingUp} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <FirstGameGuide />
+            <GiveUpButton onConfirm={handleGiveUp} busy={givingUp} />
+          </div>
           <p className="hidden text-center text-xs text-ink-400 lg:block">
             키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter
             제출

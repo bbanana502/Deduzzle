@@ -1,7 +1,8 @@
 // 퍼즐 종류 소개·설정·안내 (화면과 서버가 같이 쓴다. 엔진 코드는 들어 있지 않다)
 import type { VariantKind, VariantLevel } from "./common";
 
-export type GuideStep = { title: string; body: string; example?: string[] };
+/** 온보딩 한 단계: 제목 + 한 줄 설명 (설명은 그림이 대신한다, components/guide/GuideScenes) */
+export type GuideStep = { title: string; caption: string };
 export type KindMeta = {
   kind: VariantKind | "number";
   title: string;
@@ -24,9 +25,9 @@ export const KIND_META: Record<VariantKind, KindMeta> = {
     levels: { easy: "글자 3개", normal: "글자 4개", hard: "글자 5개" },
     par: { easy: 90, normal: 180, hard: 300 },
     guide: [
-      { title: "글자 = 숫자", body: "가·나·다… 글자마다 0~9 중 서로 다른 숫자가 하나씩 숨어 있어요.", example: ["가 = ?", "나 = ?", "다 = ?"] },
-      { title: "식으로 추리", body: "‘가 + 나 = 9’, ‘가 × 다 = 12’, ‘나 > 다’ 같은 식 힌트를 맞춰 가며 숫자를 좁혀요.", example: ["가 + 나 = 9", "가 × 다 = 12", "나 > 다"] },
-      { title: "답 제출", body: "모든 글자의 숫자를 정해서 제출해요. 틀리면 점수가 조금 깎이고, 정답에 가까울수록 덜 깎여요.", example: ["빨리 풀수록 점수가 높아요", "포기하면 점수 없이 정답을 보여줘요"] },
+      { title: "글자 = 숫자", caption: "가·나·다마다 0~9 중 서로 다른 숫자가 숨어 있어요." },
+      { title: "식으로 추리", caption: "식 힌트로 숫자를 좁혀요. 다 쓴 힌트는 눌러서 지워요." },
+      { title: "답 제출", caption: "모든 글자를 채우고 제출! 빨리 풀수록 점수가 높아요." },
     ],
   },
   colors: {
@@ -37,9 +38,9 @@ export const KIND_META: Record<VariantKind, KindMeta> = {
     levels: { easy: "구슬 4개 · 색 5가지", normal: "구슬 5개 · 색 6가지", hard: "구슬 6개 · 색 8가지" },
     par: { easy: 60, normal: 120, hard: 200 },
     guide: [
-      { title: "한 줄의 구슬", body: "서로 다른 색 구슬이 한 줄로 놓여 있어요. 쓰지 않은 색도 있을 수 있어요.", example: ["1번째 · 2번째 · 3번째 · 4번째", "왼쪽이 1번째예요"] },
-      { title: "위치 힌트", body: "‘빨강은 파랑보다 왼쪽’, ‘초록과 노랑은 붙어 있다’, ‘보라는 없다’ 같은 힌트로 순서를 추리해요.", example: ["빨강은 파랑보다 왼쪽에 있다", "초록과 노랑은 붙어 있다"] },
-      { title: "칸에 놓기", body: "아래 색을 눌러 왼쪽 칸부터 채우고, 놓은 구슬을 누르면 빠져요. 다 채우면 제출!", example: ["다 쓴 힌트는 눌러서 지워 두세요", "틀려도 정답에 가까우면 덜 깎여요"] },
+      { title: "한 줄의 구슬", caption: "서로 다른 색 구슬이 한 줄로 놓여 있어요." },
+      { title: "위치 힌트", caption: "‘~보다 왼쪽’, ‘붙어 있다’ 같은 힌트로 순서를 찾아요." },
+      { title: "칸에 놓기", caption: "색을 눌러 왼쪽 칸부터 채우고 제출해요." },
     ],
   },
   logic: {
@@ -50,9 +51,9 @@ export const KIND_META: Record<VariantKind, KindMeta> = {
     levels: { easy: "3명 · 특징 2가지", normal: "4명 · 특징 3가지", hard: "4명 · 특징 4가지" },
     par: { easy: 180, normal: 360, hard: 600 },
     guide: [
-      { title: "상황과 사람", body: "골목 집, 아파트, 교실, 회사, 동아리… 상황마다 사람이 한 명씩 있어요. 매번 상황과 특징이 바뀌어요.", example: ["골목 집 · 1번 집 ~ 4번 집 (왼쪽부터)", "아파트 · 1층 ~ 4층 (1층이 맨 아래)", "회사 · 기획팀, 개발팀, 디자인팀…"] },
-      { title: "특징은 한 명에 하나", body: "음료·신발·나라·나이·성별 같은 특징이 사람마다 하나씩 있어요. 성별처럼 겹치는 특징은 인원 수를 알려 줘요.", example: ["음료: 커피, 녹차, 우유, 주스 (한 명에 하나씩)", "성별: 남자 2 · 여자 2 (인원 수 공개)"] },
-      { title: "문장 힌트로 표 채우기", body: "‘커피를 마시는 사람은 구두를 신었다’, ‘2번 집 사람은 한국 사람이 아니다’ 같은 힌트로 표를 다 채우면 제출해요. 쓴 힌트는 눌러서 지워 두면 편해요.", example: ["커피를 마시는 사람은 구두를 신었다", "한국 사람은 1번 집 사람의 바로 왼쪽 집에 산다"] },
+      { title: "상황과 사람", caption: "집·아파트·교실·회사… 자리마다 사람이 한 명씩 있어요." },
+      { title: "특징은 한 명에 하나", caption: "음료·신발·나라 같은 특징이 사람마다 하나씩 있어요." },
+      { title: "힌트로 표 채우기", caption: "문장 힌트로 표를 다 채우면 제출해요." },
     ],
   },
   word: {
@@ -63,9 +64,9 @@ export const KIND_META: Record<VariantKind, KindMeta> = {
     levels: { easy: "2글자 · 주제 공개", normal: "2글자", hard: "3글자" },
     par: { easy: 60, normal: 120, hard: 180 },
     guide: [
-      { title: "숨은 낱말", body: "흔히 쓰는 낱말 하나가 숨어 있어요. 쉬움에서는 주제(음식·동물…)도 알려 줘요.", example: ["주제: 동물 · 한글 2글자", "□ □"] },
-      { title: "자모 힌트", body: "‘첫 번째 글자의 첫소리는 ㄱ’, ‘모음 ㅗ가 들어 있다’, ‘받침이 있는 글자는 1개’ 같은 힌트로 글자를 조립해요.", example: ["첫 번째 글자의 첫소리는 ㄱ", "두 번째 글자에는 받침이 없다"] },
-      { title: "낱말 제출", body: "힌트에는 다 맞지만 정답이 아닌 낱말이면 감점 없이 알려 줘요. 더 흔한 낱말을 떠올려 보세요.", example: ["힌트에 안 맞는 낱말 → 점수가 조금 깎여요", "힌트에는 맞지만 다른 낱말 → 감점 없음"] },
+      { title: "숨은 낱말", caption: "흔히 쓰는 낱말 하나가 숨어 있어요." },
+      { title: "자모 힌트", caption: "첫소리·모음·받침 힌트로 글자를 조립해요." },
+      { title: "낱말 제출", caption: "낱말을 적어 제출해요." },
     ],
   },
 };
@@ -73,6 +74,11 @@ export const KIND_META: Record<VariantKind, KindMeta> = {
 export const NUMBER_META = {
   title: "숫자 추리",
   short: "자리마다 숨은 숫자를 힌트로 맞혀요 (기본)",
+  guide: [
+    { title: "힌트 읽기", caption: "모든 힌트는 참이에요. 다 쓴 힌트는 눌러서 지워요." },
+    { title: "메모로 좁히기", caption: "칸에 후보 숫자를 적고, a·b로 식을 세워요." },
+    { title: "정답 제출", caption: "칸을 다 채우고 제출해요. 틀리면 점수가 조금 깎여요." },
+  ] as GuideStep[],
 };
 
 /** 점수: 기본 점수 × 시간 계수 × 오답 감점 (숫자 추리와 같은 방식) */

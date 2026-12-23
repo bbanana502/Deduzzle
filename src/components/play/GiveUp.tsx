@@ -24,7 +24,7 @@ export function GiveUpButton({ onConfirm, busy = false }: { onConfirm: () => voi
     <button
       type="button"
       onClick={() => setAsking(true)}
-      className="inline-flex h-11 items-center justify-center gap-1.5 self-center rounded-full px-4 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 transition hover:bg-ink-50 hover:text-clay-600 dark:text-ink-400 dark:ring-ink-700 dark:hover:bg-ink-800"
+      className="inline-flex h-10 items-center justify-center gap-1.5 self-center rounded-full px-3.5 text-sm font-semibold text-ink-500 ring-1 ring-ink-200 transition hover:bg-ink-50 hover:text-clay-600 dark:text-ink-400 dark:ring-ink-700 dark:hover:bg-ink-800"
     >
       <Icon name="flag" className="h-4 w-4" />
       포기하고 정답 보기
