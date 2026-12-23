@@ -6,6 +6,7 @@ import { gameConfig } from "@/lib/env";
 import { getChallengeSource, getCustomSource, getDailyPuzzle, type SourcePuzzle } from "@/lib/server/sourcePuzzle";
 import { todayKey } from "@/lib/daily";
 import { expireStaleGames } from "@/lib/server/playTtl";
+import { guestName } from "@/lib/guestName";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -66,6 +67,9 @@ export async function POST(request: NextRequest) {
     const { data } = await admin.from("profiles").select("username").eq("id", userId).maybeSingle<{ username: string | null }>();
     username = data?.username ?? null;
     if (username) nickname = username;
+  } else {
+    // 게스트는 기록이 계정에 남지 않으므로 이름을 받지 않고 guest+번호로
+    nickname = guestName(userId);
   }
   // 이지/하드 모드는 없앴다: 풀이 중에는 칸별 정답 여부를 알려주지 않고, 다 풀면 복기로 보여준다
   const difficulty = "hard";

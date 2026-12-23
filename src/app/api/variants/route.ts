@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   await expiring;
   const { data, error } = await admin
     .from("variant_games")
-    .insert({ user_id: auth.userId, nickname: await displayName(admin, auth.userId, body?.nickname), kind, level, puzzle, secret, custom_id: customId })
+    .insert({ user_id: auth.userId, nickname: await displayName(admin, auth.userId, body?.nickname, auth.isAnonymous), kind, level, puzzle, secret, custom_id: customId })
     .select(VARIANT_COLS)
     .single<VariantRow>();
   if (error?.code === "42P01") return jsonError("새 퍼즐을 준비 중이에요.", 503);

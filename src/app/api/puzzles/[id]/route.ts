@@ -13,6 +13,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   if (!UUID.test(id)) return jsonError("없는 문제예요.", 404);
   const auth = await getAuthInfo();
+  // 게시판·문제 보기도 로그인(게스트 포함)한 사람만
+  if (!auth) return jsonError("로그인이 필요합니다.", 401);
   const admin = createAdminClient();
   const load = (cols: string) => admin.from("custom_puzzles").select(cols).eq("id", id).maybeSingle<P>();
   const base = "id, creator_id, creator_name, title, message, digit_count, hint_level, hidden, created_at, hints";

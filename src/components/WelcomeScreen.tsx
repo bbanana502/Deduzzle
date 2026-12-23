@@ -6,6 +6,7 @@ import { AdminEntry } from "./admin/AdminEntry";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut, useAuthUser } from "@/lib/supabase/auth";
+import { playerName } from "@/lib/guestName";
 import { useAccount } from "@/lib/useAccount";
 import { readLastSetup, writeEntryChoice, type LastSetup } from "@/lib/entry";
 import { useStartGame } from "@/lib/hooks/useStartGame";
@@ -99,7 +100,7 @@ export function WelcomeScreen() {
     if (!last) return router.push("/play");
     setQuickFailed(false);
     try {
-      const name = me?.username ?? user?.name ?? "플레이어";
+      const name = playerName(user, me?.username) ?? "플레이어";
       if (await start({ digitCount: last.digitCount, hintAmount: last.hintAmount, nickname: name })) router.push("/play");
     } catch {
       setQuickFailed(true);

@@ -6,6 +6,9 @@ import { fetchActiveVariant, fetchVariant, fetchVariantBoard, giveUpVariant, gue
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
+import { playerName } from "@/lib/guestName";
+import { GuestNameNote } from "../account/GuestNameNote";
+import { GiveUpButton } from "../play/GiveUp";
 import { KIND_META, LEVEL_BASE, LEVEL_NAME } from "@/lib/variants/meta";
 import { VARIANT_LEVELS, type VariantKind, type VariantLevel } from "@/lib/variants/common";
 import { fmtDuration } from "@/lib/account";
@@ -20,7 +23,6 @@ import { KindPicker } from "./KindPicker";
 import { ArithBoard, ColorsBoard, LogicBoard, Marble, WordBoard, colorText } from "./boards";
 
 const card = "rounded-3xl border border-ink-200 bg-paper p-5 shadow-sm sm:p-6 dark:border-ink-800 dark:bg-ink-900";
-const NICK_KEY = "deduzzle:nickname";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Value = any;
 
@@ -126,14 +128,12 @@ export function VariantGame({ kind }: { kind: VariantKind }) {
   const user = useAuthUser();
   const { me } = useAccount(user);
   const [level, setLevel] = useState<VariantLevel>("easy");
-  const [nick, setNick] = useState("");
   const [game, setGame] = useState<Game | null>(null);
   const [resume, setResume] = useState<Game | null>(null);
   const [value, setValue] = useState<Value>(null);
   const [msg, setMsg] = useState<{ tone: "bad" | "info"; text: string } | null>(null);
   const [result, setResult] = useState<{ score?: number; timeMs?: number; answer: unknown; gaveUp?: boolean } | null>(null);
   const [guide, setGuide] = useState(false);
-  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [shake, setShake] = useState(0);
   const [rankTick, setRankTick] = useState(0);
   const lock = useSubmitLock();
@@ -141,7 +141,6 @@ export function VariantGame({ kind }: { kind: VariantKind }) {
   const open = useCallback((g: Game) => {
     setGame(g);
     setMsg(null);
-    setConfirmGiveUp(false);
     if (g.status !== "playing") {
       setResult({ score: g.score ?? undefined, answer: g.answer, gaveUp: g.status === "abandoned", timeMs: g.finishedAt ? Date.parse(g.finishedAt) - Date.parse(g.startedAt) : undefined });
       return;
@@ -156,10 +155,7 @@ export function VariantGame({ kind }: { kind: VariantKind }) {
   }, []);
 
   useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNick(localStorage.getItem(NICK_KEY) ?? "");
-    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!guideSeen(kind)) setGuide(true);
     const id = new URLSearchParams(window.location.search).get("game");
     if (id) fetchVariant(id).then(open).catch(() => {});
@@ -181,8 +177,7 @@ export function VariantGame({ kind }: { kind: VariantKind }) {
       setMsg(null);
       try {
         await ensureSession();
-        if (!username && nick.trim()) localStorage.setItem(NICK_KEY, nick.trim());
-        const g = await startVariant({ kind, level: lv, nickname: username ?? (nick.trim() || undefined) });
+        const g = await startVariant({ kind, level: lv, nickname: playerName(user, username) ?? undefined });
         setResume(null);
         open(g);
         window.history.replaceState(null, "", `/play/${kind}?game=${g.id}`);
@@ -358,23 +353,7 @@ export function VariantGame({ kind }: { kind: VariantKind }) {
           <p className="text-center text-xs text-ink-400">틀릴 때마다 점수가 4~10% 깎여요 (정답에 가까울수록 덜). 형식이 틀린 답은 감점하지 않아요.</p>
         </section>
 
-        <div className="flex justify-center">
-          {confirmGiveUp ? (
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-ink-500">포기하면 점수 없이 정답을 보여줘요.</span>
-              <button type="button" onClick={giveUp} className="rounded-full bg-clay-600 px-3.5 py-1.5 font-semibold text-white hover:bg-clay-500">
-                포기하기
-              </button>
-              <button type="button" onClick={() => setConfirmGiveUp(false)} className="rounded-full px-3 py-1.5 font-semibold text-ink-500">
-                계속 풀기
-              </button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmGiveUp(true)} className="text-sm text-ink-400 hover:text-ink-600 hover:underline">
-              포기하고 정답 보기
-            </button>
-          )}
-        </div>
+        <GiveUpButton onConfirm={giveUp} busy={lock.pending} />
         <VariantGuide meta={meta} open={guide} onClose={() => setGuide(false)} />
       </div>
     );
@@ -412,9 +391,7 @@ export function VariantGame({ kind }: { kind: VariantKind }) {
             </button>
           ))}
         </div>
-        {user !== undefined && !username && (
-          <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder="닉네임 (순위에 보여요)" aria-label="닉네임" className="h-12 rounded-2xl border-2 border-ink-200 bg-paper px-4 text-[15px] focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950" />
-        )}
+        <GuestNameNote user={user} compact />
         {msg && <p className="text-sm text-clay-600">{msg.text}</p>}
         <button type="button" disabled={lock.pending} onClick={() => start(level)} className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-sage-600 text-lg font-bold text-white shadow-sm transition hover:bg-sage-500 active:scale-[0.99] disabled:opacity-60">
           {lock.pending ? "문제 만드는 중..." : `${LEVEL_NAME[level]}으로 시작`}

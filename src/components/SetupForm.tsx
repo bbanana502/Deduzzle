@@ -6,6 +6,8 @@ import { useWarm } from "@/lib/useWarm";
 import type { HintAmount } from "@/lib/api";
 import { useStartGame } from "@/lib/hooks/useStartGame";
 import { MIN_DIGITS, MAX_DIGITS } from "@/lib/puzzle/constants";
+import { playerName } from "@/lib/guestName";
+import { GuestNameNote } from "./account/GuestNameNote";
 
 const DIGIT_OPTIONS = Array.from({ length: MAX_DIGITS - MIN_DIGITS + 1 }, (_, i) => MIN_DIGITS + i);
 
@@ -16,12 +18,11 @@ const AMOUNTS: { value: HintAmount; title: string; desc: string }[] = [
   { value: "many", title: "많음", desc: "힌트 넉넉\n쉬워요" },
 ];
 
-/** accountName: 계정 이름을 정한 Google 사용자면 닉네임 입력 대신 그 이름을 쓴다 */
+/** accountName: 계정 이름을 정한 Google 사용자면 그 이름으로, 게스트는 guest+번호로 기록된다 */
 export function SetupForm({ accountName = null }: { accountName?: string | null }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [hintAmount, setHintAmount] = useState<HintAmount | null>(null);
   const [digitCount, setDigitCount] = useState<number | null>(null);
-  const [nickname, setNickname] = useState("");
   // 더블 클릭·Enter 연타에도 시작 요청은 한 번만 (useStartGame 참고)
   const { pending: loading, start } = useStartGame();
   const [error, setError] = useState<string | null>(null);
@@ -29,18 +30,13 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
   useWarm("/api/games");
   const user = useAuthUser();
 
-  // Google로 로그인했으면 닉네임 칸을 Google 이름으로 채워둔다 (직접 고친 값은 덮어쓰지 않음)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (user && !user.isAnonymous && user.name) setNickname((cur) => cur || user.name!.slice(0, 20));
-  }, [user]);
-
   // "새 게임"으로 돌아왔을 때(스크롤이 내려가 있으면) 홈 위쪽이 아니라 이 설정 카드로 바로 이동
   useEffect(() => {
     if (window.scrollY > 80) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const trimmed = accountName ?? nickname.trim();
+  // 계정 이름 > 게스트는 guest+번호 (닉네임은 따로 받지 않는다)
+  const trimmed = playerName(user, accountName);
   // 자릿수·모드는 기본값 없이 직접 고르게 한다
   const missing = digitCount === null || hintAmount === null || !trimmed;
 
@@ -50,8 +46,7 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
       return;
     }
     if (!trimmed) {
-      setError("닉네임을 입력해 주세요.\n랭킹과 성적표에 표시돼요.");
-      document.getElementById("nickname")?.focus();
+      setError("로그인 상태를 확인하는 중이에요. 잠시 후 다시 눌러 주세요.");
       return;
     }
     setError(null);
@@ -127,26 +122,7 @@ export function SetupForm({ accountName = null }: { accountName?: string | null 
           </a>
         </div>
       ) : (
-      <div>
-        <label htmlFor="nickname" className="mb-3 block text-base font-bold text-ink-800 dark:text-ink-100">
-          닉네임 <span className="text-clay-500">*</span>
-          <span className="mt-0.5 block text-sm font-normal text-ink-400">랭킹과 성적표에 표시돼요</span>
-        </label>
-        <input
-          id="nickname"
-          value={nickname}
-          onChange={(e) => {
-            setNickname(e.target.value);
-            if (error) setError(null);
-          }}
-          onKeyDown={(e) => e.key === "Enter" && handleStart()}
-          maxLength={20}
-          required
-          aria-required
-          placeholder="예: 추리왕"
-          className={`h-14 w-full rounded-2xl border-2 px-4 ${error && !trimmed && digitCount !== null && hintAmount !== null ? "border-clay-400" : "border-ink-200"} text-lg focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`}
-        />
-      </div>
+        <GuestNameNote user={user} />
       )}
 
       {error && <p className="whitespace-pre-line text-sm text-clay-500">{error}</p>}

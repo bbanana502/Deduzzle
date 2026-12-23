@@ -7,6 +7,8 @@ import { createPuzzle, deletePuzzle, fetchMyPuzzles, type HintAmount, type MyPuz
 import { ensureSession } from "@/lib/supabase/ensureSession";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
+import { playerName } from "@/lib/guestName";
+import { GuestNameNote } from "../account/GuestNameNote";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
 import { CUSTOM_MESSAGE_MAX, CUSTOM_TITLE_MAX, parseSecret, validateCustom } from "@/lib/customPuzzle";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
@@ -26,7 +28,6 @@ const card = "rounded-3xl border border-ink-200 bg-paper p-6 shadow-sm sm:p-8 da
 const field = (bad?: boolean) =>
   `w-full rounded-2xl border-2 ${bad ? "border-clay-400" : "border-ink-200"} bg-paper px-4 text-[15px] focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950`;
 const LEVELS: HintAmount[] = ["few", "normal", "many"];
-const NICK_KEY = "deduzzle:nickname";
 
 /** 문제 만들기: 비밀 숫자 · 힌트 양 · 제목 · 한마디 → 링크로 내기. 아래에 내가 만든 문제 */
 export function MakePuzzle() {
@@ -40,18 +41,11 @@ export function MakePuzzle() {
   const [level, setLevel] = useState<HintAmount>("normal");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [nick, setNick] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [errors, setErrors] = useState<{ secret?: string; title?: string; form?: string }>({});
   const [mine, setMine] = useState<MyPuzzle[] | null>(null);
   const { pending, run } = useSubmitLock();
 
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNick(localStorage.getItem(NICK_KEY) ?? "");
-    } catch {}
-  }, []);
   useEffect(() => {
     if (user === undefined) return;
     fetchMyPuzzles()
@@ -72,8 +66,7 @@ export function MakePuzzle() {
       if (next.secret || next.title) return;
       try {
         await ensureSession();
-        if (!username && nick.trim()) localStorage.setItem(NICK_KEY, nick.trim());
-        const common = { title: title.trim(), message: message.trim() || undefined, nickname: username ?? (nick.trim() || undefined), isPublic };
+        const common = { title: title.trim(), message: message.trim() || undefined, nickname: playerName(user, username) ?? undefined, isPublic };
         const r =
           kind === "number"
             ? await createPuzzle({ ...common, secret, hintLevel: level })
@@ -206,12 +199,7 @@ export function MakePuzzle() {
           />
         </label>
 
-        {user !== undefined && !username && (
-          <label className="flex flex-col gap-2">
-            <span className="text-base font-bold text-ink-800 dark:text-ink-100">출제자 이름</span>
-            <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder="문제에 보일 이름" className={`h-12 ${field()}`} />
-          </label>
-        )}
+        <GuestNameNote user={user} compact />
 
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-ink-50 p-4 dark:bg-ink-800/60">
           <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="mt-0.5 h-5 w-5 accent-sage-600" />

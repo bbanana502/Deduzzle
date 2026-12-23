@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useGameStore } from "@/store/gameStore";
 import { HINT_LEVEL_LABEL } from "@/lib/entry";
-import { calculateScore, fmtScore, scoreRules } from "@/lib/puzzle/score";
+import { scoreRules } from "@/lib/puzzle/score";
 
 function formatElapsed(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -21,13 +21,12 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** 스도쿠 앱처럼 위쪽에 모드 · 시도 · 힌트 · 시간 */
-export function StatsBar({ extraHints }: { extraHints: number }) {
+/** 스도쿠 앱처럼 위쪽에 모드 · 시도 · 오답 · 시간 (점수는 다 풀었을 때만 보여준다) */
+export function StatsBar() {
   const digitCount = useGameStore((s) => s.digitCount);
   const hintLevel = useGameStore((s) => s.hintLevel);
   const attempts = useGameStore((s) => s.attempts.length);
   const wrong = useGameStore((s) => s.attempts.filter((a) => !a.correct).length);
-  const causeReveals = useGameStore((s) => s.attempts.filter((a) => a.cause).length);
   const startedAt = useGameStore((s) => s.startedAt);
   const [now, setNow] = useState(() => Date.now());
 
@@ -36,22 +35,12 @@ export function StatsBar({ extraHints }: { extraHints: number }) {
     return () => clearInterval(id);
   }, []);
 
-  // 시간이 점수에 들어가므로 1초마다 다시 계산된다.
-  // 오답이 정답에 얼마나 가까웠는지는 알려주지 않으므로(힌트가 되므로) 가장 큰 감점으로 보여주고, 정답을 맞히면 서버가 실제 값으로 계산한다
-  const score = calculateScore({
-    digitCount,
-    timeMs: startedAt ? now - startedAt : 0,
-    extraHintsUsed: extraHints,
-    wrongGuesses: wrong,
-    causeReveals,
-    level: hintLevel,
-  });
   return (
     <div className="flex flex-col gap-1.5 sm:gap-2">
       <div className="grid grid-cols-4 items-end">
         <Stat label={HINT_LEVEL_LABEL[hintLevel] ?? "힌트"} value={`${digitCount}자리`} />
         <Stat label="시도" value={String(attempts)} />
-        <Stat label="현재 점수" value={fmtScore(score)} />
+        <Stat label="오답" value={String(wrong)} />
         <Stat label="시간" value={startedAt ? formatElapsed(now - startedAt) : "00:00"} />
       </div>
     </div>

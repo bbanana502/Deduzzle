@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/PageShell";
 import { DailyView } from "@/components/daily/DailyView";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 
 export const metadata: Metadata = {
   title: "오늘의 퍼즐 · Deduzzle",
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function DailyPage() {
   return (
     <PageShell>
-      <DailyView />
+      <RequireLogin what="오늘의 퍼즐을 풀">
+        <DailyView />
+      </RequireLogin>
     </PageShell>
   );
 }

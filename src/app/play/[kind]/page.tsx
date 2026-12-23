@@ -4,6 +4,7 @@ import { PageShell } from "@/components/PageShell";
 import { VariantGame } from "@/components/variants/VariantGame";
 import { KIND_META } from "@/lib/variants/meta";
 import { VARIANT_KINDS, type VariantKind } from "@/lib/variants/common";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 
 type Props = { params: Promise<{ kind: string }> };
 const valid = (k: string): k is VariantKind => (VARIANT_KINDS as string[]).includes(k);
@@ -18,7 +19,9 @@ export default async function VariantPage({ params }: Props) {
   if (!valid(kind)) notFound();
   return (
     <PageShell>
-      <VariantGame kind={kind} />
+      <RequireLogin what="퍼즐을 풀">
+        <VariantGame kind={kind} />
+      </RequireLogin>
     </PageShell>
   );
 }

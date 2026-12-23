@@ -1,4 +1,5 @@
 import "server-only";
+import { guestName } from "@/lib/guestName";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { VARIANT_KINDS, VARIANT_LEVELS, type VariantKind, type VariantLevel } from "@/lib/variants/common";
 
@@ -40,8 +41,9 @@ export function publicGame(g: VariantRow, reveal?: unknown) {
   };
 }
 
-/** 순위표에 쓸 이름: 계정 이름 > 보낸 닉네임 > 예전 닉네임 */
-export async function displayName(admin: Admin, userId: string, raw: unknown) {
+/** 순위표에 쓸 이름: 계정 이름 > (게스트) guest+번호 > 보낸 닉네임 > 예전 닉네임 */
+export async function displayName(admin: Admin, userId: string, raw: unknown, isAnonymous = false) {
+  if (isAnonymous) return guestName(userId);
   const { data } = await admin.from("profiles").select("username, nickname").eq("id", userId).maybeSingle<{ username: string | null; nickname: string | null }>();
   const given = typeof raw === "string" ? raw.trim().slice(0, 20) : "";
   return data?.username ?? (given || data?.nickname || "익명");

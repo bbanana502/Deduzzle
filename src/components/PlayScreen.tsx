@@ -7,7 +7,8 @@ import { rememberActiveGame, useAutosave } from "@/store/autosave";
 import { useWarm } from "@/lib/useWarm";
 import { FirstGameGuide } from "./play/FirstGameGuide";
 import { useGameStore } from "@/store/gameStore";
-import { requestHint, submitGuess } from "@/lib/api";
+import { giveUpGame, requestHint, submitGuess } from "@/lib/api";
+import { GaveUpPanel, GiveUpButton } from "./play/GiveUp";
 import { Board } from "./play/Board";
 import { Keypad } from "./play/Keypad";
 import { HintList } from "./play/HintList";
@@ -23,6 +24,10 @@ export function PlayScreen() {
   const addAttempt = useGameStore((s) => s.addAttempt);
   const clearGuess = useGameStore((s) => s.clearGuess);
   const win = useGameStore((s) => s.win);
+  const reset = useGameStore((s) => s.reset);
+  // 포기하면 정답 (점수 없음)
+  const [gaveUp, setGaveUp] = useState<number[] | null>(null);
+  const { pending: givingUp, run: runGiveUp } = useSubmitLock();
 
   // 제출·힌트는 각각 잠근다: 빠르게 여러 번 눌러도 요청은 한 번 (서버도 한 번만 반영하도록 다시 막는다)
   const { pending: hintLoading, run: runHint } = useSubmitLock();
@@ -79,6 +84,18 @@ export function PlayScreen() {
     });
   }
 
+  const handleGiveUp = () =>
+    runGiveUp(async () => {
+      if (!gameId) return;
+      try {
+        const { answer } = await giveUpGame(gameId);
+        rememberActiveGame(null);
+        setGaveUp(answer);
+      } catch (e) {
+        showError(e, "포기하지 못했어요.");
+      }
+    });
+
   async function handleSubmit() {
     const current = useGameStore.getState().guess;
     if (!gameId || current.some((d) => d === null)) return;
@@ -133,6 +150,7 @@ export function PlayScreen() {
   return (
     <>
       <FirstGameGuide />
+      {gaveUp && <GaveUpPanel answer={gaveUp} onNew={reset} />}
       <div className="mx-auto grid w-full max-w-6xl gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
         {/* 보드 (모바일: 힌트 다음, 데스크톱: 왼쪽 맨 위) */}
         <section
@@ -155,7 +173,7 @@ export function PlayScreen() {
         <section
           className={`${card} order-4 flex flex-col gap-3 p-3 sm:gap-5 sm:p-6 lg:sticky lg:top-6 lg:order-none lg:col-start-2 lg:row-span-4 lg:row-start-1`}
         >
-          <StatsBar extraHints={extraHints} />
+          <StatsBar />
           <Keypad
             onSubmit={handleSubmit}
             onHint={() => setHintOpen((o) => !o)}
@@ -176,6 +194,7 @@ export function PlayScreen() {
             }
           />
           <ScoreRules />
+          <GiveUpButton onConfirm={handleGiveUp} busy={givingUp} />
           <p className="hidden text-center text-xs text-ink-400 lg:block">
             키보드: 숫자 · ← → 이동 · Backspace 숫자 삭제 · N 숫자 메모 · Enter
             제출
