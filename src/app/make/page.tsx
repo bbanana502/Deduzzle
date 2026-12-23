@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/PageShell";
 import { MakePuzzle } from "@/components/make/MakePuzzle";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 
 export const metadata: Metadata = {
   title: "문제 만들기 · Deduzzle",
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function MakePage() {
   return (
     <PageShell title="문제 만들기">
-      <MakePuzzle />
+      <RequireLogin what="문제를 만들">
+        <MakePuzzle />
+      </RequireLogin>
     </PageShell>
   );
 }

@@ -1,4 +1,5 @@
 import { getAuthInfo } from "@/lib/supabase/server";
+import { guestName } from "@/lib/guestName";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { jsonError, jsonNoStore } from "@/lib/server/http";
 import { generatePuzzle, type HintLevel } from "@/lib/puzzle/engine";
@@ -22,6 +23,8 @@ export async function GET(request: NextRequest) {
   const q = sp.get("q")?.trim().slice(0, 40);
   const page = Math.max(1, Math.min(50, Number(sp.get("page")) || 1));
   const auth = await getAuthInfo();
+  // 게시판·문제 보기도 로그인(게스트 포함)한 사람만
+  if (!auth) return jsonError("로그인이 필요합니다.", 401);
   const admin = createAdminClient();
 
   const kindFilter = sp.get("kind");
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
   ]);
   if (countError) return jsonError("문제 만들기를 준비 중이에요.", 503);
   if ((count ?? 0) >= MAX_PER_WINDOW) return jsonError("문제를 너무 많이 만들었어요. 잠시 후 다시 해 주세요.", 429);
-  const name = profile?.username ?? (typeof body?.nickname === "string" && body.nickname.trim() ? body.nickname.trim().slice(0, 20) : profile?.nickname ?? "익명");
+  const name = auth.isAnonymous ? guestName(auth.userId) : profile?.username ?? (typeof body?.nickname === "string" && body.nickname.trim() ? body.nickname.trim().slice(0, 20) : profile?.nickname ?? "익명");
 
   if (kind !== "number") {
     const built = buildCustomVariant(kind, (body?.answer ?? {}) as Record<string, unknown>);

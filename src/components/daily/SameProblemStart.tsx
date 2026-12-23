@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/supabase/auth";
 import { useAccount } from "@/lib/useAccount";
+import { playerName } from "@/lib/guestName";
+import { GuestNameNote } from "../account/GuestNameNote";
 import { useStartGame } from "@/lib/hooks/useStartGame";
 import { rememberActiveGame } from "@/store/autosave";
 import { Icon } from "../icons/Icon";
 
-const NICK_KEY = "deduzzle:nickname";
 
 /**
  * 같은 문제 시작하기 (오늘의 퍼즐 · 친구 도전 공용).
@@ -21,26 +22,15 @@ export function SameProblemStart({ source, label }: { source: { daily: true } | 
   const user = useAuthUser();
   const { me } = useAccount(user);
   const { pending, start } = useStartGame();
-  const [nick, setNick] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNick(localStorage.getItem(NICK_KEY) ?? "");
-    } catch {}
-  }, []);
 
   const username = me?.username ?? null;
-  const needsName = user !== undefined && !username;
 
   const go = async () => {
-    const name = username ?? nick.trim();
-    if (!name) return setError("닉네임을 적어 주세요.");
+    const name = playerName(user, username);
+    if (!name) return setError("로그인 상태를 확인하는 중이에요. 잠시 후 다시 눌러 주세요.");
     setError(null);
-    try {
-      if (!username) localStorage.setItem(NICK_KEY, name);
-    } catch {}
     try {
       // 자릿수·힌트 양은 문제에 따라 서버가 정한다
       if (await start({ digitCount: 4, hintAmount: "normal", nickname: name, source })) router.push("/play");
@@ -57,17 +47,7 @@ export function SameProblemStart({ source, label }: { source: { daily: true } | 
 
   return (
     <div className="flex flex-col gap-2">
-      {needsName && (
-        <input
-          value={nick}
-          onChange={(e) => setNick(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && go()}
-          maxLength={20}
-          placeholder="닉네임 (순위에 보여요)"
-          aria-label="닉네임"
-          className="h-12 rounded-2xl border-2 border-ink-200 bg-paper px-4 text-[15px] focus:border-sage-500 focus:outline-none dark:border-ink-700 dark:bg-ink-950"
-        />
-      )}
+      <GuestNameNote user={user} compact />
       <button
         type="button"
         onClick={go}

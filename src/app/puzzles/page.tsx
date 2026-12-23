@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/PageShell";
 import { PuzzleBoard } from "@/components/board/PuzzleBoard";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 
 export const metadata: Metadata = {
   title: "문제 게시판 · Deduzzle",
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function PuzzlesPage() {
   return (
     <PageShell title="문제 게시판">
-      <PuzzleBoard />
+      <RequireLogin what="문제 게시판을 보">
+        <PuzzleBoard />
+      </RequireLogin>
     </PageShell>
   );
 }

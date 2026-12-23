@@ -76,6 +76,11 @@ export function beaconBoard(gameId: string, board: BoardSnapshot) {
   return navigator.sendBeacon(`/api/games/${gameId}/board`, blob);
 }
 
+/** 포기하고 정답 보기 (점수 없음) */
+export function giveUpGame(gameId: string) {
+  return request<{ answer: number[] }>(`/api/games/${gameId}/give-up`, { method: "POST" });
+}
+
 /** 이어하기에서 지우기 (기록은 남는다) */
 export function abandonGame(gameId: string) {
   return request<void>(`/api/games/${gameId}/board`, { method: "DELETE" });

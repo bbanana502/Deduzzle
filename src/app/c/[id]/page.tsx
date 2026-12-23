@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/PageShell";
 import { ChallengeView } from "@/components/daily/ChallengeView";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -19,7 +20,9 @@ export default async function ChallengePage({ params }: Props) {
   const { id } = await params;
   return (
     <PageShell>
-      <ChallengeView id={id} />
+      <RequireLogin what="도전장을 보">
+        <ChallengeView id={id} />
+      </RequireLogin>
     </PageShell>
   );
 }

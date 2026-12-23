@@ -4,6 +4,7 @@ import { PuzzleView } from "@/components/make/PuzzleView";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { KIND_META } from "@/lib/variants/meta";
 import type { VariantKind } from "@/lib/variants/common";
+import { RequireLogin } from "@/components/auth/RequireLogin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -25,7 +26,9 @@ export default async function PuzzlePage({ params }: Props) {
   const { id } = await params;
   return (
     <PageShell>
-      <PuzzleView id={id} />
+      <RequireLogin what="문제를 풀">
+        <PuzzleView id={id} />
+      </RequireLogin>
     </PageShell>
   );
 }
